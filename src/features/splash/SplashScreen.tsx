@@ -5,7 +5,7 @@ import { CLIENT_CONFIG } from "../jobs/clientConfig";
 export const SPLASH_STORAGE_KEY = "splash_seen";
 
 export interface SplashScreenProps {
-  /** Optional override for minimum display duration in milliseconds (default: 2000ms >= 1.8s) */
+  /** Optional override for minimum display duration in milliseconds */
   minDurationMs?: number;
   /** Optional ready signal (e.g. from session refresh / font loading in future stage) */
   ready?: boolean;
@@ -16,7 +16,7 @@ export interface SplashScreenProps {
 }
 
 export function SplashScreen({
-  minDurationMs = 2000,
+  minDurationMs = 3500,
   ready = true,
   destination = "/jobs?langSelect=1",
   preview = false,
