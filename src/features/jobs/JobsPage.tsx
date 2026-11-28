@@ -320,7 +320,6 @@ export function JobsPage({
           </div>
         </div>
         <div className="jobs-hero-brand-art" aria-hidden="true">
-          <img className="jobs-hero-ribbons" src="/brand/ribbon-flow-pair.webp" alt="" />
           <img className="jobs-hero-brand-mark" src="/brand/logo-mark.png" alt="" />
         </div>
       </section>
