@@ -455,6 +455,7 @@ export const messages = {
   documentFile: ["Document", "المستند"],
   certification: ["Certification", "شهادة"],
   accreditation: ["Accreditation", "اعتماد"],
+  chooseBirthDate: ["Choose your date of birth", "اختر تاريخ ميلادك"],
   issueDate: ["Issue date", "تاريخ الإصدار"],
   expiryDate: ["Expiry date", "تاريخ الانتهاء"],
   addCredential: ["Add a credential", "إضافة شهادة"],

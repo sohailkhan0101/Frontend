@@ -78,8 +78,7 @@ export function AccountShell({
       className={`reg-shell-page ${sidebar || registration ? "" : "auth-layout"} ${profile ? "profile-layout" : ""} ${registration ? "registration-layout" : ""}`}
       dir={locale === "ar" ? "rtl" : "ltr"}
     >
-      {/* Decorative Silk Strands in the empty margins on wide screens */}
-      <LanguageSilkStrands />
+      {!registration && <LanguageSilkStrands />}
 
       {/* Header (same on every registration screen) */}
       <header
@@ -186,6 +185,7 @@ export function AccountShell({
 
         return (
           <div className="reg-main-column" ref={scroll}>
+            {registration && <LanguageSilkStrands />}
             <div
               className={`reg-flow-wrap ${isFullWidth ? "reg-flow-wrap--full" : ""}`}
             >

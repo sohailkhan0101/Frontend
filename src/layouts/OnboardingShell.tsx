@@ -58,8 +58,7 @@ export function OnboardingShell({
       className={`reg-shell-page ${auth ? "auth-layout" : ""} ${profileArea ? "profile-layout" : ""} ${registration ? "registration-layout" : ""}`}
       dir={locale === "ar" ? "rtl" : "ltr"}
     >
-      {/* Decorative Silk Strands in the empty margins on wide screens */}
-      <LanguageSilkStrands />
+      {!registration && <LanguageSilkStrands />}
 
       {/* Header (same on every registration screen) */}
       <header
@@ -141,6 +140,7 @@ export function OnboardingShell({
 
       {/* Centered Main Area */}
       <div className="reg-main-column" ref={scrollPanel}>
+        {registration && <LanguageSilkStrands />}
         <div className={`reg-flow-wrap ${!auth ? "reg-flow-wrap--full" : ""}`}>
           {/* Stepper with numbered raised circles when not in auth/profile */}
           {registration && (

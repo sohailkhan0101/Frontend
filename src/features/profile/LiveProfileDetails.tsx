@@ -1,3 +1,4 @@
+import { ReviewSectionHeading } from "./ReviewSectionHeading";
 import type { ReactNode } from "react";
 import { Pencil } from "lucide-react";
 import { Card, Button } from "../../components/ui/primitives";
@@ -62,9 +63,9 @@ export function LiveProfileDetails({
     </div>
   );
   const section = (label: MessageKey, path: string, content: ReactNode) => (
-    <Card>
+    <Card className={`detail-section-${label}`}>
       <div className="section-title">
-        <h2>{t(label)}</h2>
+        {review ? <ReviewSectionHeading label={label} /> : <h2>{t(label)}</h2>}
         {onEdit && (
           <Button
             variant="ghost"

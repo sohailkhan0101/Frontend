@@ -1,5 +1,5 @@
 import { Plus, Trash2 } from "lucide-react";
-import { Button, Card, Select, Input } from "../../../components/ui/primitives";
+import { Button, Card, Select } from "../../../components/ui/primitives";
 import { usePreferences } from "../../../stores/preferences";
 import type { SkillsDraft } from "../work-role/skills-draft";
 import { educationLevels } from "../work-role/skills-draft";
@@ -20,8 +20,6 @@ export function EducationDocuments({
         {
           id: crypto.randomUUID(),
           type: "certification",
-          issued: "",
-          expires: "",
         },
       ]);
     else
@@ -79,36 +77,6 @@ export function EducationDocuments({
                 file={p.files[entry.id]}
                 onChange={(file) => p.setFile(entry.id, file)}
               />
-              <div className="form-grid">
-                <Input
-                  label={`${t("issueDate")} · ${t("optional")}`}
-                  type="date"
-                  value={entry.issued}
-                  onChange={(e) =>
-                    p.setCredentials(
-                      p.credentials.map((x) =>
-                        x.id === entry.id
-                          ? { ...x, issued: e.target.value }
-                          : x,
-                      ),
-                    )
-                  }
-                />
-                <Input
-                  label={`${t("expiryDate")} · ${t("optional")}`}
-                  type="date"
-                  value={entry.expires}
-                  onChange={(e) =>
-                    p.setCredentials(
-                      p.credentials.map((x) =>
-                        x.id === entry.id
-                          ? { ...x, expires: e.target.value }
-                          : x,
-                      ),
-                    )
-                  }
-                />
-              </div>
             </Card>
           ))}
         </>
@@ -162,7 +130,7 @@ export function EducationDocuments({
           ))}
         </>
       )}
-      {(documents ? p.credentials.length : p.educations.length) > 0 && (
+      {documents && p.credentials.length > 0 && (
         <Button variant="secondary" onClick={add}>
           <Plus size={17} />
           {t("add")}

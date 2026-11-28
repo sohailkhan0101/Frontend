@@ -47,12 +47,14 @@ export function Input({
   hint,
   error,
   unit,
+  trailingAction,
   ...props
 }: InputHTMLAttributes<HTMLInputElement> & {
   label: string;
   hint?: string;
   error?: string;
   unit?: string;
+  trailingAction?: ReactNode;
 }) {
   const id = useId();
   return (
@@ -73,6 +75,7 @@ export function Input({
           aria-describedby={error || hint ? `${id}-hint` : undefined}
           {...props}
         />
+        {trailingAction}
         {unit && <span className="input-unit">{unit}</span>}
       </div>
       {(error || hint) && (

@@ -201,16 +201,18 @@ export function LiveSkillsFields({
             </Select>
           </Card>
         ))}
-        <Button
-          variant="secondary"
-          onClick={() => {
-            draft.educations.push({ key: crypto.randomUUID(), level: "" });
-            changed();
-          }}
-        >
-          <Plus size={17} />
-          {t(draft.educations.length ? "add" : "addEducation")}
-        </Button>
+        {draft.educations.length === 0 && (
+          <Button
+            variant="secondary"
+            onClick={() => {
+              draft.educations.push({ key: crypto.randomUUID(), level: "" });
+              changed();
+            }}
+          >
+            <Plus size={17} />
+            {t("addEducation")}
+          </Button>
+        )}
       </OptionalSection>
       <OptionalSection
         id="credentials"

@@ -89,10 +89,11 @@ export function RolePicker({
           <button
             key={item.id}
             type="button"
-            className={`category-chip ${category === item.code ? "active" : ""}`}
+            className={`category-chip ${category === item.code ? "active" : selectedCategory === item.code ? "has-selection" : ""}`}
             onClick={() => setCategory(item.code)}
             aria-pressed={category === item.code}
           >
+            {selectedCategory === item.code && <Check size={14} aria-label={t("roleSelected")} />}
             {categoryName(item, locale)}
           </button>
         ))}

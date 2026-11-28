@@ -49,7 +49,7 @@
   display: flex;
   padding: 14px 16px;
   border: 1px solid var(--registration-border);
-  border-radius: 16px;
+  border-radius: var(--field-radius);
   background: var(--surface);
 }
 
@@ -72,7 +72,7 @@
     grid-template-columns: clamp(200px, 21vw, 248px) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
     gap: clamp(18px, 2.4vw, 30px);
-    margin: 10px auto 20px;
+    margin: clamp(24px, 3.4vh, 40px) auto 20px;
   }
 
   .registration-layout .reg-form-card {
@@ -91,7 +91,7 @@
     display: block;
     padding: 19px 12px 12px;
     border: 1px solid var(--registration-border);
-    border-radius: 22px;
+    border-radius: var(--field-radius);
     background: var(--surface);
   }
 
@@ -165,7 +165,11 @@
 
 .role-picker-categories {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #c7acd2 transparent;
+  padding: 4px 3px 9px;
   gap: 7px;
   margin: 16px 0;
 }
@@ -176,20 +180,30 @@
   padding: 5px 10px;
   border-radius: 8px;
   text-align: start;
-  white-space: normal;
+  white-space: nowrap;
+}
+
+.role-picker {
+  container-type: inline-size;
 }
 
 .role-picker .role-list {
   grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
+  gap: 10px;
   margin: 0;
+}
+
+@container (min-width: 440px) {
+  .role-picker .role-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .role-picker .role-card {
   min-width: 0;
   min-height: 62px;
   padding: 10px 12px;
-  border-radius: 12px;
+  border-radius: var(--field-radius);
 }
 
 .role-picker .role-card:has(input:focus-visible) {
@@ -205,7 +219,7 @@
 .registration-layout .optional-section {
   margin: 14px 0;
   border: 1px solid var(--registration-border);
-  border-radius: 18px;
+  border-radius: var(--field-radius);
   background: var(--surface);
 }
 
@@ -223,7 +237,7 @@
 
 .registration-layout.reg-shell-page .reg-form-card :is(.skills-panel, .optional-section-body) .card {
   padding: clamp(12px, 1.8vw, 18px);
-  border-radius: 13px;
+  border-radius: var(--field-radius);
   background: var(--background);
   margin-block: 0 10px;
 }
@@ -254,7 +268,7 @@
 .registration-layout.reg-shell-page .registration-review .review-details > .card {
   min-width: 0;
   padding: 0;
-  border-radius: 16px;
+  border-radius: var(--field-radius);
   overflow: hidden;
   margin: 0;
 }
@@ -303,7 +317,7 @@
   margin: 0;
   padding: clamp(14px, 2.4vw, 22px);
   border: 1px solid #dfc8e8;
-  border-radius: 16px;
+  border-radius: var(--field-radius);
   background: #fcf7fe;
 }
 
@@ -329,6 +343,135 @@
   }
 
   .registration-review .review-details .review-row {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}
+
+.registration-layout .reg-topbar {
+  background: var(--surface) !important;
+  border-bottom: 1px solid var(--registration-border) !important;
+}
+
+.registration-layout .reg-main-column {
+  position: relative;
+}
+
+.registration-layout .brand-ribbon-background {
+  position: absolute;
+}
+
+.registration-layout .brand-ribbon-stream--start {
+  top: 0;
+}
+
+.registration-steps li {
+  position: relative;
+}
+
+.registration-steps li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset-inline-start: 25px;
+  inset-block-start: calc(50% + 15px);
+  height: calc(100% - 25px);
+  width: 2px;
+  background: #d5bfdc;
+  pointer-events: none;
+}
+
+.registration-steps li:has(.step-passed)::after {
+  background: #72ab96;
+}
+
+.registration-steps button > span {
+  border-radius: 50%;
+}
+
+.role-picker-categories .has-selection {
+  background: linear-gradient(110deg, #fae0ef, #ede0f7);
+  border-color: #cda9d8;
+  color: #602579;
+}
+
+.birth-date-field input[type="date"] {
+  padding-inline-end: 48px;
+}
+
+.birth-date-field input::-webkit-calendar-picker-indicator {
+  display: none;
+}
+
+.birth-calendar-trigger {
+  position: absolute;
+  inset-inline-end: 5px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  color: var(--primary);
+}
+
+.birth-date-field dialog {
+  width: fit-content;
+  padding: clamp(12px, 3vw, 24px);
+}
+
+.birth-date-field .rdp-root {
+  --rdp-accent-color: var(--primary);
+  --rdp-accent-background-color: var(--brand-soft);
+  --rdp-day-width: clamp(32px, 10vw, 44px);
+  --rdp-day-height: 40px;
+  --rdp-day_button-width: var(--rdp-day-width);
+  --rdp-day_button-height: 40px;
+}
+
+.birth-date-field .rdp-dropdown_root {
+  padding: 4px 6px;
+  border-radius: 6px;
+  background: var(--brand-soft);
+  color: var(--primary);
+}
+
+.registration-review .section-title h2:has(svg) {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.registration-review .section-title h2 svg {
+  flex-shrink: 0;
+  color: var(--primary);
+}
+
+.registration-review .review-details {
+  container-type: inline-size;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.registration-review .review-details > .card {
+  grid-column: 1 / -1;
+}
+
+@container (min-width: 620px) {
+  .registration-review .review-details > .card:not(.detail-section-about, .detail-section-payment) {
+    grid-column: span 1;
+  }
+
+  .registration-review .detail-section-about dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
+  }
+
+  .registration-review .detail-section-about dl > * {
+    border-bottom: 1px solid #f0eaf2;
+  }
+
+  .registration-review .detail-section-about .review-row,
+  .registration-review .review-details > .card:not(.detail-section-payment) .review-row {
     grid-template-columns: 1fr;
     gap: 2px;
   }

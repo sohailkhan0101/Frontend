@@ -10,8 +10,6 @@ export type LanguageEntry = {
 export type CredentialEntry = {
   id: string;
   type: string;
-  issued: string;
-  expires: string;
 };
 type Context = {
   values: Record<string, string>;

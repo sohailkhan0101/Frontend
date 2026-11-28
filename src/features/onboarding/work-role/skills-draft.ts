@@ -8,8 +8,6 @@ export type LanguageEntry = {
 export type CredentialEntry = {
   id: string;
   type: string;
-  issued: string;
-  expires: string;
 };
 export type SkillsDraft = {
   educations: EducationEntry[];

@@ -1,3 +1,4 @@
+import { ReviewSectionHeading } from "./ReviewSectionHeading";
 import type { ReactNode } from "react";
 import { Pencil } from "lucide-react";
 import { Card, Button } from "../../components/ui/primitives";
@@ -65,18 +66,11 @@ export function ProfileDetails({
       | "languages",
     children: ReactNode,
   ) {
+    const heading = label === "health" ? "healthShort" : label === "identity" ? "identityShort" : label;
     return (
-      <Card>
+      <Card className={`detail-section-${heading}`}>
         <div className="section-title">
-          <h2>
-            {t(
-              label === "health"
-                ? "healthShort"
-                : label === "identity"
-                  ? "identityShort"
-                  : label,
-            )}
-          </h2>
+          {onEdit ? <ReviewSectionHeading label={heading} /> : <h2>{t(heading)}</h2>}
           {onEdit && (
             <Button
               variant="ghost"
@@ -185,8 +179,6 @@ export function ProfileDetails({
                   p.files[entry.id],
                   "noDocuments",
                 )}
-                {row("issueDate", entry.issued || t("missing"))}
-                {row("expiryDate", entry.expires || t("missing"))}
               </div>
             ))
           : row("credentials", t("noDocuments")),
