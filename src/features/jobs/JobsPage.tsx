@@ -573,7 +573,7 @@ export function JobsPage({
                     style={{
                       marginTop: 24,
                       padding: "18px 24px",
-                      borderRadius: 14,
+                      borderRadius: "var(--field-radius)",
                       background: "var(--brand-soft)",
                       border: "1px dashed var(--primary)",
                       textAlign: "center",
