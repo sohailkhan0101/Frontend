@@ -1,3 +1,5 @@
+import { usePreferences } from "../../../stores/preferences";
+import { latestAdultBirthDate } from "../../../utils/birth-date";
 import { usePreview } from "../../../development/PreviewContext";
 import { previewLocations } from "../../../development/fixtures/locations";
 import { PreviewUpload } from "../../../development/PreviewFields";
@@ -6,10 +8,13 @@ import { AboutYouFields } from "./AboutYouFields";
 import { allowsNumericInput } from "../../../utils/numeric-input";
 export function PersonalDetails() {
   const p = usePreview();
+  const { t } = usePreferences();
+  const underage = Boolean(p.values.birth && p.values.birth > latestAdultBirthDate());
   return (
     <>
       <AboutYouFields
         values={p.values}
+        errors={underage ? { birth: t("minimumAge") } : undefined}
         locationSource={previewLocations}
         set={(name, value) => {
           if (
@@ -29,7 +34,7 @@ export function PersonalDetails() {
           />
         )}
       />
-      <StepActions to="work" />
+      <StepActions to="work" disabled={underage} />
     </>
   );
 }

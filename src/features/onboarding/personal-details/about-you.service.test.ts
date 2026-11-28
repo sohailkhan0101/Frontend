@@ -4,6 +4,7 @@ import { documentsApi } from "../../../api/documents.api";
 import { authApi } from "../../../api/auth.api";
 import { ApiError } from "../../../api/client";
 import { aboutSchema, aboutDefaults } from "../../../schemas/about-you.schema";
+import { latestAdultBirthDate } from "../../../utils/birth-date";
 import { allowsNumericInput } from "../../../utils/numeric-input";
 import {
   aboutValues,
@@ -129,6 +130,19 @@ describe("About you frontend rules", () => {
       aboutSchema((key) => key, false).safeParse({ ...values, idNumber: "" })
         .success,
     ).toBe(true);
+  });
+  it("accepts the eighteenth birthday and rejects a date one day later", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date(2026, 10, 29, 12));
+      const schema = aboutSchema((key) => key, true);
+      expect(schema.safeParse({ ...values, birth: "2008-11-29" }).success).toBe(true);
+      const underage = schema.safeParse({ ...values, birth: "2008-11-30" });
+      expect(underage.error?.issues[0]?.message).toBe("minimumAge");
+      expect(latestAdultBirthDate(new Date(2024, 1, 29))).toBe("2006-02-28");
+    } finally {
+      vi.useRealTimers();
+    }
   });
   it("rejects zero, negative, out-of-range and over-precise measurements", () => {
     for (const height of ["0", "-1", "49.99", "251", "170.123", "1e2"])

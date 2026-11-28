@@ -59,8 +59,9 @@ export const taxonomyApi = {
 export async function searchRoles(
   search: string,
   signal?: AbortSignal,
+  browseAll = false,
 ): Promise<TaxonomyRole[]> {
-  const searching = !!search.trim();
+  const fetchAll = browseAll || !!search.trim();
   let page = 1;
   const roles = new Map<string, TaxonomyRole>();
   do {
@@ -68,13 +69,13 @@ export async function searchRoles(
     const response = await taxonomyApi.roles(
       search,
       page,
-      searching ? 100 : 6,
+      fetchAll ? 100 : 6,
       signal,
     );
     if (response.pagination.page !== page)
       throw new ApiError("invalid_response");
     for (const role of response.items) roles.set(role.id, role);
-    if (!searching || !response.pagination.has_next) break;
+    if (!fetchAll || !response.pagination.has_next) break;
     if (page >= response.pagination.total_pages || !response.items.length)
       throw new ApiError("invalid_response");
     page++;

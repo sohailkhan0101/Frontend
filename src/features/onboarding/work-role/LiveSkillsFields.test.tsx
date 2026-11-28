@@ -35,13 +35,15 @@ function createMockDraft(): SkillsState {
   };
 }
 
-function getLanguageSelectOptions(vdom: ReturnType<typeof LiveSkillsFields>, rowIndex: number) {
-  const fragmentChildren = (vdom as any).props.children;
-  const languagesSection = fragmentChildren.find(
-    (child: any) => isValidElement<{ id?: string; children?: any }>(child) && child.props.id === "languages",
+function getLanguageSectionChildren(vdom: ReturnType<typeof LiveSkillsFields>) {
+  const languagesSection = (vdom as any).props.children.find(
+    (child: any) => isValidElement<{ id?: string }>(child) && child.props.id === "languages",
   );
-  // OptionalSection children: [ [Card, ...], Button ]
-  const sectionChildren = languagesSection.props.children;
+  return languagesSection.props.children[1].props.children;
+}
+
+function getLanguageSelectOptions(vdom: ReturnType<typeof LiveSkillsFields>, rowIndex: number) {
+  const sectionChildren = getLanguageSectionChildren(vdom);
   const cards = Array.isArray(sectionChildren[0]) ? sectionChildren[0] : [sectionChildren[0]];
   const card = cards[rowIndex];
   const cardChildren = card.props.children;
@@ -55,12 +57,7 @@ function getLanguageSelectOptions(vdom: ReturnType<typeof LiveSkillsFields>, row
 }
 
 function getAddButton(vdom: ReturnType<typeof LiveSkillsFields>) {
-  const fragmentChildren = (vdom as any).props.children;
-  const languagesSection = fragmentChildren.find(
-    (child: any) => isValidElement<{ id?: string; children?: any }>(child) && child.props.id === "languages",
-  );
-  const sectionChildren = languagesSection.props.children;
-  return sectionChildren[1];
+  return getLanguageSectionChildren(vdom)[1];
 }
 
 it("shows all languages when only one language block exists with no selection", () => {
@@ -154,11 +151,7 @@ it("does not render remove button when only one language is present because it i
   draft.languages = [{ key: "row-1", language: "lang-en", proficiency: "fluent_native" }];
 
   const vdom = LiveSkillsFields({ draft, changed: () => {} });
-  const fragmentChildren = (vdom as any).props.children;
-  const languagesSection = fragmentChildren.find(
-    (child: any) => isValidElement<{ id?: string }>(child) && child.props.id === "languages",
-  );
-  const sectionChildren = languagesSection.props.children;
+  const sectionChildren = getLanguageSectionChildren(vdom);
   const cards = Array.isArray(sectionChildren[0]) ? sectionChildren[0] : [sectionChildren[0]];
   const cardChildren = cards[0].props.children;
   const sectionTitle = cardChildren[0];
@@ -175,11 +168,7 @@ it("renders remove button when multiple languages are present", () => {
   ];
 
   const vdom = LiveSkillsFields({ draft, changed: () => {} });
-  const fragmentChildren = (vdom as any).props.children;
-  const languagesSection = fragmentChildren.find(
-    (child: any) => isValidElement<{ id?: string }>(child) && child.props.id === "languages",
-  );
-  const sectionChildren = languagesSection.props.children;
+  const sectionChildren = getLanguageSectionChildren(vdom);
   const cards = Array.isArray(sectionChildren[0]) ? sectionChildren[0] : [sectionChildren[0]];
   const row1Title = cards[0].props.children[0];
   const row2Title = cards[1].props.children[0];

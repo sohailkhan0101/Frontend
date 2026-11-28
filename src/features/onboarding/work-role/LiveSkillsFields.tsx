@@ -32,120 +32,122 @@ export function LiveSkillsFields({
 
   return (
     <>
-      <div className="section-intro">
-        <h2>{t("languages")}</h2>
-        <p>{t("languagesCompactBody")}</p>
-      </div>
-      <div id="languages" className="languages-section">
-        {draft.languages.map((row, index) => (
-          <Card key={row.key}>
-            <div className="section-title">
-              <h2>
-                {row.language
-                  ? name(
-                      draft.languageOptions.find(
-                        (item) => item.id === row.language,
-                      ),
-                    )
-                  : t("languageDetails")}
-              </h2>
-              {draft.languages.length > 1 && (
-                <Button
-                  variant="ghost"
-                  aria-label={`${t("remove")} ${index + 1}`}
-                  onClick={() => {
-                    if (row.saved) draft.removedLanguages.push(row.saved);
-                    draft.languages.splice(index, 1);
-                    changed();
+      <section id="languages" className="skills-panel">
+        <div className="section-intro">
+          <h2>{t("languages")}</h2>
+          <p>{t("languagesCompactBody")}</p>
+        </div>
+        <div className="languages-section">
+          {draft.languages.map((row, index) => (
+            <Card key={row.key}>
+              <div className="section-title">
+                <h2>
+                  {row.language
+                    ? name(
+                        draft.languageOptions.find(
+                          (item) => item.id === row.language,
+                        ),
+                      )
+                    : t("languageDetails")}
+                </h2>
+                {draft.languages.length > 1 && (
+                  <Button
+                    variant="ghost"
+                    aria-label={`${t("remove")} ${index + 1}`}
+                    onClick={() => {
+                      if (row.saved) draft.removedLanguages.push(row.saved);
+                      draft.languages.splice(index, 1);
+                      changed();
+                    }}
+                  >
+                    <Trash2 size={18} />
+                  </Button>
+                )}
+              </div>
+              <div className="form-grid">
+                <Select
+                  required
+                  searchable
+                  label={t("spokenLanguage")}
+                  error={
+                    errors[`${row.key}.language`]
+                      ? t(errors[`${row.key}.language`])
+                      : undefined
+                  }
+                  value={row.language}
+                  onValueChange={(value) => {
+                    row.language = value;
+                    changed(`${row.key}.language`);
                   }}
                 >
-                  <Trash2 size={18} />
-                </Button>
-              )}
-            </div>
-            <div className="form-grid">
-              <Select
-                required
-                searchable
-                label={t("spokenLanguage")}
-                error={
-                  errors[`${row.key}.language`]
-                    ? t(errors[`${row.key}.language`])
-                    : undefined
-                }
-                value={row.language}
-                onValueChange={(value) => {
-                  row.language = value;
-                  changed(`${row.key}.language`);
-                }}
-              >
-                <option value="">{t("select")}</option>
-                {draft.languageOptions
-                  .filter(
-                    (item) =>
-                      item.id === row.language ||
-                      !draft.languages.some(
-                        (other, otherIndex) =>
-                          otherIndex !== index && other.language === item.id,
-                      ),
-                  )
-                  .map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {name(item)}
+                  <option value="">{t("select")}</option>
+                  {draft.languageOptions
+                    .filter(
+                      (item) =>
+                        item.id === row.language ||
+                        !draft.languages.some(
+                          (other, otherIndex) =>
+                            otherIndex !== index && other.language === item.id,
+                        ),
+                    )
+                    .map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {name(item)}
+                      </option>
+                    ))}
+                </Select>
+                <Select
+                  required
+                  label={t("proficiency")}
+                  error={
+                    errors[`${row.key}.proficiency`]
+                      ? t(errors[`${row.key}.proficiency`])
+                      : undefined
+                  }
+                  value={row.proficiency}
+                  onValueChange={(value) => {
+                    row.proficiency = value as typeof row.proficiency;
+                    changed(`${row.key}.proficiency`);
+                  }}
+                >
+                  <option value="">{t("select")}</option>
+                  {(
+                    [
+                      "basic",
+                      "intermediate",
+                      "advanced",
+                      "fluent_native",
+                    ] as const
+                  ).map((value) => (
+                    <option key={value} value={value}>
+                      {t(value === "fluent_native" ? "fluent" : value)}
                     </option>
                   ))}
-              </Select>
-              <Select
-                required
-                label={t("proficiency")}
-                error={
-                  errors[`${row.key}.proficiency`]
-                    ? t(errors[`${row.key}.proficiency`])
-                    : undefined
-                }
-                value={row.proficiency}
-                onValueChange={(value) => {
-                  row.proficiency = value as typeof row.proficiency;
-                  changed(`${row.key}.proficiency`);
-                }}
-              >
-                <option value="">{t("select")}</option>
-                {(
-                  [
-                    "basic",
-                    "intermediate",
-                    "advanced",
-                    "fluent_native",
-                  ] as const
-                ).map((value) => (
-                  <option key={value} value={value}>
-                    {t(value === "fluent_native" ? "fluent" : value)}
-                  </option>
-                ))}
-              </Select>
-            </div>
-          </Card>
-        ))}
-        <Button
-          variant="secondary"
-          className="add-language-btn"
-          disabled={
-            draft.languageOptions.length > 0 &&
-            draft.languages.length >= draft.languageOptions.length
-          }
-          onClick={() => {
-            draft.languages.push({
-              key: crypto.randomUUID(),
-              language: "",
-              proficiency: "",
-            });
-            changed();
-          }}
-        >
-          <Plus size={17} />
-          {t(draft.languages.length ? "add" : "addLanguage")}
-        </Button>
-      </div>
+                </Select>
+              </div>
+            </Card>
+          ))}
+          <Button
+            variant="secondary"
+            className="add-language-btn"
+            disabled={
+              draft.languageOptions.length > 0 &&
+              draft.languages.length >= draft.languageOptions.length
+            }
+            onClick={() => {
+              draft.languages.push({
+                key: crypto.randomUUID(),
+                language: "",
+                proficiency: "",
+              });
+              changed();
+            }}
+          >
+            <Plus size={17} />
+            {t(draft.languages.length ? "add" : "addLanguage")}
+          </Button>
+        </div>
+      </section>
       <div className="optional-intro">
         <h2>{t("moreToShare")}</h2>
         <p>{t("optionalSkillsBody")}</p>

@@ -47,7 +47,7 @@ export function Review() {
   }
 
   return (
-    <>
+    <div className="registration-review">
       <PageHeading title={t("reviewTitle")} body={t("reviewBody")} />
       <ProfileDetails
         onEdit={(screen, section) => {
@@ -55,10 +55,10 @@ export function Review() {
           nav.go(screen, section);
         }}
       />
-      <Card className="consent-card">
+      <Card className="consent-card registration-checklist">
         <div className="section-title">
           <ShieldCheck size={21} />
-          <h2>{t("review")}</h2>
+          <h2>{t("submissionChecklist")}</h2>
         </div>
         <div className="consent-select-all">
           <Checkbox
@@ -87,17 +87,17 @@ export function Review() {
           </button>
         </div>
         <p className="field-hint">{t("legalPending")}</p>
+        <div className="step-actions">
+          <Button variant="ghost" onClick={nav.back}>
+            <ArrowLeft size={17} className="directional" />
+            {t("back")}
+          </Button>
+          <Button disabled={!allSelected} onClick={() => setConfirm(true)}>
+            {t("submit")}
+            <ArrowRight size={17} className="directional" />
+          </Button>
+        </div>
       </Card>
-      <div className="step-actions">
-        <Button variant="ghost" onClick={nav.back}>
-          <ArrowLeft size={17} className="directional" />
-          {t("back")}
-        </Button>
-        <Button onClick={() => setConfirm(true)}>
-          {t("submit")}
-          <ArrowRight size={17} className="directional" />
-        </Button>
-      </div>
       <Dialog
         open={confirm}
         onClose={() => setConfirm(false)}
@@ -131,6 +131,6 @@ export function Review() {
       >
         <p>{t("legalPending")}</p>
       </Dialog>
-    </>
+    </div>
   );
 }

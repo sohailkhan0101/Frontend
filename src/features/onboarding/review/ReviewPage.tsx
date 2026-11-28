@@ -93,7 +93,7 @@ function ReviewEditor() {
     }, true);
   }
   return (
-    <>
+    <div className="registration-review">
       <PageHeading title={t("reviewTitle")} body={t("reviewBody")} />
       <SaveFeedback task={task} reload={reload} />
       {data && (
@@ -110,6 +110,7 @@ function ReviewEditor() {
             </Alert>
           )}
           <LiveProfileDetails
+            review
             data={data}
             references={refs}
             onError={(error) => task.setError(apiError(error))}
@@ -122,10 +123,10 @@ function ReviewEditor() {
                 : undefined
             }
           />
-          <Card className="consent-card">
+          <Card className="consent-card registration-checklist">
             <div className="section-title">
               <ShieldCheck size={21} />
-              <h2>{t("review")}</h2>
+              <h2>{t("submissionChecklist")}</h2>
             </div>
             <div className="consent-select-all">
               <Checkbox
@@ -156,24 +157,24 @@ function ReviewEditor() {
               </button>
             </div>
             <p className="field-hint">{t("liveLegalPending")}</p>
+            <div className="step-actions">
+              <Button
+                variant="ghost"
+                disabled={task.busy}
+                onClick={() => navigate("/onboarding/payment")}
+              >
+                {t("back")}
+              </Button>
+              <Button
+                disabled={
+                  !agreed || !data.can_submit || !data.editable || task.blocked
+                }
+                onClick={() => setConfirm(true)}
+              >
+                {t("submit")}
+              </Button>
+            </div>
           </Card>
-          <div className="step-actions">
-            <Button
-              variant="ghost"
-              disabled={task.busy}
-              onClick={() => navigate("/onboarding/payment")}
-            >
-              {t("back")}
-            </Button>
-            <Button
-              disabled={
-                !agreed || !data.can_submit || !data.editable || task.blocked
-              }
-              onClick={() => setConfirm(true)}
-            >
-              {t("submit")}
-            </Button>
-          </div>
         </>
       )}
       <Dialog
@@ -203,6 +204,6 @@ function ReviewEditor() {
       >
         <p>{t("liveLegalPending")}</p>
       </Dialog>
-    </>
+    </div>
   );
 }

@@ -122,8 +122,10 @@ export function FileUpload({
           <span className="upload-icon">
             <UploadCloud size={23} />
           </span>
-          <strong>{t("upload")}</strong>
-          <span>{t("drop")}</span>
+          <span className="upload-copy">
+            <strong>{t("upload")}</strong>
+            <span>{t("drop")}</span>
+          </span>
           <small>{help || t("uploadHint")}</small>
         </button>
       )}

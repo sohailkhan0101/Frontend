@@ -21,53 +21,31 @@ export function RegistrationStepper({
   const { t } = usePreferences();
 
   return (
-    <div
-      className="reg-stepper-container"
-      style={{ maxWidth: "680px", margin: "0 auto", width: "100%" }}
-    >
-      {/* Desktop & Tablet: Numbered raised circles with thin connecting line */}
-      <nav
-        className="reg-stepper-desktop"
-        style={{ maxWidth: "680px", margin: "0 auto", width: "100%" }}
-        aria-label={t("journey")}
-      >
-        {steps.map((step, idx) => {
-          const isCurrent = idx === currentStepIndex;
-          const isPassed = Boolean(step.passed || idx < currentStepIndex);
-          const isClickable = Boolean(onStepClick && (allowStepJump || isPassed || isCurrent));
-
-          return (
-            <div key={step.id} className="reg-stepper-step">
-              <div className="reg-stepper-node">
+    <div className="reg-stepper-container">
+      <nav className="registration-steps" aria-label={t("journey")}>
+        <p className="registration-steps-label">{t("journey")}</p>
+        <ol>
+          {steps.map((step, index) => {
+            const current = index === currentStepIndex;
+            const passed = Boolean(step.passed || index < currentStepIndex);
+            return (
+              <li key={step.id}>
                 <button
                   type="button"
-                  disabled={!isClickable}
-                  onClick={() => isClickable && onStepClick?.(idx)}
-                  className={`reg-step-circle ${isCurrent ? "current" : ""} ${isPassed ? "passed" : ""}`}
-                  aria-label={step.label}
-                  aria-current={isCurrent ? "step" : undefined}
+                  disabled={!onStepClick || !(allowStepJump || passed || current)}
+                  onClick={() => onStepClick?.(index)}
+                  aria-current={current ? "step" : undefined}
+                  className={passed && !current ? "step-passed" : undefined}
                 >
-                  {isPassed ? (
-                    <Check size={16} strokeWidth={2.8} aria-hidden="true" />
-                  ) : (
-                    <span>{idx + 1}</span>
-                  )}
-                </button>
-                <span
-                  className={`reg-step-label ${isCurrent ? "current" : ""} ${isPassed ? "passed" : ""}`}
-                >
+                  <span aria-hidden="true">
+                    {passed && !current ? <Check size={16} /> : index + 1}
+                  </span>
                   {step.label}
-                </span>
-              </div>
-              {idx < steps.length - 1 && (
-                <div
-                  className={`reg-step-line ${isPassed ? "passed" : ""}`}
-                  aria-hidden="true"
-                />
-              )}
-            </div>
-          );
-        })}
+                </button>
+              </li>
+            );
+          })}
+        </ol>
       </nav>
 
       {/* Phone: Collapses to "Step X of Y" + slim gradient progress bar */}

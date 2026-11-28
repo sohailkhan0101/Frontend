@@ -91,6 +91,27 @@ it("collects every search result page, preserves server order, and deduplicates 
   expect(await searchRoles(" مضيف ")).toEqual([role, second]);
   expect(pages).toEqual([1, 2]);
 });
+it("browses the complete active catalogue with server role IDs", async () => {
+  session.set("access", "test-access", 900);
+  const second = { ...role, id: "b0af8f41-c6c3-4b28-b357-a1c0bd54c317" };
+  http.defaults.adapter = async (config) => {
+    const page = config.params.page;
+    expect(config.params.search).toBeUndefined();
+    expect(config.params.page_size).toBe(100);
+    return reply(config, {
+      items: [page === 1 ? role : second],
+      pagination: {
+        page,
+        page_size: 100,
+        total_items: 101,
+        total_pages: 2,
+        has_next: page === 1,
+        has_previous: page === 2,
+      },
+    });
+  };
+  expect(await searchRoles("", undefined, true)).toEqual([role, second]);
+});
 it("stops a superseded search before fetching another result page", async () => {
   session.set("access", "test-access", 900);
   const controller = new AbortController();

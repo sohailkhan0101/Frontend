@@ -86,6 +86,7 @@ export function OnboardingPage({
   return (
     <AccountShell
       fullWidth
+      registration={!view}
       profile={!!profileView}
       sidebar={
         profileView ? (

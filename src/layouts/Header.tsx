@@ -23,12 +23,14 @@ export function AccountShell({
   contentHeader,
   profile = false,
   fullWidth,
+  registration = false,
 }: {
   children: ReactNode;
   sidebar?: ReactNode;
   contentHeader?: ReactNode;
   profile?: boolean;
   fullWidth?: boolean;
+  registration?: boolean;
 }) {
   const { t, locale, setLocale } = usePreferences();
   const active = useSession();
@@ -41,7 +43,7 @@ export function AccountShell({
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
-    scroll.current?.scrollTo({ top: 0, behavior: "instant" });
+    scroll.current?.querySelector("main")?.scrollTo({ top: 0, behavior: "instant" });
     if (!location.hash) return;
     const reveal = () => {
       const target = document.getElementById(location.hash.slice(1));
@@ -73,7 +75,7 @@ export function AccountShell({
 
   return (
     <div
-      className={`reg-shell-page ${sidebar ? "" : "auth-layout"} ${profile ? "profile-layout" : ""}`}
+      className={`reg-shell-page ${sidebar || registration ? "" : "auth-layout"} ${profile ? "profile-layout" : ""} ${registration ? "registration-layout" : ""}`}
       dir={locale === "ar" ? "rtl" : "ltr"}
     >
       {/* Decorative Silk Strands in the empty margins on wide screens */}
@@ -189,14 +191,7 @@ export function AccountShell({
             >
               {/* Stepper or Header above the card - kept to original 680px length */}
               {contentHeader && (
-                <div
-                  className="reg-stepper-wrapper"
-                  style={{
-                    width: "100%",
-                    maxWidth: "680px",
-                    margin: "0 auto",
-                  }}
-                >
+                <div className="reg-stepper-wrapper">
                   {contentHeader}
                 </div>
               )}
@@ -210,7 +205,7 @@ export function AccountShell({
                 className={`reg-form-card ${
                   profile
                     ? "profile-main"
-                    : sidebar
+                    : registration || sidebar
                       ? "onboarding-main"
                       : "auth-main"
                 } ${isFullWidth ? "reg-form-card--full" : ""}`}

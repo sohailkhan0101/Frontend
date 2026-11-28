@@ -24,12 +24,12 @@ export function OnboardingShell({
   const p = usePreview();
   const [help, setHelp] = useState(false);
   const group = nav.current.group;
-  const completedJourney = nav.current.id === "confirmation";
   const location = useLocation();
   const scrollPanel = useRef<HTMLDivElement>(null);
   const accountPhase =
     nav.current.id === "signup" ? p.values.accountPhase : undefined;
   const profileArea = ["profile", "status"].includes(nav.current.id);
+  const registration = ["personal", "work", "payment", "review"].includes(nav.current.id);
 
   useEffect(() => {
     if (location.hash) {
@@ -43,7 +43,7 @@ export function OnboardingShell({
       }
     }
     window.scrollTo({ top: 0, behavior: "instant" });
-    scrollPanel.current?.scrollTo({ top: 0, behavior: "instant" });
+    scrollPanel.current?.querySelector("main")?.scrollTo({ top: 0, behavior: "instant" });
     document
       .querySelector<HTMLHeadingElement>("h1")
       ?.focus({ preventScroll: true });
@@ -55,7 +55,7 @@ export function OnboardingShell({
 
   return (
     <div
-      className={`reg-shell-page ${auth ? "auth-layout" : ""} ${profileArea ? "profile-layout" : ""}`}
+      className={`reg-shell-page ${auth ? "auth-layout" : ""} ${profileArea ? "profile-layout" : ""} ${registration ? "registration-layout" : ""}`}
       dir={locale === "ar" ? "rtl" : "ltr"}
     >
       {/* Decorative Silk Strands in the empty margins on wide screens */}
@@ -143,16 +143,12 @@ export function OnboardingShell({
       <div className="reg-main-column" ref={scrollPanel}>
         <div className={`reg-flow-wrap ${!auth ? "reg-flow-wrap--full" : ""}`}>
           {/* Stepper with numbered raised circles when not in auth/profile */}
-          {!auth && !profileArea && (
-            <div
-              className="reg-stepper-wrapper"
-              style={{ width: "100%", maxWidth: "680px", margin: "0 auto" }}
-            >
+          {registration && (
+            <div className="reg-stepper-wrapper">
               <RegistrationStepper
-                steps={groups.map((item, idx) => ({
+                steps={groups.map((item) => ({
                   id: item.route,
                   label: t(item.label),
-                  passed: group > idx || completedJourney,
                 }))}
                 currentStepIndex={group}
                 allowStepJump={guestPreview}

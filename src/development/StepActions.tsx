@@ -10,11 +10,13 @@ export function StepActions({
   to,
   label = "next",
   onNext,
+  disabled = false,
 }: {
   optional?: boolean;
   to?: ScreenId;
   label?: MessageKey;
   onNext?: () => void;
+  disabled?: boolean;
 }) {
   const { t } = usePreferences();
   const nav = usePreviewNavigation();
@@ -37,11 +39,11 @@ export function StepActions({
         </Button>
         <div>
           {optional && (
-            <Button variant="ghost" onClick={forward}>
+            <Button variant="ghost" onClick={forward} disabled={disabled}>
               {t("skip")}
             </Button>
           )}
-          <Button onClick={forward}>
+          <Button onClick={forward} disabled={disabled}>
             {t(p.values.returnToReview === "yes" ? "saveReview" : label)}
             <ArrowRight className="directional" size={17} />
           </Button>

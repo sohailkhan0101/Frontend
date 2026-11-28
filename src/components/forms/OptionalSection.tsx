@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ChevronDown, Plus } from "lucide-react";
+import { ChevronDown, GraduationCap, Award } from "lucide-react";
 import { usePreferences } from "../../stores/preferences";
 
 /** Optional fields share one page; expanding a section never advances a step. */
@@ -21,7 +21,7 @@ export function OptionalSection({
     <details className="optional-section" id={id}>
       <summary>
         <span className="optional-section-icon">
-          <Plus size={20} />
+          {id === "education" ? <GraduationCap size={20} /> : <Award size={20} />}
         </span>
         <span className="optional-section-copy">
           <strong>{title}</strong>

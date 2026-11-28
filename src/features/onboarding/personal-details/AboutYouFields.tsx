@@ -10,19 +10,20 @@ import {
 } from "../../../components/ui/primitives";
 import { usePreferences } from "../../../stores/preferences";
 import { LocationFields } from "./LocationFields";
+import { latestAdultBirthDate } from "../../../utils/birth-date";
 export function AboutYouFields({
   values,
   set,
   errors = {},
   renderReport,
-  identityContent,
+  savedIdentityNumber,
   locationSource,
 }: {
   values: Record<string, string>;
   set: (name: string, value: string) => void;
   errors?: Record<string, string | undefined>;
   renderReport: (kind: "disability" | "chronic") => ReactNode;
-  identityContent?: ReactNode;
+  savedIdentityNumber?: string;
   locationSource?: ComponentProps<typeof LocationFields>["source"];
 }) {
   const { t } = usePreferences();
@@ -35,32 +36,30 @@ export function AboutYouFields({
           <p>{t("identityBody")}</p>
         </div>
         <Card>
-          {identityContent ?? (
-            <>
-              <RadioCards
-                label={t("identity")}
-                required
-                value={values.identityType || "nationalId"}
-                options={(["nationalId", "iqama", "passport"] as const).map(
-                  (key) => ({ value: key, label: t(key) }),
-                )}
-                onChange={(value) => {
-                  set("identityType", value);
-                  set("idNumber", "");
-                }}
-              />
-              <Input
-                name="idNumber"
-                value={values.idNumber || ""}
-                onChange={(e) => set("idNumber", e.target.value)}
-                error={errors.idNumber}
-                required
-                label={t("idNumber")}
-                dir="ltr"
-                autoComplete="off"
-              />
-            </>
-          )}
+          <RadioCards
+            label={t("identity")}
+            required
+            value={values.identityType || "nationalId"}
+            options={(["nationalId", "iqama", "passport"] as const).map(
+              (key) => ({ value: key, label: t(key) }),
+            )}
+            onChange={(value) => {
+              set("identityType", value);
+              set("idNumber", "");
+            }}
+          />
+          <Input
+            name="idNumber"
+            value={values.idNumber || ""}
+            onChange={(e) => set("idNumber", e.target.value)}
+            error={errors.idNumber}
+            required
+            label={t("idNumber")}
+            placeholder={!values.idNumber ? savedIdentityNumber : undefined}
+            hint={!values.idNumber && savedIdentityNumber ? t("identitySaved") : undefined}
+            dir="ltr"
+            autoComplete="off"
+          />
           {/* Scan ID hidden for now — feature not connected
           <Button
             variant="ghost"
@@ -130,7 +129,7 @@ export function AboutYouFields({
               error={errors.birth}
               label={t("birth")}
               type="date"
-              max={new Date().toISOString().slice(0, 10)}
+              max={latestAdultBirthDate()}
             />
             <Input
               name="height"

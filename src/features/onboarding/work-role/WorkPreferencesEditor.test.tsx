@@ -81,7 +81,7 @@ it("renders the back button in Arabic when locale is Arabic", () => {
   expect(html).toContain(messages.back[1]);
 });
 
-it("renders the selected role card centered below search bar", () => {
+it("pins the selected role once at the top of the All roles results", () => {
   const roleItem = {
     id: "role-1",
     subcategory_id: "00000000-0000-0000-0000-000000000001",
@@ -99,7 +99,7 @@ it("renders the selected role card centered below search bar", () => {
     <RolePicker
       search=""
       onSearch={() => {}}
-      roles={[roleItem]}
+      roles={[{ ...roleItem, id: "role-2", name_en: "Event Assistant" }, roleItem]}
       selected={roleItem}
       onSelect={() => {}}
       loading={false}
@@ -108,8 +108,12 @@ it("renders the selected role card centered below search bar", () => {
     />,
   );
 
-  expect(html).toContain("role-list--single");
-  expect(html).toContain("Event Usher");
+  expect(html).not.toContain("role-list--single");
+  expect(html.match(/aria-label="Event Usher"/g)).toHaveLength(1);
+  expect(html.indexOf('aria-label="Event Usher"')).toBeLessThan(
+    html.indexOf('aria-label="Event Assistant"'),
+  );
+  expect(html).toContain('class="role-card selected"');
 });
 
 it("renders the selected role card in Arabic when locale is Arabic", () => {
@@ -141,6 +145,6 @@ it("renders the selected role card in Arabic when locale is Arabic", () => {
   );
 
   preferences.locale = "en";
-  expect(html).toContain("role-list--single");
+  expect(html).toContain('class="role-card selected"');
   expect(html).toContain("مرشد فعاليات");
 });

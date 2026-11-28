@@ -1230,12 +1230,6 @@ a {
   margin-top: 22px;
 }
 
-.role-category-group .role-list {
-  margin-top: 0;
-  border: none;
-  padding: 0;
-}
-
 @media (max-width: 960px) {
   .role-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1248,161 +1242,11 @@ a {
   }
 }
 
-.role-list--single {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  width: 100%;
-  margin-top: 24px;
-  margin-bottom: 12px;
-}
-
-.role-list--single .role-card,
-.role-card--top-selected {
-  width: 100%;
-  max-width: 480px;
-  background: linear-gradient(180deg, #ecfdf5 0%, #f0fdf4 40%, #ffffff 100%);
-  border-color: #16a34a;
-  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.18), 0 6px 18px rgba(22, 163, 74, 0.1);
-}
-
-.role-list--single .role-card:hover,
-.role-card--top-selected:hover {
-  transform: translateY(-2px);
-  border-color: #15803d;
-  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.26), 0 8px 22px rgba(22, 163, 74, 0.14);
-}
-
-.role-list--single .role-icon,
-.role-card--top-selected .role-icon {
-  background: #dcfce7;
-  color: #15803d;
-}
-
-.role-list--single strong,
-.role-card--top-selected strong {
-  color: #14532d;
-}
-
-.role-list--single small,
-.role-card--top-selected small {
-  color: #166534;
-}
-
-.role-list--single .radio-circle,
-.role-card--top-selected .radio-circle {
-  border-color: #16a34a;
-  background: #16a34a;
-  color: #ffffff;
-}
-
 .role-card-info {
   display: flex;
   flex-direction: column;
   min-width: 0;
   flex: 1;
-}
-
-.role-card-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-inline-start: auto;
-  flex-shrink: 0;
-}
-
-.role-category-chips-wrapper {
-  position: relative;
-  width: 100%;
-  margin-top: 14px;
-}
-
-.role-category-chips-scroll {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  overflow-x: auto;
-  scroll-behavior: smooth;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-  padding: 4px 2px;
-}
-
-.role-category-chips-scroll::-webkit-scrollbar {
-  display: none;
-}
-
-.role-results-scroller {
-  overflow-y: auto;
-  overscroll-behavior-y: contain;
-  scrollbar-gutter: stable;
-  max-height: 480px;
-  margin-top: 16px;
-  padding: 16px 18px;
-  border: 1.5px solid var(--lav-200, #ebd7f2);
-  border-radius: 20px;
-  background: var(--lav-50, #fbf7fd);
-  box-shadow: inset 0 2px 6px rgba(112, 39, 150, 0.04);
-  scrollbar-width: thin;
-  scrollbar-color: var(--lav-300, #dcbee6) transparent;
-}
-
-.role-results-scroller::-webkit-scrollbar {
-  width: 8px;
-}
-
-.role-results-scroller::-webkit-scrollbar-track {
-  background: transparent;
-  border-radius: 999px;
-  margin: 8px 0;
-}
-
-.role-results-scroller::-webkit-scrollbar-thumb {
-  background: var(--lav-300, #dcbee6);
-  border-radius: 999px;
-}
-
-.role-results-scroller::-webkit-scrollbar-thumb:hover {
-  background: var(--lav-500, #9f43b6);
-}
-
-.role-category-group {
-  margin-bottom: 24px;
-}
-
-.role-category-group:last-child {
-  margin-bottom: 4px;
-}
-
-.role-category-group-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding-bottom: 8px;
-  margin-bottom: 12px;
-  border-bottom: 1px solid var(--lav-200, #ebd7f2);
-}
-
-.role-category-group-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14.5px;
-  font-weight: 700;
-  color: var(--lav-600, #702796);
-  margin: 0;
-}
-
-.role-category-group-count {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 10px;
-  border-radius: 999px;
-  background: var(--lav-100, #f7eefa);
-  color: var(--lav-600, #702796);
-  font-size: 12px;
-  font-weight: 600;
 }
 
 .role-see-more-wrap {
@@ -1540,76 +1384,70 @@ a {
 
 .upload-zone {
   width: 100%;
-  max-width: 480px;
-  box-sizing: border-box;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 155px;
-  border: 1.5px dashed rgba(112, 39, 150, 0.35);
-  background: linear-gradient(180deg, rgba(112, 39, 150, 0.02) 0%, #ffffff 100%);
-  border-radius: 18px;
-  padding: 20px 20px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+  gap: 12px;
+  min-height: 76px;
+  border: 1px dashed #bf9bcc;
+  background: #fdf9fe;
+  border-radius: 13px;
+  padding: 12px 15px;
+  text-align: start;
+  transition: background 0.2s ease, border-color 0.2s ease;
 }
 
 .upload-zone:hover,
 .upload-zone.dragging {
-  background: rgba(112, 39, 150, 0.05);
-  border-color: #702796;
-  transform: translateY(-1px);
+  background: var(--brand-soft);
+  border-color: var(--primary);
 }
 
 .upload-icon {
-  height: 48px;
-  width: 48px;
-  border-radius: 50%;
-  background: #ffffff;
-  border: 1px solid #e2e4ef;
+  flex: 0 0 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
   display: grid;
   place-items: center;
-  color: #702796;
-  margin-bottom: 8px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+  color: var(--primary);
 }
 
-.upload-zone strong {
-  font-size: 13.5px;
-  color: #702796;
-  font-weight: 600;
-}
-
-.upload-zone>span:not(.upload-icon) {
+.upload-copy {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  color: var(--secondary);
   font-size: 12px;
-  color: #616584;
+}
+
+.upload-copy strong {
+  color: var(--primary);
+  font-size: 13px;
 }
 
 .upload-zone small {
+  max-width: 40%;
+  color: var(--secondary);
   font-size: 11px;
-  color: #8b8ea6;
-  margin-top: 6px;
 }
 
 .upload-field {
-  margin-top: 20px;
-  max-width: 480px;
+  width: 100%;
+  min-width: 0;
 }
 
 .selected-file {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 14px;
-  padding: 14px 18px;
-  border: 1px solid #e2e4ef;
-  border-radius: 16px;
-  background: #ffffff;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
-  max-width: 480px;
-  box-sizing: border-box;
+  gap: 10px;
+  width: 100%;
+  min-height: 76px;
+  padding: 12px 15px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--surface);
 }
 
 .selected-file>svg {
@@ -6829,113 +6667,6 @@ dialog p {
     padding: 22px 18px;
     border-radius: 20px;
   }
-}
-
-/* Numbered Raised Stepper */
-.reg-stepper-container {
-  width: 100%;
-  margin-bottom: 6px;
-}
-
-.reg-stepper-desktop {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  padding: 0 4px;
-}
-
-@media (max-width: 640px) {
-  .reg-stepper-desktop {
-    display: none;
-  }
-}
-
-.reg-stepper-step {
-  display: flex;
-  align-items: center;
-  flex: 1;
-  position: relative;
-}
-
-.reg-stepper-step:last-child {
-  flex: 0 0 auto;
-}
-
-.reg-stepper-node {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  text-align: center;
-  flex-shrink: 0;
-}
-
-.reg-step-circle {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: #ffffff;
-  border: 1.5px solid #e2e4ef;
-  font-size: 13px;
-  font-weight: 600;
-  color: #8a8ea8;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04), inset 0 1px 0 #ffffff;
-  transition: all 0.25s ease;
-  cursor: pointer;
-  padding: 0;
-}
-
-.reg-step-circle.current {
-  background: linear-gradient(110deg, #d50c8b 0%, #8d278e 52%, #5c2d90 100%);
-  border-color: transparent;
-  color: #ffffff;
-  box-shadow: 0 4px 14px -2px rgba(112, 39, 150, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.4);
-  transform: scale(1.08);
-}
-
-.reg-step-circle.passed {
-  background: #ffffff;
-  border-color: #702796;
-  color: #702796;
-  box-shadow: 0 2px 8px rgba(112, 39, 150, 0.16);
-}
-
-.reg-step-circle:disabled {
-  cursor: default;
-}
-
-.reg-step-label {
-  font-size: 12.5px;
-  font-weight: 500;
-  color: #8a8ea8;
-  white-space: nowrap;
-  transition: color 0.2s ease;
-}
-
-.reg-step-label.current {
-  color: #101223;
-  font-weight: 600;
-}
-
-.reg-step-label.passed {
-  color: #702796;
-  font-weight: 500;
-}
-
-.reg-step-line {
-  flex: 1;
-  height: 2px;
-  background: #e5e7f0;
-  margin: 0 12px;
-  margin-bottom: 26px;
-  transition: background 0.3s ease;
-}
-
-.reg-step-line.passed {
-  background: linear-gradient(90deg, #6544cd, #326bc7);
 }
 
 /* Mobile Stepper */

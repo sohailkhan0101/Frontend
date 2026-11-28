@@ -3,6 +3,7 @@ import { Pencil } from "lucide-react";
 import { Card, Button } from "../../components/ui/primitives";
 import { usePreferences } from "../../stores/preferences";
 import { usePreview } from "../../development/PreviewContext";
+import { ALL_TAXONOMY_ROLES } from "../onboarding/work-role/taxonomyRolesData";
 import { roles } from "../../development/fixtures";
 import { messages, type MessageKey } from "../../i18n/messages";
 import type { ScreenId } from "../../development/screens";
@@ -95,6 +96,10 @@ export function ProfileDetails({
     );
   }
   const role = roles.find((item) => item.value === v.role);
+  const taxonomyRole = ALL_TAXONOMY_ROLES.find((item) => item.slug === v.role || item.id === v.role);
+  const selectedRole = taxonomyRole
+    ? (locale === "ar" ? taxonomyRole.name_ar || taxonomyRole.name_en : taxonomyRole.name_en)
+    : role ? t(role.label) : t("missing");
   return (
     <div className={onEdit ? "review-details" : "profile-details"}>
       {section(
@@ -145,7 +150,7 @@ export function ProfileDetails({
         "work",
         "work",
         <>
-          {row("roleSelected", role ? t(role.label) : t("missing"))}
+          {row("roleSelected", selectedRole)}
           {row(
             "experience",
             v.experience ? `${v.experience} ${t("years")}` : t("missing"),

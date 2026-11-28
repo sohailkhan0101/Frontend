@@ -329,6 +329,8 @@ export const messages = {
   gender: ["Gender", "الجنس"],
   male: ["Male", "ذكر"],
   female: ["Female", "أنثى"],
+  minimumAge: ["You must be at least 18 years old.", "يجب ألا يقل عمرك عن 18 عامًا."],
+  submissionChecklist: ["Before you submit", "قبل الإرسال"],
   birth: ["Date of birth", "تاريخ الميلاد"],
   nationality: ["Country of Nationality", "دولة الجنسية"],
   live: ["Where you call home", "مكان إقامتك"],
@@ -513,7 +515,7 @@ export const messages = {
     "تُجمع بيانات الدفع لملف العامل. تتطلب التغييرات بعد الموافقة مراجعة جديدة.",
   ],
   reviewTitle: [
-    "A final look, then you’re on your way",
+    "Check your application",
     "مراجعة أخيرة قبل الإرسال",
   ],
   reviewBody: [

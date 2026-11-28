@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { latestAdultBirthDate } from "../utils/birth-date";
 import type { MessageKey } from "../i18n/messages";
 export const aboutDefaults = {
   fullNameEn: "",
@@ -19,7 +20,7 @@ export const aboutDefaults = {
 export type AboutValues = typeof aboutDefaults;
 export function aboutSchema(
   t: (key: MessageKey) => string,
-  identityRequired: boolean,
+  identityRequired: boolean | ((value: AboutValues) => boolean),
 ) {
   const required = z.string().trim().min(1, t("requiredField"));
   const id = z.uuid(t("requiredField"));
@@ -46,8 +47,8 @@ export function aboutSchema(
       birth: z.iso
         .date(t("validBirthDate"))
         .refine(
-          (date) => date <= new Date().toISOString().slice(0, 10),
-          t("validBirthDate"),
+          (date) => date <= latestAdultBirthDate(),
+          t("minimumAge"),
         ),
       height: quantity(50, 250, "heightRange"),
       weight: quantity(20, 300, "weightRange"),
@@ -70,7 +71,7 @@ export function aboutSchema(
         .refine((value) => ["yes", "no"].includes(value), t("requiredField")),
     })
     .superRefine((value, ctx) => {
-      if (!identityRequired) return;
+      if (!(typeof identityRequired === "function" ? identityRequired(value) : identityRequired)) return;
       const number = value.idNumber.toUpperCase().replace(/[ -]/g, "");
       const valid =
         value.idNumber.length <= 50 &&

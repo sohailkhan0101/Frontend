@@ -36,11 +36,13 @@ export function LiveProfileDetails({
   references,
   onEdit,
   onError,
+  review = false,
 }: {
   data: RegistrationReview;
   references: Pick<Lookup, "id" | "name_en" | "name_ar">[];
   onEdit?: (path: string) => void;
   onError: (error: unknown) => void;
+  review?: boolean;
 }) {
   const { t, locale } = usePreferences();
   const text = (item?: { name_en: string; name_ar: string | null }) =>
@@ -114,7 +116,7 @@ export function LiveProfileDetails({
   ]);
   const docs = data.documents.filter((doc) => !linked.has(doc.id));
   return (
-    <div className={onEdit ? "review-details" : "profile-details"}>
+    <div className={review || onEdit ? "review-details" : "profile-details"}>
       {section(
         "about",
         "/onboarding/personal",

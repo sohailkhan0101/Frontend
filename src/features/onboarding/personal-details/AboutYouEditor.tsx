@@ -25,11 +25,32 @@ import {
   type ReportDraft,
   type ReportKind,
 } from "./about-you.service";
-import type { WorkerDocument } from "../../../types/worker";
+import { session } from "../../../stores/session";
+import type { Identity, WorkerDocument } from "../../../types/worker";
 import type { MessageKey } from "../../../i18n/messages";
 
+// The API returns only the masked value. Retain the number typed during this access session.
+let enteredIdentity: { id: string; version: number; number: string } | undefined;
+session.subscribe(() => {
+  if (session.get().kind !== "access") enteredIdentity = undefined;
+});
+
+function enteredNumber(identity: Identity | null | undefined) {
+  return enteredIdentity && identity &&
+    enteredIdentity.id === identity.id &&
+    enteredIdentity.version === identity.row_version
+    ? enteredIdentity.number
+    : "";
+}
+
+function identityChanged(value: AboutValues, identity: Identity | null | undefined) {
+  const type = value.identityType === "nationalId" ? "national_id" : value.identityType;
+  return !identity || type !== identity.identity_type ||
+    (value.idNumber !== "" && value.idNumber !== enteredNumber(identity));
+}
+
 export function AboutYouEditor() {
-  const { t, locale } = usePreferences();
+  const { t } = usePreferences();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [snapshot, setSnapshot] = useState<AboutSnapshot>();
@@ -42,7 +63,6 @@ export function AboutYouEditor() {
   const [reportErrors, setReportErrors] = useState<
     Partial<Record<ReportKind, string>>
   >({});
-  const [editingIdentity, setEditingIdentity] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ApiError | null>(null);
   const [reconcile, setReconcile] = useState(false);
@@ -56,7 +76,7 @@ export function AboutYouEditor() {
   const form = useForm<AboutValues>({
     defaultValues: aboutDefaults,
     resolver: zodResolver(
-      aboutSchema(t, !snapshot?.identity || editingIdentity),
+      aboutSchema(t, (value) => identityChanged(value, saved.current?.identity)),
     ),
   });
   const values = form.watch();
@@ -66,8 +86,7 @@ export function AboutYouEditor() {
   };
   const hydrate = (next: AboutSnapshot) => {
     checkpoint(next);
-    form.reset(aboutValues(next));
-    setEditingIdentity(false);
+    form.reset({ ...aboutValues(next), idNumber: enteredNumber(next.identity) });
     setReportErrors({});
     uploaded.current.clear();
     setReports({
@@ -119,9 +138,21 @@ export function AboutYouEditor() {
         input,
         saved.current,
         reports,
-        editingIdentity,
+        identityChanged(input, saved.current.identity),
         uploaded.current,
-        checkpoint,
+        (next) => {
+          if (next.identity && next.identity !== saved.current?.identity) {
+            const number = input.idNumber || enteredNumber(saved.current?.identity);
+            if (number && session.get().kind === "access") {
+              enteredIdentity = {
+                id: next.identity.id,
+                version: next.identity.row_version,
+                number,
+              };
+            }
+          }
+          checkpoint(next);
+        },
         setStage,
       );
     },
@@ -284,31 +315,7 @@ export function AboutYouEditor() {
           values={values}
           set={set}
           errors={errors}
-          identityContent={
-            snapshot.identity && !editingIdentity ? (
-              <div className="form-stack">
-                <p>
-                  {locale === "ar"
-                    ? snapshot.identity.identity_type_name_ar ||
-                      snapshot.identity.identity_type_name_en
-                    : snapshot.identity.identity_type_name_en}{" "}
-                  <span className="required-mark">*</span>
-                </p>
-                <p dir="ltr">{snapshot.identity.document_number_masked}</p>
-                <p className="field-hint">{t("identitySaved")}</p>
-                <Button
-                  variant="secondary"
-                  className="change-identity-btn"
-                  onClick={() => {
-                    setEditingIdentity(true);
-                    form.setValue("idNumber", "");
-                  }}
-                >
-                  {t("editIdentity")}
-                </Button>
-              </div>
-            ) : undefined
-          }
+          savedIdentityNumber={snapshot.identity?.document_number_masked}
           renderReport={(kind) => (
             <HealthReportUpload
               kind={kind}
