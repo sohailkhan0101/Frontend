@@ -1,12 +1,12 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { Globe2, HelpCircle } from "lucide-react";
 import { usePreferences } from "../stores/preferences";
 import { useSession } from "../stores/session";
 import { Button, Dialog } from "../components/ui/primitives";
 import { JOBS_HOME } from "../features/onboarding/routing";
 import { getSafeNext } from "../lib/safeNext";
-import { BrandRibbonBackground } from "../features/auth/LanguageSilkStrands";
+import { guestPreview } from "../app/guestPreview";
 
 export interface PublicShellProps {
   children: ReactNode;
@@ -45,20 +45,8 @@ export function PublicShell({ children }: PublicShellProps) {
 
   return (
     <div className="public-shell">
-      {/* Brand Flow Ribbons in background margins */}
-      <BrandRibbonBackground />
-
       {/* Top Bar */}
-      <header
-        className="public-topbar"
-        style={{
-          position: "relative",
-          top: "auto",
-          background: "transparent",
-          borderBottom: "none",
-          boxShadow: "none",
-        }}
-      >
+      <header className="public-topbar">
         <button
           type="button"
           className="public-wordmark"
@@ -90,8 +78,16 @@ export function PublicShell({ children }: PublicShellProps) {
             <span>{locale === "en" ? "العربية" : "English"}</span>
           </button>
 
-          {/* Session Aware Actions */}
-          {session.kind === "access" ? (
+          {guestPreview ? (
+            <>
+              <Link className="public-signin-btn" to="/preview/profile">
+                {t("myProfile")}
+              </Link>
+              <Link className="public-create-btn" to="/preview/personal">
+                {t("exploreOnboarding")}
+              </Link>
+            </>
+          ) : session.kind === "access" ? (
             <Button variant="primary" onClick={handleSessionAction}>
               {t("myProfile")}
             </Button>

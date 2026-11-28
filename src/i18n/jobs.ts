@@ -35,14 +35,21 @@ export const jobsMessages = {
   ],
 
   // Jobs List Banner & Stats
-  jobsBannerTitleEn: ["Event jobs, fresh every day.", "وظائف الفعاليات، متجددة يومياً."],
-  jobsBannerTitleAr: ["وظائف الفعاليات، متجددة يومياً.", "وظائف الفعاليات، متجددة يومياً."],
+  exploreOnboarding: ["Explore onboarding", "استكشف خطوات التسجيل"],
+  guestPreviewTitle: ["Onboarding preview", "معاينة خطوات التسجيل"],
+  guestPreviewBody: [
+    "Explore the worker profile and registration steps using sample data.",
+    "استكشف الملف الشخصي وخطوات التسجيل باستخدام بيانات تجريبية.",
+  ],
+  guestPreviewNotice: [
+    "Use sample information. Your entries stay in this tab.",
+    "استخدم بيانات تجريبية. تبقى مدخلاتك في علامة التبويب هذه.",
+  ],
+  jobsBannerTitleEn: ["Find your next event job.", "اعثر على فرصتك القادمة في الفعاليات."],
   jobsBannerSubtitle: [
     "Discover flexible roles across top events and festivals in Saudi Arabia.",
     "اكتشف وظائف مرنة في أبرز الفعاليات والمواسم في المملكة العربية السعودية.",
   ],
-  jobsOpenStat: ["jobs open", "وظيفة متاحة"],
-  newTodayStat: ["new today", "جديدة اليوم"],
   topCitiesStat: ["Riyadh · Jeddah · AlUla", "الرياض · جدة · العلا"],
 
   // Search & Filters

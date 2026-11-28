@@ -1,4 +1,5 @@
 import { legacyScreens } from "./screens";
+import { guestPreview } from "../app/guestPreview";
 import { MyProfile } from "../features/profile/MyProfile";
 import { Navigate, useParams } from "react-router-dom";
 import { Inbox } from "lucide-react";
@@ -64,7 +65,7 @@ function Screen() {
   return (
     <OnboardingShell auth={auth || verification}>
       {nav.index < 0 ? (
-        <Navigate to="/preview/signup" replace />
+        <Navigate to={guestPreview ? "/preview/personal" : "/preview/signup"} replace />
       ) : (
         <>
           {p.state === "error" && (
@@ -194,6 +195,24 @@ function PreviewRoute() {
   }
   if (screen === "jobs-states") {
     return <JobsStatePreview />;
+  }
+
+  if (guestPreview && screen !== "language") {
+    const id = old?.screen ?? screen;
+    if (old?.section) {
+      return <Navigate to={`/preview/${id}#${old.section}`} replace />;
+    }
+    if (
+      id === "signup" ||
+      id === "login" ||
+      id === "phone-login" ||
+      id === "phone-otp" ||
+      id === "forgot-password" ||
+      id === "reset-password"
+    ) {
+      return <Navigate to="/preview/personal" replace />;
+    }
+    return <Screen />;
   }
 
   const live: Record<string, string> = {

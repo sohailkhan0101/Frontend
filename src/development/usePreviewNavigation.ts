@@ -1,4 +1,5 @@
 import { useNavigate, useParams } from "react-router-dom";
+import { guestPreview } from "../app/guestPreview";
 import { screens, type ScreenId } from "./screens";
 export function usePreviewNavigation() {
   const navigate = useNavigate();
@@ -12,6 +13,12 @@ export function usePreviewNavigation() {
     index,
     go,
     next: () => go(screens[Math.min(index + 1, screens.length - 1)].id),
-    back: () => go(screens[Math.max(index - 1, 0)].id),
+    back: () => {
+      if (guestPreview && current.id === "personal") {
+        navigate("/jobs");
+      } else {
+        go(screens[Math.max(index - 1, 0)].id);
+      }
+    },
   };
 }

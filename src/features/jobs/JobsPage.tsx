@@ -2,7 +2,8 @@ import { useState, useMemo, useRef, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   Search,
-  Sparkles,
+  ArrowDown,
+  MapPin,
   AlertCircle,
   RefreshCw,
   LayoutGrid,
@@ -19,7 +20,7 @@ import {
   Skeleton,
   Alert,
 } from "../../components/ui/primitives";
-import { RiyadhSkylineHero } from "./RiyadhSkylineHero";
+import { guestPreview } from "../../app/guestPreview";
 import { JobCard } from "./JobCard";
 import { ApplyGateDialog } from "./ApplyGateDialog";
 import { AllCategoriesDialog } from "./AllCategoriesDialog";
@@ -55,6 +56,9 @@ export function JobsPage({
   const { t, locale, setLocale } = usePreferences();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const searchInput = useRef<HTMLInputElement>(null);
+  const onboardingPath = guestPreview ? "/preview/personal" : "/register";
+  const onboardingLabel = t(guestPreview ? "exploreOnboarding" : "createAccount");
 
   // Language Selection Pop-up Modal State
   const [languageModalOpen, setLanguageModalOpen] = useState<boolean>(() => {
@@ -271,9 +275,11 @@ export function JobsPage({
         next.delete(job.id);
       } else {
         next.add(job.id);
-        setActiveJobForGate(job);
-        setGateVariant("save");
-        setGateOpen(true);
+        if (!guestPreview) {
+          setActiveJobForGate(job);
+          setGateVariant("save");
+          setGateOpen(true);
+        }
       }
       return next;
     });
@@ -296,41 +302,26 @@ export function JobsPage({
   return (
     <>
       <div className={`jobs-page ${languageModalOpen ? "jobs-page-blurred" : ""}`}>
-      {/* Hero Banner with Riyadh Skyline background */}
-      <section className="jobs-hero-banner" aria-label={t("jobsBannerTitleEn")}>
-        <RiyadhSkylineHero />
+      <section className="jobs-hero-banner" aria-labelledby="jobs-hero-title">
         <div className="jobs-hero-content">
           <div className="jobs-hero-titles">
-            <h1 lang="en">{t("jobsBannerTitleEn")}</h1>
-            <span className="jobs-hero-arabic-line" lang="ar">
-              {t("jobsBannerTitleAr")}
-            </span>
+            <h1 id="jobs-hero-title">{t("jobsBannerTitleEn")}</h1>
           </div>
-
           <p className="jobs-hero-subtitle">{t("jobsBannerSubtitle")}</p>
-
-          {/* Live pills */}
-          <div className="jobs-live-pills">
-            <span className="live-pill">
-              <span className="live-pill-dot" />
-              <span>
-                {totalOpenJobs} {t("jobsOpenStat")}
-              </span>
-            </span>
-            <span className="live-pill">
-              <Sparkles
-                size={14}
-                className="directional"
-                style={{ color: "#e92e85" }}
-              />
-              <span>
-                {locale === "ar" ? "٦ جديدة اليوم" : `6 ${t("newTodayStat")}`}
-              </span>
-            </span>
-            <span className="live-pill">
-              <span>{t("topCitiesStat")}</span>
+          <div className="jobs-hero-actions">
+            <Button onClick={() => searchInput.current?.focus()}>
+              {t("jobsList")}
+              <ArrowDown size={17} aria-hidden="true" />
+            </Button>
+            <span className="jobs-hero-location">
+              <MapPin size={15} aria-hidden="true" />
+              {t("topCitiesStat")}
             </span>
           </div>
+        </div>
+        <div className="jobs-hero-brand-art" aria-hidden="true">
+          <img className="jobs-hero-ribbons" src="/brand/ribbon-flow-pair.webp" alt="" />
+          <img className="jobs-hero-brand-mark" src="/brand/logo-mark.png" alt="" />
         </div>
       </section>
 
@@ -343,6 +334,7 @@ export function JobsPage({
               <Search size={18} className="jobs-search-icon" />
               <input
                 id="jobs-search-top"
+                ref={searchInput}
                 type="search"
                 className="jobs-top-search-input"
                 placeholder={t("searchPlaceholder")}
@@ -522,9 +514,9 @@ export function JobsPage({
                   </Button>
                   <Button
                     variant="primary"
-                    onClick={() => navigate("/register")}
+                    onClick={() => navigate(onboardingPath)}
                   >
-                    {t("createAccount")}
+                    {onboardingLabel}
                   </Button>
                 </div>
               </EmptyState>
@@ -593,9 +585,9 @@ export function JobsPage({
                     <Button
                       variant="primary"
                       style={{ marginInlineStart: 12 }}
-                      onClick={() => navigate("/register")}
+                      onClick={() => navigate(onboardingPath)}
                     >
-                      {t("createAccount")}
+                      {onboardingLabel}
                     </Button>
                   </div>
                 )}
@@ -605,39 +597,41 @@ export function JobsPage({
         </div>
 
         {/* Three-step "How it works" */}
-        <section
-          className="how-it-works-section"
-          aria-label={t("howItWorksTitle")}
-        >
-          <h2 style={{ fontSize: 22, fontWeight: 600 }}>
-            {t("howItWorksTitle")}
-          </h2>
-          <div className="how-it-works-grid">
-            <div className="how-step-card">
-              <h3>{t("howItWorksStep1Title")}</h3>
-              <p>{t("howItWorksStep1Body")}</p>
+        {!guestPreview && (
+          <section
+            className="how-it-works-section"
+            aria-label={t("howItWorksTitle")}
+          >
+            <h2 style={{ fontSize: 22, fontWeight: 600 }}>
+              {t("howItWorksTitle")}
+            </h2>
+            <div className="how-it-works-grid">
+              <div className="how-step-card">
+                <h3>{t("howItWorksStep1Title")}</h3>
+                <p>{t("howItWorksStep1Body")}</p>
+              </div>
+              <div className="how-step-card">
+                <h3>{t("howItWorksStep2Title")}</h3>
+                <p>{t("howItWorksStep2Body")}</p>
+              </div>
+              <div className="how-step-card">
+                <h3>{t("howItWorksStep3Title")}</h3>
+                <p>{t("howItWorksStep3Body")}</p>
+              </div>
             </div>
-            <div className="how-step-card">
-              <h3>{t("howItWorksStep2Title")}</h3>
-              <p>{t("howItWorksStep2Body")}</p>
-            </div>
-            <div className="how-step-card">
-              <h3>{t("howItWorksStep3Title")}</h3>
-              <p>{t("howItWorksStep3Body")}</p>
-            </div>
-          </div>
-        </section>
+          </section>
+        )}
 
         {/* Closing Call-to-action Band */}
-        <section className="jobs-cta-band" aria-label={t("ctaTitle")}>
-          <h2>{t("ctaTitle")}</h2>
-          <p>{t("ctaBody")}</p>
+        <section className="jobs-cta-band" aria-labelledby="jobs-cta-title">
+          <h2 id="jobs-cta-title">{t(guestPreview ? "guestPreviewTitle" : "ctaTitle")}</h2>
+          <p>{t(guestPreview ? "guestPreviewBody" : "ctaBody")}</p>
           <Button
             variant="primary"
             style={{ minWidth: 180, height: 46, fontSize: 15 }}
-            onClick={() => navigate("/register")}
+            onClick={() => navigate(onboardingPath)}
           >
-            {t("createAccount")}
+            {onboardingLabel}
           </Button>
         </section>
       </div>

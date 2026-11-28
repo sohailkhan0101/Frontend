@@ -1,7 +1,6 @@
 import type { Progress } from "../../types/auth";
 
-/** Default landing destination for public jobs; set to preview in Stage 1 and /jobs in a later task */
-export const JOBS_HOME = "/preview/jobs";
+export const JOBS_HOME = "/jobs";
 
 export const pagePaths = [
   "/onboarding/personal",

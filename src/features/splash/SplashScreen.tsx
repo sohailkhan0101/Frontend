@@ -112,7 +112,7 @@ export function SplashScreen({
 
   return (
     <div data-surface="splash" className="splash-screen">
-      {/* Corner silk ribbons for mobile responsive framing */}
+      {/* Corner silk ribbons */}
       <img
         src="/brand/ribbon-tl.webp"
         alt=""
@@ -142,7 +142,7 @@ export function SplashScreen({
         {/* Centered Logo with NO halo */}
         <div className="splash-logo-wrap">
           <img
-            src="/brand/logo-white.png"
+            src="/brand/logo.png"
             alt="Legend Group · مجموعة ليجند"
             className="splash-logo-full"
             width="180"

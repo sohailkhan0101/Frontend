@@ -43,7 +43,7 @@ describe("nextAfterSplash()", () => {
 
   it("returns JOBS_HOME when 'preferred_locale' is stored as 'en'", () => {
     mockStorage.setItem("preferred_locale", "en");
-    expect(nextAfterSplash(mockStorage)).toBe(JOBS_HOME);
+    expect(nextAfterSplash(mockStorage)).toBe("/jobs");
   });
 
   it("returns JOBS_HOME when 'preferred_locale' is stored as 'ar'", () => {

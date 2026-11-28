@@ -5,13 +5,14 @@ import { LoginPage } from "../features/auth/LoginPage";
 import { SessionStart } from "../features/auth/SessionStart";
 import { WorkPreferencesPage } from "../features/onboarding/work-role/WorkPreferencesPage";
 import { AboutYouPage } from "../features/onboarding/personal-details/AboutYouPage";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, type ReactElement } from "react";
 import {
   BrowserRouter,
   Navigate,
   Outlet,
   Route,
   Routes,
+  useLocation,
 } from "react-router-dom";
 import { AccountShell } from "../layouts/Header";
 import { LanguageSelection } from "../features/auth/LanguageSelection";
@@ -21,10 +22,20 @@ import { PublicShell } from "../layouts/PublicShell";
 import { JobsPage } from "../features/jobs/JobsPage";
 import { JobDetailPage } from "../features/jobs/JobDetailPage";
 import { JOBS_HOME } from "../features/onboarding/routing";
+import { guestPreview } from "./guestPreview";
 
 const PendingPages = import.meta.env.DEV
   ? lazy(() => import("../development/PreviewApp"))
   : null;
+
+function GuestRedirect({ screen }: { screen: string }) {
+  const { search, hash } = useLocation();
+  return <Navigate to={`/preview/${screen}${search}${hash}`} replace />;
+}
+
+function accountPage(live: ReactElement, screen = "personal") {
+  return guestPreview ? <GuestRedirect screen={screen} /> : live;
+}
 
 export function AppRouter() {
   return (
@@ -59,15 +70,15 @@ export function AppRouter() {
         >
           <Route
             path="/login"
-            element={<LoginPage key="login" mode="login" />}
+            element={accountPage(<LoginPage key="login" mode="login" />)}
           />
           <Route
             path="/phone-login"
-            element={<LoginPage key="phone" mode="phone" />}
+            element={accountPage(<LoginPage key="phone" mode="phone" />)}
           />
           <Route
             path="/forgot-password"
-            element={<LoginPage key="forgot" mode="forgot" />}
+            element={accountPage(<LoginPage key="forgot" mode="forgot" />)}
           />
           <Route
             path="/reset-password"
@@ -75,21 +86,39 @@ export function AppRouter() {
           />
           <Route
             path="/change-password"
-            element={<LoginPage key="change" mode="change" />}
+            element={accountPage(<LoginPage key="change" mode="change" />)}
           />
-          <Route path="/start" element={<SessionStart />} />
-          <Route path="/register" element={<RegistrationPage />} />
+          <Route path="/start" element={accountPage(<SessionStart />)} />
+          <Route path="/register" element={accountPage(<RegistrationPage />)} />
         </Route>
-        <Route path="/onboarding/work" element={<WorkPreferencesPage />} />
-        <Route path="/onboarding/payment" element={<PaymentPage />} />
-        <Route path="/onboarding/review" element={<ReviewPage />} />
-        <Route path="/status" element={<ProfilePage view="status" />} />
-        <Route path="/profile" element={<ProfilePage view="profile" />} />
+        <Route
+          path="/onboarding/work"
+          element={accountPage(<WorkPreferencesPage />, "work")}
+        />
+        <Route
+          path="/onboarding/payment"
+          element={accountPage(<PaymentPage />, "payment")}
+        />
+        <Route
+          path="/onboarding/review"
+          element={accountPage(<ReviewPage />, "review")}
+        />
+        <Route
+          path="/status"
+          element={accountPage(<ProfilePage view="status" />, "status")}
+        />
+        <Route
+          path="/profile"
+          element={accountPage(<ProfilePage view="profile" />, "profile")}
+        />
         <Route
           path="/confirmation"
-          element={<ProfilePage view="confirmation" />}
+          element={accountPage(<ProfilePage view="confirmation" />, "confirmation")}
         />
-        <Route path="/onboarding/personal" element={<AboutYouPage />} />
+        <Route
+          path="/onboarding/personal"
+          element={accountPage(<AboutYouPage />, "personal")}
+        />
         {PendingPages && (
           <Route
             path="/preview/:screen"

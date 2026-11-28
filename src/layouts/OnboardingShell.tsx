@@ -1,4 +1,5 @@
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
+import { guestPreview } from "../app/guestPreview";
 import { ProfileNavigation } from "./ProfileNavigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Check, Globe2, HelpCircle, X } from "lucide-react";
@@ -75,7 +76,7 @@ export function OnboardingShell({
           <button
             type="button"
             className="reg-wordmark"
-            onClick={() => nav.go("signup")}
+            onClick={() => nav.go(guestPreview ? "jobs" : "signup")}
             aria-label={t("app")}
           >
             <img
@@ -91,7 +92,7 @@ export function OnboardingShell({
           </button>
 
           <div className="reg-header-actions">
-            <PreviewToolbar />
+            {!guestPreview && <PreviewToolbar />}
 
             {/* Pill language switch matching PublicShell */}
             <button
@@ -104,14 +105,25 @@ export function OnboardingShell({
               <span>{locale === "en" ? "العربية" : "English"}</span>
             </button>
 
-            {/* Sign in button for preview */}
-            <button
-              type="button"
-              className="reg-signin-link"
-              onClick={() => nav.go("login")}
-            >
-              {t("signInToYourAccount") || "Sign in"}
-            </button>
+            {guestPreview ? (
+              <>
+                <Link className="reg-signin-link" to="/jobs">{t("jobsList")}</Link>
+                <Link
+                  className="reg-signin-link"
+                  to={profileArea ? "/preview/personal" : "/preview/profile"}
+                >
+                  {t(profileArea ? "exploreOnboarding" : "myProfile")}
+                </Link>
+              </>
+            ) : (
+              <button
+                type="button"
+                className="reg-signin-link"
+                onClick={() => nav.go("login")}
+              >
+                {t("signInToYourAccount")}
+              </button>
+            )}
 
             {/* Help Button */}
             <button
@@ -143,6 +155,7 @@ export function OnboardingShell({
                   passed: group > idx || completedJourney,
                 }))}
                 currentStepIndex={group}
+                allowStepJump={guestPreview}
                 onStepClick={(idx) => {
                   nav.go(groups[idx].route);
                 }}
@@ -162,6 +175,7 @@ export function OnboardingShell({
             id="main-content"
             className={`reg-form-card ${auth ? "auth-main" : profileArea ? "profile-main" : "onboarding-main"} ${!auth ? "reg-form-card--full" : ""}`}
           >
+            {guestPreview && <p className="guest-preview-note">{t("guestPreviewNotice")}</p>}
             {children}
           </main>
         </div>

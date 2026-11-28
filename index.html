@@ -15,7 +15,6 @@
   />
   <title>Matloob · Legend Events</title>
   <style>
-    .public-topbar,
     .reg-topbar,
     .topbar {
       position: relative !important;
@@ -106,10 +105,6 @@
       0% { opacity: 0; transform: translateY(28px) scale(0.98); }
       100% { opacity: 1; transform: translateY(0) scale(1); }
     }
-    @keyframes skylineFloatIn {
-      0% { opacity: 0; transform: translateX(40px) scale(0.96); }
-      100% { opacity: 1; transform: translateX(0) scale(1); }
-    }
     @keyframes sidebarSlideIn {
       0% { opacity: 0; transform: translateX(-24px); }
       100% { opacity: 1; transform: translateX(0); }
@@ -117,14 +112,6 @@
     @keyframes resultsHeaderSlide {
       0% { opacity: 0; transform: translateY(16px); }
       100% { opacity: 1; transform: translateY(0); }
-    }
-    @keyframes liveDotPulse {
-      0%, 100% { opacity: 1; transform: scale(1); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5); }
-      50% { opacity: 0.75; transform: scale(1.2); box-shadow: 0 0 0 5px rgba(16, 185, 129, 0); }
-    }
-    @keyframes starTwinkle {
-      0%, 100% { opacity: 0.35; transform: scale(0.85); }
-      50% { opacity: 1; transform: scale(1.2); }
     }
     @keyframes heartPop {
       0% { transform: scale(1); }
@@ -157,20 +144,8 @@
     .jobs-hero-subtitle {
       animation: heroFadeSlideUp 0.65s 0.1s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
-    .jobs-live-pills {
-      animation: heroFadeSlideUp 0.65s 0.18s cubic-bezier(0.16, 1, 0.3, 1) both;
-    }
-    .live-pill-dot {
-      animation: liveDotPulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite !important;
-    }
     .jobs-top-search-bar {
       animation: heroSearchSlideUp 0.7s 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
-    }
-    .jobs-hero-skyline-svg {
-      animation: skylineFloatIn 0.85s 0.15s cubic-bezier(0.16, 1, 0.3, 1) both;
-    }
-    .skyline-sparkle-star {
-      animation: starTwinkle 3s ease-in-out infinite;
     }
     .jobs-sidebar {
       animation: sidebarSlideIn 0.65s 0.15s cubic-bezier(0.16, 1, 0.3, 1) both;

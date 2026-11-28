@@ -4,6 +4,7 @@ import type { Job } from "../../types/jobs";
 import { usePreferences } from "../../stores/preferences";
 import { useSession } from "../../stores/session";
 import { Button, Dialog } from "../../components/ui/primitives";
+import { guestPreview } from "../../app/guestPreview";
 import { PENDING_NEXT_STORAGE_KEY } from "../../lib/safeNext";
 
 export interface ApplyGateDialogProps {
@@ -59,8 +60,9 @@ export function ApplyGateDialog({
   const cityName = locale === "ar" ? job.cityAr : job.cityEn;
   const durationText = locale === "ar" ? job.durationAr : job.durationEn;
 
-  const dialogTitle =
-    variant === "save" ? t("gateSaveTitle") : t("gateApplyTitle");
+  const dialogTitle = guestPreview
+    ? t("guestPreviewTitle")
+    : t(variant === "save" ? "gateSaveTitle" : "gateApplyTitle");
 
   return (
     <Dialog open={open} onClose={onClose} title={dialogTitle}>
@@ -86,14 +88,28 @@ export function ApplyGateDialog({
           </div>
         </div>
 
-        {/* Value and return guarantee note */}
-        <p className="apply-gate-promise">
-          <Lock size={14} style={{ display: "inline", verticalAlign: "middle", marginInlineEnd: 6, color: "var(--primary)" }} />
-          {t("gateReturnPromise")}
-        </p>
+        {guestPreview ? (
+          <p className="apply-gate-promise">{t("guestPreviewBody")}</p>
+        ) : (
+          <p className="apply-gate-promise">
+            <Lock size={14} style={{ display: "inline", verticalAlign: "middle", marginInlineEnd: 6, color: "var(--primary)" }} />
+            {t("gateReturnPromise")}
+          </p>
+        )}
 
         {/* If user has an access session with incomplete profile */}
-        {session.kind === "access" ? (
+        {guestPreview ? (
+          <div className="apply-gate-actions">
+            <Button
+              onClick={() => {
+                onClose();
+                navigate("/preview/personal");
+              }}
+            >
+              {t("exploreOnboarding")}
+            </Button>
+          </div>
+        ) : session.kind === "access" ? (
           <div className="apply-gate-actions">
             <Button variant="primary" onClick={handleFinishProfile}>
               {t("gateFinishProfile")}

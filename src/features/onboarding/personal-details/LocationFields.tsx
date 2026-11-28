@@ -11,9 +11,11 @@ export function LocationFields({
   values,
   onChange,
   errors = {},
+  source = referenceDataApi,
 }: {
   values: Record<string, string>;
   errors?: Record<string, string | undefined>;
+  source?: typeof referenceDataApi;
   onChange: (
     field: LocationField,
     value: string,
@@ -21,9 +23,10 @@ export function LocationFields({
   ) => void;
 }) {
   const { t, locale } = usePreferences();
+  const dataScope = source === referenceDataApi ? "reference-data" : "preview-location-data";
   const countries = useQuery({
-    queryKey: ["reference-data", "countries"],
-    queryFn: ({ signal }) => referenceDataApi.countries(signal),
+    queryKey: [dataScope, "countries"],
+    queryFn: ({ signal }) => source.countries(signal),
     enabled: true,
     staleTime: 300_000,
   });
@@ -31,8 +34,8 @@ export function LocationFields({
     (item) => item.id === values.residence,
   )?.id;
   const regions = useQuery({
-    queryKey: ["reference-data", "regions", countryId],
-    queryFn: ({ signal }) => referenceDataApi.regions(countryId!, signal),
+    queryKey: [dataScope, "regions", countryId],
+    queryFn: ({ signal }) => source.regions(countryId!, signal),
     enabled: !!countryId,
     staleTime: 300_000,
   });
@@ -40,9 +43,9 @@ export function LocationFields({
     (item) => item.id === values.region && item.country_id === countryId,
   )?.id;
   const cities = useQuery({
-    queryKey: ["reference-data", "cities", countryId, regionId],
+    queryKey: [dataScope, "cities", countryId, regionId],
     queryFn: ({ signal }) =>
-      referenceDataApi.cities(countryId!, regionId!, signal),
+      source.cities(countryId!, regionId!, signal),
     enabled: !!countryId && !!regionId,
     staleTime: 300_000,
   });

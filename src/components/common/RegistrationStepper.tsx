@@ -11,10 +11,12 @@ export function RegistrationStepper({
   steps,
   currentStepIndex,
   onStepClick,
+  allowStepJump = false,
 }: {
   steps: StepperStep[];
   currentStepIndex: number;
   onStepClick?: (index: number) => void;
+  allowStepJump?: boolean;
 }) {
   const { t } = usePreferences();
 
@@ -32,7 +34,7 @@ export function RegistrationStepper({
         {steps.map((step, idx) => {
           const isCurrent = idx === currentStepIndex;
           const isPassed = Boolean(step.passed || idx < currentStepIndex);
-          const isClickable = Boolean(onStepClick && (isPassed || isCurrent));
+          const isClickable = Boolean(onStepClick && (allowStepJump || isPassed || isCurrent));
 
           return (
             <div key={step.id} className="reg-stepper-step">
@@ -42,6 +44,7 @@ export function RegistrationStepper({
                   disabled={!isClickable}
                   onClick={() => isClickable && onStepClick?.(idx)}
                   className={`reg-step-circle ${isCurrent ? "current" : ""} ${isPassed ? "passed" : ""}`}
+                  aria-label={step.label}
                   aria-current={isCurrent ? "step" : undefined}
                 >
                   {isPassed ? (
@@ -73,9 +76,22 @@ export function RegistrationStepper({
           <span className="reg-stepper-mobile-step">
             {t("step")} {currentStepIndex + 1} {t("of")} {steps.length}
           </span>
-          <span className="reg-stepper-mobile-name">
-            {steps[currentStepIndex]?.label}
-          </span>
+          {allowStepJump && onStepClick ? (
+            <select
+              className="reg-stepper-mobile-name reg-stepper-mobile-select"
+              aria-label={t("journey")}
+              value={currentStepIndex}
+              onChange={(event) => onStepClick(Number(event.currentTarget.value))}
+            >
+              {steps.map((step, index) => (
+                <option key={step.id} value={index}>{step.label}</option>
+              ))}
+            </select>
+          ) : (
+            <span className="reg-stepper-mobile-name">
+              {steps[currentStepIndex]?.label}
+            </span>
+          )}
         </div>
         <div className="reg-stepper-mobile-track" role="progressbar" aria-valuenow={currentStepIndex + 1} aria-valuemin={1} aria-valuemax={steps.length}>
           <div

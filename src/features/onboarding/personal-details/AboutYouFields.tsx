@@ -1,5 +1,5 @@
 import { ShieldCheck, HeartHandshake, UserRound } from "lucide-react";
-import { type ReactNode } from "react";
+import { type ComponentProps, type ReactNode } from "react";
 import { PageHeading } from "../../../components/common/PageHeading";
 import {
   Alert,
@@ -16,12 +16,14 @@ export function AboutYouFields({
   errors = {},
   renderReport,
   identityContent,
+  locationSource,
 }: {
   values: Record<string, string>;
   set: (name: string, value: string) => void;
   errors?: Record<string, string | undefined>;
   renderReport: (kind: "disability" | "chronic") => ReactNode;
   identityContent?: ReactNode;
+  locationSource?: ComponentProps<typeof LocationFields>["source"];
 }) {
   const { t } = usePreferences();
   return (
@@ -165,6 +167,7 @@ export function AboutYouFields({
             <h2>{t("live")}</h2>
           </div>
           <LocationFields
+            source={locationSource}
             values={values}
             errors={errors}
             onChange={(name, value, option) => {

@@ -1,4 +1,5 @@
 import { usePreview } from "../../../development/PreviewContext";
+import { previewLocations } from "../../../development/fixtures/locations";
 import { PreviewUpload } from "../../../development/PreviewFields";
 import { StepActions } from "../../../development/StepActions";
 import { AboutYouFields } from "./AboutYouFields";
@@ -9,6 +10,7 @@ export function PersonalDetails() {
     <>
       <AboutYouFields
         values={p.values}
+        locationSource={previewLocations}
         set={(name, value) => {
           if (
             ["height", "weight"].includes(name) &&
