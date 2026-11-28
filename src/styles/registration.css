@@ -104,8 +104,9 @@
   }
 
   .registration-steps ol {
+    --step-gap: 13px;
     display: grid;
-    gap: 5px;
+    gap: var(--step-gap);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -145,9 +146,11 @@
 
   .registration-steps button[aria-current="step"],
   .registration-steps button:hover:enabled {
-    border-color: #ecddf1;
     color: var(--primary);
-    background: var(--brand-soft);
+  }
+
+  .registration-steps button[aria-current="step"] {
+    font-weight: 750;
   }
 
   .registration-steps button[aria-current="step"] > span {
@@ -375,7 +378,7 @@
   z-index: 1;
   inset-inline-start: 25px;
   inset-block-start: calc(50% + 15px);
-  height: calc(100% - 25px);
+  height: calc(100% + var(--step-gap) - 30px);
   width: 2px;
   background: #d5bfdc;
   pointer-events: none;
