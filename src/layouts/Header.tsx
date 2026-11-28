@@ -74,7 +74,7 @@ export function AccountShell({
     location.pathname.includes("/start");
 
   const confirmation = location.pathname === "/confirmation";
-  const ribbonsBelowHeader = registration || confirmation;
+  const ribbonsBelowHeader = registration || confirmation || profile;
 
   return (
     <div

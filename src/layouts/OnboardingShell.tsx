@@ -53,7 +53,7 @@ export function OnboardingShell({
   };
 
   const confirmation = nav.current.id === "confirmation";
-  const ribbonsBelowHeader = registration || confirmation;
+  const ribbonsBelowHeader = registration || confirmation || profileArea;
 
   return (
     <div
