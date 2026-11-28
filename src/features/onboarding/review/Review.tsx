@@ -117,6 +117,7 @@ export function Review() {
             onClick={() => {
               setConfirm(false);
               p.set("returnToReview", "");
+              p.set("status", "submitted");
               nav.go("confirmation");
             }}
           >

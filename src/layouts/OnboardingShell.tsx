@@ -1,6 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
 import { guestPreview } from "../app/guestPreview";
-import { ProfileNavigation } from "./ProfileNavigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Check, Globe2, HelpCircle, X } from "lucide-react";
 import { usePreferences } from "../stores/preferences";
@@ -28,7 +27,7 @@ export function OnboardingShell({
   const scrollPanel = useRef<HTMLDivElement>(null);
   const accountPhase =
     nav.current.id === "signup" ? p.values.accountPhase : undefined;
-  const profileArea = ["profile", "status"].includes(nav.current.id);
+  const profileArea = nav.current.id === "profile";
   const registration = ["personal", "work", "payment", "review"].includes(nav.current.id);
 
   useEffect(() => {
@@ -159,19 +158,12 @@ export function OnboardingShell({
             </div>
           )}
 
-          {/* Profile Navigation if in profile view */}
-          {profileArea && (
-            <div className="reg-profile-nav-wrap">
-              <ProfileNavigation />
-            </div>
-          )}
-
           {/* Centered / Full Width Form Card */}
           <main
             id="main-content"
             className={`reg-form-card ${auth ? "auth-main" : profileArea ? "profile-main" : "onboarding-main"} ${!auth ? "reg-form-card--full" : ""}`}
           >
-            {guestPreview && <p className="guest-preview-note">{t("guestPreviewNotice")}</p>}
+            {guestPreview && nav.current.id !== "confirmation" && <p className="guest-preview-note">{t("guestPreviewNotice")}</p>}
             {children}
           </main>
         </div>

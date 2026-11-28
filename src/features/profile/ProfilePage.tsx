@@ -1,12 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  Check,
-  Clock3,
-  FileCheck2,
-  ShieldCheck,
-  UserRound,
-} from "lucide-react";
+import { CandidateProfile, SubmissionConfirmation } from "./CandidateProfile";
+import { roleText } from "../../api/taxonomy.api";
 import {
   onboardingApi,
   type RegistrationReview,
@@ -19,28 +14,17 @@ import {
   LiveProfileDetails,
   loadDisplayReferences,
 } from "./LiveProfileDetails";
-import { Alert, Badge, Button, Card } from "../../components/ui/primitives";
-import { PageHeading } from "../../components/common/PageHeading";
 import { progressDestination } from "../onboarding/routing";
 import { apiError } from "../../api/client";
-export function ProfilePage({
-  view,
-}: {
-  view: "profile" | "status" | "confirmation";
-}) {
+export function ProfilePage({ view }: { view: "profile" | "confirmation" }) {
   return (
     <OnboardingPage stepIndex={3} view={view}>
       <ProfileContent view={view} />
     </OnboardingPage>
   );
 }
-function ProfileContent({
-  view,
-}: {
-  view: "profile" | "status" | "confirmation";
-}) {
-  const { t, locale } = usePreferences(),
-    task = useApiTask(),
+function ProfileContent({ view }: { view: "profile" | "confirmation" }) {
+  const task = useApiTask(),
     navigate = useNavigate();
   const [data, setData] = useState<RegistrationReview>(),
     [refs, setRefs] = useState<
@@ -50,6 +34,10 @@ function ProfileContent({
     void task.run(async () => {
       const review = await onboardingApi.review();
       setData(review);
+      if (view === "confirmation" && review.progress.status !== "submitted") {
+        navigate("/profile", { replace: true });
+        return;
+      }
       if (view === "profile") setRefs(await loadDisplayReferences(review));
     });
   useEffect(reload, [view]);
@@ -62,109 +50,93 @@ function ProfileContent({
     document.addEventListener("visibilitychange", focus);
     return () => document.removeEventListener("visibilitychange", focus);
   }, [view]);
-  const submitted = data?.progress.status === "submitted";
   return (
     <>
       <SaveFeedback task={task} reload={reload} />
-      {data &&
-        (view === "profile" ? (
-          <>
-            <header className="profile-heading">
-              <div className="profile-avatar">
-                <UserRound size={34} />
-              </div>
-              <div>
-                <p className="eyebrow">{t("myProfile")}</p>
-                <h1 tabIndex={-1}>
-                  {(locale === "ar"
-                    ? data.personal_details?.full_name_ar
-                    : data.personal_details?.full_name_en) || t("profileIntro")}
-                </h1>
-                <p>{t("profileBody")}</p>
-              </div>
-              <Badge tone="brand">
-                <ShieldCheck size={13} />
-                {t(submitted ? "submitted" : "draft")}
-              </Badge>
-            </header>
-            {submitted && <Alert>{t("profilePending")}</Alert>}
-            <LiveProfileDetails
-              data={data}
-              references={refs}
-              onError={(error) => task.setError(apiError(error))}
-            />
-          </>
-        ) : view === "confirmation" && submitted ? (
-          <div className="confirmation">
-            <div className="success-orbit">
-              <Check size={43} />
-            </div>
-            <Badge tone="success">{t("submitted")}</Badge>
-            <h1>{t("confirmation")}</h1>
-            <p>{t("confirmationBody")}</p>
-            <Card>
-              <div className="status-next">
-                <ShieldCheck size={25} />
-                <div>
-                  <h3>{t("identityReview")}</h3>
-                  <p>{t("waitReview")}</p>
-                </div>
-              </div>
-            </Card>
-            <Button onClick={() => navigate("/status")}>
-              {t("viewStatus")}
-            </Button>
-            <p className="field-hint">{t("liveSubmissionNote")}</p>
-          </div>
-        ) : (
-          <>
-            <PageHeading title={t("status")} body={t("statusBody")} />
-            <Card className="status-card">
-              <div className="status-large-icon">
-                <Clock3 size={32} />
-              </div>
-              <Badge tone="warning">
-                {t(submitted ? "submitted" : "draft")}
-              </Badge>
-              <h2>{t(submitted ? "pendingTitle" : "draft")}</h2>
-              <p>{t(submitted ? "pendingBody" : "draftBody")}</p>
-              {submitted && (
-                <ol className="timeline">
-                  {(["received", "identityReview", "decision"] as const).map(
-                    (key, index) => (
-                      <li key={key} className={index === 0 ? "done" : ""}>
-                        <span>
-                          {index === 0 ? <Check size={15} /> : index + 1}
-                        </span>
-                        <div>
-                          <strong>{t(key)}</strong>
-                          <small>
-                            {t(index === 0 ? "submitted" : "waitReview")}
-                          </small>
-                        </div>
-                      </li>
-                    ),
-                  )}
-                </ol>
-              )}
-              <Button variant="secondary" onClick={() => navigate("/profile")}>
-                <FileCheck2 size={17} />
-                {t("myProfile")}
-              </Button>
-              {data.editable && (
-                <Button
-                  onClick={() => navigate(progressDestination(data.progress))}
-                >
-                  {t("continue")}
-                </Button>
-              )}
-            </Card>
-            {submitted && <Alert>{t("liveSubmissionNote")}</Alert>}
-            <Button variant="ghost" disabled={task.busy} onClick={reload}>
-              {t("refreshStatus")}
-            </Button>
-          </>
-        ))}
+      {data && (
+        <LiveCandidate
+          key={data.progress.session_id}
+          data={data}
+          confirmation={
+            view === "confirmation" && data.progress.status === "submitted"
+          }
+          references={refs}
+          onError={(e) => task.setError(apiError(e))}
+        />
+      )}
     </>
+  );
+}
+
+function LiveCandidate({
+  data,
+  confirmation,
+  references,
+  onError,
+}: {
+  data: RegistrationReview;
+  confirmation: boolean;
+  references: Awaited<ReturnType<typeof loadDisplayReferences>>;
+  onError: (error: unknown) => void;
+}) {
+  const { locale } = usePreferences();
+  const navigate = useNavigate();
+  const person = data.personal_details;
+  const storageKey =
+    "matloob:profile-photo:" + (person?.id ?? data.progress.session_id);
+  const [value, setValue] = useState(() => {
+    try {
+      return localStorage.getItem(storageKey) || "";
+    } catch {
+      return "";
+    }
+  });
+  const photo = {
+    value,
+    save: (image: string) => {
+      localStorage.setItem(storageKey, image);
+      setValue(image);
+    },
+  };
+  if (confirmation)
+    return (
+      <SubmissionConfirmation
+        photo={photo}
+        go={() => navigate("/profile", { replace: true })}
+      />
+    );
+  return (
+    <CandidateProfile
+      photo={photo}
+      name={
+        (locale === "ar" ? person?.full_name_ar : person?.full_name_en) ||
+        person?.full_name_en ||
+        person?.full_name_ar
+      }
+      role={
+        data.role_preference
+          ? roleText(data.role_preference.role, locale).name
+          : undefined
+      }
+      status={
+        person?.profile_status && person.profile_status !== "onboarding"
+          ? person.profile_status
+          : data.progress.status
+      }
+      resume={
+        data.editable && data.progress.status === "in_progress"
+          ? () => navigate(progressDestination(data.progress))
+          : undefined
+      }
+    >
+      {(section) => (
+        <LiveProfileDetails
+          data={data}
+          references={references}
+          sectionFilter={section}
+          onError={onError}
+        />
+      )}
+    </CandidateProfile>
   );
 }

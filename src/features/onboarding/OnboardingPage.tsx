@@ -5,7 +5,6 @@ import { ApiError, apiError, refreshAccess } from "../../api/client";
 import { session, useSession } from "../../stores/session";
 import { usePreferences } from "../../stores/preferences";
 import { AccountShell } from "../../layouts/Header";
-import { LiveProfileNavigation } from "../../layouts/LiveProfileNavigation";
 import { Button } from "../../components/ui/primitives";
 import { RegistrationError } from "../auth/RegistrationError";
 import { RegistrationStepper } from "../../components/common/RegistrationStepper";
@@ -18,7 +17,7 @@ export function OnboardingPage({
   view,
 }: {
   stepIndex: 0 | 1 | 2 | 3;
-  view?: "status" | "profile" | "confirmation";
+  view?: "profile" | "confirmation";
   children: ReactNode;
 }) {
   const { t } = usePreferences();
@@ -50,7 +49,7 @@ export function OnboardingPage({
         return;
       }
       if (progress.status !== "in_progress" && !view) {
-        if (!disposed) navigate("/status", { replace: true });
+        if (!disposed) navigate("/profile", { replace: true });
         return;
       }
       if (
@@ -80,25 +79,13 @@ export function OnboardingPage({
   }, [attempt, stepIndex, navigate, view]);
   const steps = ["about", "workSkills", "payment", "review"] as const;
   const completed = completedPages(progress);
-  const profileView =
-    view === "profile" || view === "status" ? view : undefined;
-
   return (
     <AccountShell
       fullWidth
       registration={!view}
-      profile={!!profileView}
-      sidebar={
-        profileView ? (
-          <LiveProfileNavigation current={profileView} />
-        ) : undefined
-      }
+      profile={view === "profile"}
       contentHeader={
-        profileView ? (
-          <div className="mobile-profile-navigation">
-            <LiveProfileNavigation current={profileView} compact />
-          </div>
-        ) : view ? undefined : (
+        view ? undefined : (
           <RegistrationStepper
             steps={steps.map((step, index) => ({
               id: step,

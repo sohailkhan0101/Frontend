@@ -1,3 +1,4 @@
+import { inProfileSection, type ProfileSection } from "./CandidateProfile";
 import { ReviewSectionHeading } from "./ReviewSectionHeading";
 import type { ReactNode } from "react";
 import { Pencil } from "lucide-react";
@@ -36,11 +37,13 @@ export function LiveProfileDetails({
   data,
   references,
   onEdit,
+  sectionFilter,
   onError,
   review = false,
 }: {
   data: RegistrationReview;
   references: Pick<Lookup, "id" | "name_en" | "name_ar">[];
+  sectionFilter?: ProfileSection;
   onEdit?: (path: string) => void;
   onError: (error: unknown) => void;
   review?: boolean;
@@ -62,10 +65,10 @@ export function LiveProfileDetails({
       </dd>
     </div>
   );
-  const section = (label: MessageKey, path: string, content: ReactNode) => (
+  const section = (label: MessageKey, path: string, content: ReactNode) => !inProfileSection(label, sectionFilter) ? null : (
     <Card className={`detail-section-${label}`}>
       <div className="section-title">
-        {review ? <ReviewSectionHeading label={label} /> : <h2>{t(label)}</h2>}
+        <ReviewSectionHeading label={label} />
         {onEdit && (
           <Button
             variant="ghost"

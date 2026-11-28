@@ -7,7 +7,6 @@ export const screens = [
   { id: "payment", label: "payment", group: 2 },
   { id: "review", label: "review", group: 3 },
   { id: "confirmation", label: "confirmation", group: 3 },
-  { id: "status", label: "status", group: 3 },
   { id: "profile", label: "myProfile", group: 3 },
   { id: "login", label: "signin", group: 0 },
   { id: "phone-login", label: "phoneLogin", group: 0 },

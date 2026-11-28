@@ -1,3 +1,4 @@
+import { inProfileSection, type ProfileSection } from "./CandidateProfile";
 import { ReviewSectionHeading } from "./ReviewSectionHeading";
 import type { ReactNode } from "react";
 import { Pencil } from "lucide-react";
@@ -12,7 +13,9 @@ import { legacyScreens } from "../../development/screens";
 import { DocumentPreviewRow } from "./DocumentPreviewRow";
 export function ProfileDetails({
   onEdit,
+  sectionFilter,
 }: {
+  sectionFilter?: ProfileSection;
   onEdit?: (screen: ScreenId, section?: string) => void;
 }) {
   const { t, locale } = usePreferences();
@@ -66,11 +69,12 @@ export function ProfileDetails({
       | "languages",
     children: ReactNode,
   ) {
+    if (!inProfileSection(label, sectionFilter)) return null;
     const heading = label === "health" ? "healthShort" : label === "identity" ? "identityShort" : label;
     return (
       <Card className={`detail-section-${heading}`}>
         <div className="section-title">
-          {onEdit ? <ReviewSectionHeading label={heading} /> : <h2>{t(heading)}</h2>}
+          <ReviewSectionHeading label={heading} />
           {onEdit && (
             <Button
               variant="ghost"
@@ -89,11 +93,7 @@ export function ProfileDetails({
       </Card>
     );
   }
-  const role = roles.find((item) => item.value === v.role);
-  const taxonomyRole = ALL_TAXONOMY_ROLES.find((item) => item.slug === v.role || item.id === v.role);
-  const selectedRole = taxonomyRole
-    ? (locale === "ar" ? taxonomyRole.name_ar || taxonomyRole.name_en : taxonomyRole.name_en)
-    : role ? t(role.label) : t("missing");
+  const selectedRole = previewRoleName(v.role, locale, t) || t("missing");
   return (
     <div className={onEdit ? "review-details" : "profile-details"}>
       {section(
@@ -221,4 +221,11 @@ export function ProfileDetails({
       )}
     </div>
   );
+}
+
+export function previewRoleName(value: string, locale: string, t: (key: MessageKey) => string) {
+  const role = ALL_TAXONOMY_ROLES.find(item => item.slug === value || item.id === value);
+  if (role) return locale === "ar" ? role.name_ar || role.name_en : role.name_en;
+  const sample = roles.find(item => item.value === value);
+  return sample && t(sample.label);
 }

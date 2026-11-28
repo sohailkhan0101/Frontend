@@ -105,7 +105,7 @@ export function AppRouter() {
         />
         <Route
           path="/status"
-          element={accountPage(<ProfilePage view="status" />, "status")}
+          element={<Navigate to="/profile" replace />}
         />
         <Route
           path="/profile"

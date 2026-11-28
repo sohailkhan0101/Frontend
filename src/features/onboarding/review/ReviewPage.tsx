@@ -54,7 +54,7 @@ function ReviewEditor() {
       setData(review);
       setRefs(await loadDisplayReferences(review));
       if (review.progress.status === "submitted")
-        navigate("/status", { replace: true });
+        navigate("/profile", { replace: true });
     });
   useEffect(reload, []);
   const allSelected = REVIEW_CONSENT_KEYS.every((key) => !!checks[key]);

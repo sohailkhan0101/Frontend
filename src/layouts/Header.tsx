@@ -75,7 +75,7 @@ export function AccountShell({
 
   return (
     <div
-      className={`reg-shell-page ${sidebar || registration ? "" : "auth-layout"} ${profile ? "profile-layout" : ""} ${registration ? "registration-layout" : ""}`}
+      className={`reg-shell-page ${sidebar || registration || profile ? "" : "auth-layout"} ${profile ? "profile-layout" : ""} ${registration ? "registration-layout" : ""}`}
       dir={locale === "ar" ? "rtl" : "ltr"}
     >
       {!registration && <LanguageSilkStrands />}
@@ -180,7 +180,6 @@ export function AccountShell({
           fullWidth ??
           (location.pathname.startsWith("/onboarding") ||
             profile ||
-            location.pathname === "/status" ||
             location.pathname === "/confirmation");
 
         return (

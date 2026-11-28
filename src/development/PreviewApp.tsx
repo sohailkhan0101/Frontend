@@ -12,7 +12,6 @@ import { PersonalDetails } from "../features/onboarding/personal-details/Persona
 import { WorkRole } from "../features/onboarding/work-role/WorkRole";
 import { PaymentDetails } from "../features/onboarding/payment-details/PaymentDetails";
 import { Review } from "../features/onboarding/review/Review";
-import { RegistrationStatus } from "../features/onboarding/status/RegistrationStatus";
 import { StateGallery } from "./StateGallery";
 import {
   Alert,
@@ -57,8 +56,8 @@ function Screen() {
     <MyProfile />
   ) : id === "review" ? (
     <Review />
-  ) : ["confirmation", "status"].includes(id) ? (
-    <RegistrationStatus />
+  ) : id === "confirmation" ? (
+    <MyProfile confirmation />
   ) : (
     <StateGallery />
   );
@@ -113,7 +112,7 @@ function Screen() {
             <Alert tone="error">{t("validationBody")}</Alert>
           )}
           {p.values.returnToReview === "yes" &&
-            !["review", "profile", "status", "confirmation"].includes(id) && (
+            !["review", "profile", "confirmation"].includes(id) && (
               <div className="return-review">
                 <Button
                   variant="secondary"
@@ -161,6 +160,7 @@ function Screen() {
 }
 function PreviewRoute() {
   const { screen } = useParams();
+  if (screen === "status") return <Navigate to="/preview/profile" replace />;
   const old = screen ? legacyScreens[screen] : undefined;
 
   // Dedicated preview routes for public jobs screens
@@ -218,7 +218,6 @@ function PreviewRoute() {
   const live: Record<string, string> = {
     payment: "/onboarding/payment",
     review: "/onboarding/review",
-    status: "/status",
     profile: "/profile",
     confirmation: "/confirmation",
     login: "/login",

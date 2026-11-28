@@ -1,39 +1,49 @@
-import { UserRound, ShieldCheck } from "lucide-react";
-import { Badge, Alert } from "../../components/ui/primitives";
 import { usePreferences } from "../../stores/preferences";
 import { usePreview } from "../../development/PreviewContext";
-import { ProfileDetails } from "./ProfileDetails";
-import type { MessageKey } from "../../i18n/messages";
-export function MyProfile() {
+import { usePreviewNavigation } from "../../development/usePreviewNavigation";
+import { CandidateProfile, SubmissionConfirmation } from "./CandidateProfile";
+import { ProfileDetails, previewRoleName } from "./ProfileDetails";
+
+export function MyProfile({
+  confirmation = false,
+}: {
+  confirmation?: boolean;
+}) {
   const { t, locale } = usePreferences();
-  const { values } = usePreview();
-  const name =
-    (locale === "ar" ? values.fullNameAr : values.fullNameEn) ||
-    values.fullNameEn ||
-    values.fullNameAr;
-  const status = (values.status || "underReview") as MessageKey;
+  const { values, set } = usePreview();
+  const nav = usePreviewNavigation();
+  const photo = {
+    value: values.profilePhoto || "",
+    save: (value: string) => set("profilePhoto", value),
+  };
+  if (confirmation)
+    return (
+      <SubmissionConfirmation
+        preview
+        photo={photo}
+        go={() => {
+          set("status", "submitted");
+          nav.go("profile");
+        }}
+      />
+    );
   return (
-    <>
-      <header className="profile-heading">
-        <div className="profile-avatar">
-          <UserRound size={34} />
-        </div>
-        <div>
-          <p className="eyebrow">{t("myProfile")}</p>
-          <h1 tabIndex={-1}>
-            <bdi>{name || t("profileIntro")}</bdi>
-          </h1>
-          <p>{t("profileBody")}</p>
-        </div>
-        <Badge tone={status === "approved" ? "success" : "brand"}>
-          <ShieldCheck size={13} />
-          {t(status)}
-        </Badge>
-      </header>
-      {["underReview", "submitted"].includes(status) && (
-        <Alert>{t("profilePending")}</Alert>
-      )}
-      <ProfileDetails />
-    </>
+    <CandidateProfile
+      name={
+        (locale === "ar" ? values.fullNameAr : values.fullNameEn) ||
+        values.fullNameEn ||
+        values.fullNameAr
+      }
+      role={previewRoleName(values.role, locale, t)}
+      status={values.status || "draft"}
+      photo={photo}
+      resume={
+        (values.status || "draft") === "draft"
+          ? () => nav.go("personal")
+          : undefined
+      }
+    >
+      {(section) => <ProfileDetails sectionFilter={section} />}
+    </CandidateProfile>
   );
 }

@@ -9,7 +9,7 @@ export const pagePaths = [
   "/onboarding/review",
 ] as const;
 export function progressDestination(progress: Progress) {
-  if (progress.status !== "in_progress") return "/status";
+  if (progress.status !== "in_progress") return "/profile";
   if (!progress.verification_complete) return "/register";
   const paths: Record<string, string> = {
     personal_details: pagePaths[0],
@@ -19,7 +19,7 @@ export function progressDestination(progress: Progress) {
     payment_details: pagePaths[2],
     review_submission: pagePaths[3],
   };
-  return paths[progress.current_step || ""] || "/status";
+  return paths[progress.current_step || ""] || pagePaths[0];
 }
 
 /**
