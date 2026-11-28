@@ -4771,10 +4771,61 @@ dialog p {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  overflow: visible;
+  overflow-y: auto;
   align-self: flex-start;
   box-sizing: border-box;
   animation: sidebarSlideIn 0.65s 0.15s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.jobs-filter-group {
+  border-top: 1px solid var(--border);
+}
+
+.jobs-filter-group summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 600;
+  list-style: none;
+}
+
+.jobs-filter-group summary::-webkit-details-marker {
+  display: none;
+}
+
+.jobs-filter-group summary svg {
+  margin-inline-start: auto;
+  flex-shrink: 0;
+}
+
+.jobs-filter-group[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.jobs-filter-group small {
+  color: var(--primary);
+}
+
+.jobs-filter-options {
+  display: grid;
+  gap: 4px;
+  max-height: 15rem;
+  overflow-y: auto;
+  padding-block: 4px;
+}
+
+.jobs-filter-options label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  cursor: pointer;
+}
+
+.jobs-filter-options input {
+  accent-color: var(--primary);
 }
 
 [dir="rtl"] .jobs-sidebar {
@@ -5701,14 +5752,8 @@ dialog p {
 
 .jobs-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 22px;
-}
-
-@media (max-width: 1024px) {
-  .jobs-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 @media (max-width: 680px) {

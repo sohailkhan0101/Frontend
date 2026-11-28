@@ -15,7 +15,6 @@ import type { Job } from "../../types/jobs";
 import { usePreferences } from "../../stores/preferences";
 import {
   Button,
-  Select,
   EmptyState,
   Skeleton,
   Alert,
@@ -35,6 +34,15 @@ import {
   parseCategoryParam,
 } from "./jobCategories";
 import { getCategoryTintStyle } from "../../utils/category-tint";
+
+const jobFilters = [
+  { field: "cityEn", localized: "cityAr", label: "jobLocations" },
+  { field: "industryEn", localized: "industryAr", label: "jobIndustries" },
+  { field: "roleEn", localized: "roleAr", label: "jobRoles" },
+] as const;
+
+type FilterField = (typeof jobFilters)[number]["field"];
+const emptySelections: Record<FilterField, string[]> = { cityEn: [], industryEn: [], roleEn: [] };
 
 export interface JobsPageProps {
   /** Optional custom jobs dataset (defaults to sample fixtures in Stage 1) */
@@ -118,7 +126,7 @@ export function JobsPage({
 
   // Search & filter state
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCity, setSelectedCity] = useState("all");
+  const [selections, setSelections] = useState(emptySelections);
   const [savedJobIds, setSavedJobIds] = useState<Set<string>>(new Set());
   const [visibleCount, setVisibleCount] = useState(15);
 
@@ -165,12 +173,25 @@ export function JobsPage({
       .sort((a, b) => a.sortOrder - b.sortOrder);
   }, [openCategoryCounts]);
 
-  // Distinct cities list for filter
-  const cities = useMemo(() => {
-    const set = new Set<string>();
-    jobs.forEach((j) => set.add(j.cityEn));
-    return Array.from(set);
-  }, [jobs]);
+  const filterGroups = useMemo(() => jobFilters.map((filter) => {
+    const choices = new Map<string, string>();
+    for (const job of jobs) {
+      const value = job[filter.field];
+      if (job.status === "open" && value) {
+        choices.set(value, locale === "ar" ? job[filter.localized] || value : value);
+      }
+    }
+    return { ...filter, choices: [...choices].sort((a, b) => a[1].localeCompare(b[1], locale)) };
+  }), [jobs, locale]);
+
+  function toggleFilter(field: FilterField, value: string) {
+    setSelections(previous => {
+      const values = previous[field];
+      return { ...previous, [field]: values.includes(value)
+        ? values.filter(item => item !== value)
+        : [...values, value] };
+    });
+  }
 
   // Category selection handler: updates category filter, resets pagination to 15, and syncs URL
   const handleSelectCategory = (code: string) => {
@@ -202,10 +223,9 @@ export function JobsPage({
       );
     }
 
-    // City filter
-    if (selectedCity !== "all") {
-      result = result.filter((j) => j.cityEn === selectedCity);
-    }
+    result = result.filter(job => jobFilters.every(({ field }) =>
+      !selections[field].length || selections[field].includes(job[field])
+    ));
 
     // Text search query
     if (searchQuery.trim()) {
@@ -237,12 +257,12 @@ export function JobsPage({
     }
 
     return result;
-  }, [jobs, activeNavCategory, searchQuery, selectedCity]);
+  }, [jobs, activeNavCategory, searchQuery, selections]);
 
   // Reset pagination when search, city, or category filter changes
   useEffect(() => {
     setVisibleCount(15);
-  }, [searchQuery, selectedCity, activeNavCategory]);
+  }, [searchQuery, selections, activeNavCategory]);
 
   // Visible jobs slice (15 initially, more on "See more")
   const visibleJobs = useMemo(
@@ -287,7 +307,7 @@ export function JobsPage({
 
   const handleClearFilters = () => {
     setSearchQuery("");
-    setSelectedCity("all");
+    setSelections(emptySelections);
     setActiveNavCategory("all");
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
@@ -352,38 +372,20 @@ export function JobsPage({
                 </button>
               )}
             </div>
-            <div className="jobs-top-city-wrap">
-              <Select
-                id="jobs-city-top"
-                label={t("filterAllCities")}
-                hideLabel
-                value={selectedCity}
-                onValueChange={(val) => setSelectedCity(val)}
-              >
-                <option value="all">{t("filterAllCities")}</option>
-                {cities.map((city) => (
-                  <option key={city} value={city}>
-                    {city}
-                  </option>
-                ))}
-              </Select>
-            </div>
           </div>
         </div>
 
         <div className="jobs-layout-container">
           {/* Left Filter Sidebar */}
-          <aside className="jobs-sidebar" aria-label={t("filterByCategory")}>
+          <aside className="jobs-sidebar" aria-label={t("filtersHeading")}>
             <div className="jobs-sidebar-header">
               <div className="jobs-sidebar-title-wrap">
                 <SlidersHorizontal size={17} className="jobs-sidebar-icon" />
-                <h2 className="jobs-sidebar-title">{t("categoriesFilterLabel")}</h2>
-                <span className="jobs-sidebar-cat-total">
-                  {chipCategories.length + 1}
-                </span>
+                <h2 className="jobs-sidebar-title">{t("filtersHeading")}</h2>
+
               </div>
               {(searchQuery.trim() !== "" ||
-                selectedCity !== "all" ||
+                jobFilters.some(({ field }) => selections[field].length > 0) ||
                 activeNavCategory !== "all") && (
                 <button
                   type="button"
@@ -395,72 +397,97 @@ export function JobsPage({
               )}
             </div>
 
-            {/* Categories Filter List */}
-            <div
-              className="jobs-sidebar-category-list"
-              role="group"
-              aria-label={t("filterByCategory")}
-            >
-              {/* "All jobs" option */}
-              <button
-                type="button"
-                aria-pressed={activeNavCategory === "all"}
-                className={`jobs-sidebar-cat-item ${
-                  activeNavCategory === "all" ? "active" : ""
-                }`}
-                onClick={() => handleSelectCategory("all")}
+            <details className="jobs-filter-group">
+              <summary>
+                {t("categoriesFilterLabel")}
+                {activeCategoryObj && <small>{categoryName(activeCategoryObj, locale)}</small>}
+                <ChevronDown size={16} aria-hidden="true" />
+              </summary>
+              {/* Categories Filter List */}
+              <div
+                className="jobs-sidebar-category-list"
+                role="group"
+                aria-label={t("filterByCategory")}
               >
-                <span className="jobs-sidebar-cat-name">{t("allJobs")}</span>
-                <span className="jobs-sidebar-cat-count">
-                  {totalOpenJobs}
-                </span>
+                {/* "All jobs" option */}
+                <button
+                  type="button"
+                  aria-pressed={activeNavCategory === "all"}
+                  className={`jobs-sidebar-cat-item ${
+                    activeNavCategory === "all" ? "active" : ""
+                  }`}
+                  onClick={() => handleSelectCategory("all")}
+                >
+                  <span className="jobs-sidebar-cat-name">{t("allJobs")}</span>
+                  <span className="jobs-sidebar-cat-count">
+                    {totalOpenJobs}
+                  </span>
+                </button>
+
+                {/* Categories with open jobs */}
+                {chipCategories.map((cat) => {
+                  const isSelected = activeNavCategory === cat.code;
+                  const name = categoryName(cat, locale);
+                  const count = openCategoryCounts[cat.code] || 0;
+                  const tintStyle = getCategoryTintStyle(
+                    cat.code,
+                  ) as React.CSSProperties;
+
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      aria-pressed={isSelected}
+                      className={`jobs-sidebar-cat-item ${
+                        isSelected ? "active" : ""
+                      }`}
+                      style={tintStyle}
+                      onClick={() => handleSelectCategory(cat.code)}
+                    >
+                      <div className="jobs-sidebar-cat-info">
+                        <span
+                          className="jobs-sidebar-cat-dot"
+                          aria-hidden="true"
+                        />
+                        <span className="jobs-sidebar-cat-name">{name}</span>
+                      </div>
+                      <span className="jobs-sidebar-cat-count">{count}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* "All categories" modal trigger button */}
+              <button
+                ref={allCategoriesBtnRef}
+                type="button"
+                className="jobs-sidebar-all-categories-btn"
+                onClick={() => setCategoriesDialogOpen(true)}
+                aria-haspopup="dialog"
+                aria-expanded={categoriesDialogOpen}
+              >
+                <LayoutGrid size={14} />
+                <span>{t("allCategoriesBtn")}</span>
               </button>
-
-              {/* Categories with open jobs */}
-              {chipCategories.map((cat) => {
-                const isSelected = activeNavCategory === cat.code;
-                const name = categoryName(cat, locale);
-                const count = openCategoryCounts[cat.code] || 0;
-                const tintStyle = getCategoryTintStyle(
-                  cat.code,
-                ) as React.CSSProperties;
-
-                return (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    aria-pressed={isSelected}
-                    className={`jobs-sidebar-cat-item ${
-                      isSelected ? "active" : ""
-                    }`}
-                    style={tintStyle}
-                    onClick={() => handleSelectCategory(cat.code)}
-                  >
-                    <div className="jobs-sidebar-cat-info">
-                      <span
-                        className="jobs-sidebar-cat-dot"
-                        aria-hidden="true"
-                      />
-                      <span className="jobs-sidebar-cat-name">{name}</span>
-                    </div>
-                    <span className="jobs-sidebar-cat-count">{count}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* "All categories" modal trigger button */}
-            <button
-              ref={allCategoriesBtnRef}
-              type="button"
-              className="jobs-sidebar-all-categories-btn"
-              onClick={() => setCategoriesDialogOpen(true)}
-              aria-haspopup="dialog"
-              aria-expanded={categoriesDialogOpen}
-            >
-              <LayoutGrid size={14} />
-              <span>{t("allCategoriesBtn")}</span>
-            </button>
+            </details>
+            {filterGroups.map(({ field, label, choices }) => (
+              <details key={field} className="jobs-filter-group">
+                <summary>
+                  {t(label)}
+                  {selections[field].length > 0 && <small>{selections[field].length}</small>}
+                  <ChevronDown size={16} aria-hidden="true" />
+                </summary>
+                <div className="jobs-filter-options">
+                  {choices.map(([value, name]) => (
+                    <label key={value}>
+                      <input type="checkbox" checked={selections[field].includes(value)}
+                        onChange={() => toggleFilter(field, value)} />
+                      {name}
+                    </label>
+                  ))}
+                </div>
+              </details>
+            ))}
           </aside>
 
           {/* Right Main Content Area */}
