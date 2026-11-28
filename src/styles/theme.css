@@ -7868,12 +7868,10 @@ dialog p {
 .upload-field > .file-preview { margin-block-start: 6px; }
 .file-preview .review-doc-trigger { max-width: 100%; overflow-wrap: anywhere; }
 .file-preview .review-doc-trigger svg { flex-shrink: 0; }
-.file-preview .review-doc-inline-preview { min-width: 0; }
 .preview-image, .preview-word { max-height: 55vh; overflow: auto; background: var(--surface); }
 .preview-image img { display: block; object-fit: contain; max-width: none; }
 .preview-word { white-space: pre-wrap; overflow-wrap: anywhere; padding: 16px; }
 .preview-pdf { display: block; width: 100%; height: min(52vh, 520px); border: none; }
-dialog:has(.preview-pdf, .preview-word, .preview-image) { width: min(90vw, 1000px); max-width: 95vw; }
+.file-preview > dialog { width: min(90vw, 1000px); max-width: 95vw; }
 dialog .preview-pdf { height: 65vh; }
-.document-row:has(.review-doc-inline-preview) { grid-column: 1 / -1; }
 .document-row dd { min-width: 0; }

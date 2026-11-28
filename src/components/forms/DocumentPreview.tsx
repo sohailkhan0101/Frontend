@@ -1,12 +1,5 @@
-import { useEffect, useId, useRef, useState } from "react";
-import {
-  Download,
-  Eye,
-  EyeOff,
-  Maximize2,
-  ZoomIn,
-  ZoomOut,
-} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Download, Eye, ZoomIn, ZoomOut } from "lucide-react";
 import { documentsApi } from "../../api/documents.api";
 import { downloadFilename } from "../../utils/document-display";
 import { usePreferences } from "../../stores/preferences";
@@ -71,18 +64,11 @@ async function readContent(
   return { blob, name, kind: "other" };
 }
 
-function PreviewPanel({
-  file,
-  saved,
-  name,
-  id,
-  onError,
-}: Source & { id: string }) {
+function PreviewContent({ file, saved, name, onError }: Source) {
   const { t } = usePreferences();
   const [data, setData] = useState<Content>();
   const [error, setError] = useState(false);
   const [attempt, retry] = useState(0);
-  const [modal, setModal] = useState(false);
   const [zoom, setZoom] = useState(1);
   const reportError = useRef(onError);
   reportError.current = onError;
@@ -186,30 +172,8 @@ function PreviewPanel({
     </>
   );
   return (
-    <section
-      id={id}
-      className="review-doc-inline-preview"
-      aria-label={t("previewDocument")}
-    >
-      <div className="review-doc-header">
-        <strong className="review-doc-header-title" dir="auto">
-          {name}
-        </strong>
-        <div className="review-doc-actions">
-          {tools}
-          {data && (
-            <button
-              type="button"
-              className="review-doc-action-btn"
-              onClick={() => setModal(true)}
-              aria-label={t("fullscreenPreview")}
-              title={t("fullscreenPreview")}
-            >
-              <Maximize2 size={16} />
-            </button>
-          )}
-        </div>
-      </div>
+    <>
+      {tools && <div className="review-doc-actions">{tools}</div>}
       {error ? (
         <div role="alert">
           {t("documentPreviewError")}{" "}
@@ -222,13 +186,7 @@ function PreviewPanel({
       ) : (
         <p role="status">{t("loadingDocument")}</p>
       )}
-      {modal && (
-        <Dialog open onClose={() => setModal(false)} title={name}>
-          <div className="review-doc-actions">{tools}</div>
-          {content()}
-        </Dialog>
-      )}
-    </section>
+    </>
   );
 }
 
@@ -240,7 +198,6 @@ export function DocumentPreview({
   showName = false,
 }: Source & { showName?: boolean }) {
   const { t } = usePreferences();
-  const id = useId();
   const [open, setOpen] = useState(false);
   if (!file && !saved) return showName ? <bdi>{name}</bdi> : null;
   return (
@@ -248,29 +205,23 @@ export function DocumentPreview({
       <button
         className="review-doc-trigger"
         type="button"
-        aria-controls={open ? id : undefined}
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
       >
-        {open ? <EyeOff size={15} /> : <Eye size={15} />}
-        <span dir="auto">
-          {showName ? name : t(open ? "hidePreview" : "previewDocument")}
-        </span>
-        {showName && (
-          <span className="sr-only">
-            {t(open ? "hidePreview" : "previewDocument")}
-          </span>
-        )}
+        <Eye size={15} />
+        <span dir="auto">{showName ? name : t("previewDocument")}</span>
+        {showName && <span className="sr-only">{t("previewDocument")}</span>}
       </button>
-      {open && (
-        <PreviewPanel
-          id={id}
-          name={name}
-          file={file}
-          saved={saved}
-          onError={onError}
-        />
-      )}
+      <Dialog open={open} onClose={() => setOpen(false)} title={name}>
+        {open && (
+          <PreviewContent
+            name={name}
+            file={file}
+            saved={saved}
+            onError={onError}
+          />
+        )}
+      </Dialog>
     </div>
   );
 }
