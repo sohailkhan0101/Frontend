@@ -4024,191 +4024,29 @@ dialog p {
    Splash Screen ([data-surface="splash"])
    -------------------------------------------------------------------------- */
 [data-surface="splash"] {
-  background: radial-gradient(ellipse at center, #fff 10%, #f8eefb 100%);
-  color: var(--text);
   min-height: 100vh;
   min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-  overflow: hidden;
-  padding: clamp(18px, 1.6vw, 24px);
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(ellipse at center, white 12%, rgb(255 255 255 / 0.68) 75%),
+    url("/brand/ribbon-flow-pair.webp") center / cover no-repeat,
+    var(--hero-bg);
 }
 
-.splash-corner-ribbon {
-  display: block;
-  position: absolute;
-  pointer-events: none;
-  z-index: 0;
-  width: min(44vw, 420px);
-  opacity: 0.78;
-  height: auto;
-}
-
-.splash-corner-tl {
-  top: 0;
-  inset-inline-start: 0;
-}
-
-.splash-corner-tr {
-  top: 0;
-  inset-inline-end: 0;
-}
-
-.splash-corner-bl {
-  bottom: 0;
-  inset-inline-start: 0;
-}
-
-.splash-corner-br {
-  bottom: 0;
-  inset-inline-end: 0;
-}
-
-.splash-container {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  width: 100%;
-  max-width: 440px;
-}
-
-.splash-logo-wrap {
-  width: auto;
-  max-width: 220px;
-  height: auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 24px;
-  position: relative;
-}
-
-/* Strictly no halo around the logo */
-.splash-logo-wrap::after {
-  display: none;
-}
-
-.splash-logo,
 .splash-logo-full {
-  width: 180px;
-  max-width: 70vw;
+  width: clamp(144px, 18vw, 208px);
   height: auto;
-  object-fit: contain;
 }
 
-.splash-brand-titles {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  margin-bottom: 30px;
-}
+@media (prefers-reduced-motion: no-preference) {
+  .splash-logo-full {
+    animation: splash-logo-appear 500ms ease-out both;
+  }
 
-.splash-title-ar {
-  font-size: 21px;
-  font-weight: 500;
-  letter-spacing: 0;
-  color: #ffffff;
-  line-height: 1.25;
-  font-family: "Noto Naskh Arabic", sans-serif;
-}
-
-.splash-title-en {
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 3.2px;
-  color: #ffffff;
-  text-transform: uppercase;
-}
-
-/* Progress bar: short centered 326px on desktop and mobile */
-.splash-progress-section {
-  width: 326px;
-  max-width: calc(100vw - 48px);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0;
-  margin-bottom: 22px;
-}
-
-.splash-progress-track {
-  width: 100%;
-  height: 7px;
-  background: var(--lav-200);
-  border-radius: 999px;
-  overflow: hidden;
-  position: relative;
-}
-
-.splash-progress-fill {
-  height: 100%;
-  background: linear-gradient(90deg, #5c2d90 0%, #982088 50%, #d50c8b 100%);
-  border-radius: 999px;
-  transition: width 0.35s ease-out;
-}
-
-/* Centered English and Arabic messages beneath progress bar */
-.splash-messages-group {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  margin-top: 18px;
-  text-align: center;
-}
-
-.splash-message-en {
-  font-size: 13.5px;
-  font-weight: 400;
-  color: var(--text);
-  letter-spacing: 0.1px;
-  line-height: 1.4;
-}
-
-.splash-message-ar {
-  font-size: 13.5px;
-  font-weight: 400;
-  color: var(--secondary);
-  letter-spacing: 0;
-  font-family: "Noto Naskh Arabic", sans-serif;
-  line-height: 1.4;
-}
-
-/* Small outlined pills at the bottom */
-.splash-role-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  justify-content: center;
-  position: absolute;
-  bottom: 36px;
-  inset-inline: 0;
-  z-index: 2;
-  padding-inline: 16px;
-}
-
-.splash-pill {
-  padding: 5px 16px;
-  font-size: 11.5px;
-  font-weight: 500;
-  color: var(--primary);
-  background: rgb(255 255 255 / 0.86);
-  border: 1px solid var(--lav-200);
-  border-radius: 999px;
-  letter-spacing: 0.2px;
-  backdrop-filter: blur(8px);
-}
-
-@media (max-height: 680px) {
-  .splash-role-pills {
-    bottom: 16px;
+  @keyframes splash-logo-appear {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
   }
 }
 

@@ -1,6 +1,5 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { usePreferences } from "../../stores/preferences";
 import { CLIENT_CONFIG } from "../jobs/clientConfig";
 
 export const SPLASH_STORAGE_KEY = "splash_seen";
@@ -10,7 +9,7 @@ export interface SplashScreenProps {
   minDurationMs?: number;
   /** Optional ready signal (e.g. from session refresh / font loading in future stage) */
   ready?: boolean;
-  /** Custom destination override (defaults to calling nextAfterSplash()) */
+  /** Custom destination override (defaults to the jobs language chooser) */
   destination?: string;
   /** Force display in preview mode even if seen in session */
   preview?: boolean;
@@ -23,177 +22,43 @@ export function SplashScreen({
   preview = false,
 }: SplashScreenProps) {
   const navigate = useNavigate();
-  const targetDestination = destination;
-  const { t, locale } = usePreferences();
-  const [progress, setProgress] = useState(0);
-  const [messageIndex, setMessageIndex] = useState(0);
-  const startTime = useRef<number>(Date.now());
-  const timerRef = useRef<number | null>(null);
-
-  // Rotating bilingual message pairs (English above Arabic)
-  const messagePairs = [
-    {
-      en: "Finding jobs near you",
-      ar: "جارِ البحث عن وظائف قريبة منك",
-    },
-    {
-      en: "Getting your profile ready",
-      ar: "جارِ تجهيز ملفك التعريفي",
-    },
-    {
-      en: "Almost there",
-      ar: "أوشكنا على الانتهاء",
-    },
-  ];
-
-  // Outlined role pills at the bottom
-  const rolePills =
-    locale === "ar"
-      ? [t("roleUshers"), t("roleCrew"), t("roleDrivers"), t("roleSecurity")]
-      : ["Ushers", "Crew", "Drivers", "Security"];
-
-  // Immediate skip if already seen in current session (unless in dev preview or always-splash mode)
-  useEffect(() => {
-    if (preview) return;
-    if (CLIENT_CONFIG.SPLASH_FREQUENCY === "session") {
-      try {
-        const seen = sessionStorage.getItem(SPLASH_STORAGE_KEY);
-        if (seen === "true") {
-          navigate(targetDestination, { replace: true });
-          return;
-        }
-      } catch {
-        /* ignore */
-      }
+  const [elapsed, setElapsed] = useState(false);
+  const [alreadySeen] = useState(() => {
+    if (preview || CLIENT_CONFIG.SPLASH_FREQUENCY !== "session") return false;
+    try {
+      return sessionStorage.getItem(SPLASH_STORAGE_KEY) === "true";
+    } catch {
+      return false;
     }
-  }, [navigate, preview, targetDestination]);
+  });
 
-  // Smooth progress animation and message rotation
   useEffect(() => {
-    const start = Date.now();
-    startTime.current = start;
+    if (alreadySeen || preview) return;
+    const timer = window.setTimeout(() => setElapsed(true), minDurationMs);
+    return () => window.clearTimeout(timer);
+  }, [alreadySeen, minDurationMs, preview]);
 
-    const interval = window.setInterval(() => {
-      const elapsed = Date.now() - start;
-      const rawPct = Math.min(100, Math.round((elapsed / minDurationMs) * 100));
+  useEffect(() => {
+    if (preview || (!alreadySeen && !(elapsed && ready))) return;
+    try {
+      sessionStorage.setItem(SPLASH_STORAGE_KEY, "true");
+    } catch {
+      /* The entry flow also works with storage disabled. */
+    }
+    navigate(destination, { replace: true });
+  }, [alreadySeen, destination, elapsed, navigate, preview, ready]);
 
-      setProgress(rawPct);
-
-      if (rawPct < 40) {
-        setMessageIndex(0);
-      } else if (rawPct < 80) {
-        setMessageIndex(1);
-      } else {
-        setMessageIndex(2);
-      }
-
-      // Settle and proceed once min duration has passed and ready is true
-      if (elapsed >= minDurationMs && ready) {
-        clearInterval(interval);
-        try {
-          sessionStorage.setItem(SPLASH_STORAGE_KEY, "true");
-        } catch {
-          /* ignore */
-        }
-        if (!preview) {
-          navigate(targetDestination, { replace: true });
-        }
-      }
-    }, 40);
-
-    timerRef.current = interval;
-
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
-    };
-  }, [minDurationMs, navigate, preview, ready, targetDestination]);
-
-  const activeMessage = messagePairs[messageIndex];
+  if (alreadySeen) return null;
 
   return (
-    <div data-surface="splash" className="splash-screen">
-      {/* Corner silk ribbons */}
+    <main data-surface="splash" aria-label="Matloob · مطلوب">
       <img
-        src="/brand/ribbon-tl.webp"
-        alt=""
-        className="splash-corner-ribbon splash-corner-tl"
-        aria-hidden="true"
+        className="splash-logo-full"
+        src="/brand/logo.png"
+        alt="Legend Group · مجموعة ليجند"
+        width="992"
+        height="821"
       />
-      <img
-        src="/brand/ribbon-tr.webp"
-        alt=""
-        className="splash-corner-ribbon splash-corner-tr"
-        aria-hidden="true"
-      />
-      <img
-        src="/brand/ribbon-bl.webp"
-        alt=""
-        className="splash-corner-ribbon splash-corner-bl"
-        aria-hidden="true"
-      />
-      <img
-        src="/brand/ribbon-br.webp"
-        alt=""
-        className="splash-corner-ribbon splash-corner-br"
-        aria-hidden="true"
-      />
-
-      <main className="splash-container">
-        {/* Centered Logo with NO halo */}
-        <div className="splash-logo-wrap">
-          <img
-            src="/brand/logo.png"
-            alt="Legend Group · مجموعة ليجند"
-            className="splash-logo-full"
-            width="180"
-            height="149"
-          />
-        </div>
-
-        {/* Short Centered Progress Bar (326px) with NO visible percentage */}
-        <section
-          className="splash-progress-section"
-          aria-label="Loading progress"
-        >
-          <div
-            className="splash-progress-track"
-            role="progressbar"
-            aria-valuenow={progress}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-label={`${progress}%`}
-          >
-            <div
-              className="splash-progress-fill"
-              style={{ width: `${progress}%` }}
-            />
-          </div>
-
-          {/* Centered English and Arabic messages beneath progress bar */}
-          <div
-            className="splash-messages-group"
-            aria-live="polite"
-            aria-atomic="true"
-          >
-            <span className="splash-message-en">{activeMessage.en}</span>
-            <span className="splash-message-ar" lang="ar" dir="rtl">
-              {activeMessage.ar}
-            </span>
-          </div>
-        </section>
-      </main>
-
-      {/* Small outlined pills at the bottom */}
-      <footer
-        className="splash-role-pills"
-        aria-label={locale === "ar" ? "أدوار العمل" : "Event roles"}
-      >
-        {rolePills.map((role) => (
-          <span key={role} className="splash-pill">
-            {role}
-          </span>
-        ))}
-      </footer>
-    </div>
+    </main>
   );
 }
