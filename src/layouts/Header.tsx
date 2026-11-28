@@ -73,12 +73,15 @@ export function AccountShell({
     location.pathname.includes("/phone-login") ||
     location.pathname.includes("/start");
 
+  const confirmation = location.pathname === "/confirmation";
+  const ribbonsBelowHeader = registration || confirmation;
+
   return (
     <div
-      className={`reg-shell-page ${sidebar || registration || profile ? "" : "auth-layout"} ${profile ? "profile-layout" : ""} ${registration ? "registration-layout" : ""}`}
+      className={`reg-shell-page ${sidebar || registration || profile ? "" : "auth-layout"} ${profile ? "profile-layout" : ""} ${registration ? "registration-layout" : ""} ${confirmation ? "confirmation-layout" : ""}`}
       dir={locale === "ar" ? "rtl" : "ltr"}
     >
-      {!registration && <LanguageSilkStrands />}
+      {!ribbonsBelowHeader && <LanguageSilkStrands />}
 
       {/* Header (same on every registration screen) */}
       <header className="reg-topbar">
@@ -175,7 +178,7 @@ export function AccountShell({
 
         return (
           <div className="reg-main-column" ref={scroll}>
-            {registration && <LanguageSilkStrands />}
+            {ribbonsBelowHeader && <LanguageSilkStrands />}
             <div
               className={`reg-flow-wrap ${isFullWidth ? "reg-flow-wrap--full" : ""}`}
             >
