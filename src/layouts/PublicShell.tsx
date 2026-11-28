@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { Globe2, HelpCircle } from "lucide-react";
 import { usePreferences } from "../stores/preferences";
@@ -17,6 +17,19 @@ export function PublicShell({ children }: PublicShellProps) {
   const session = useSession();
   const navigate = useNavigate();
   const location = useLocation();
+
+  const headerRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const header = headerRef.current;
+    if (!header) return;
+    const updateHeight = () => header.parentElement?.style.setProperty(
+      "--public-header-height", `${header.offsetHeight}px`
+    );
+    updateHeight();
+    const observer = new ResizeObserver(updateHeight);
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, []);
 
   const [helpOpen, setHelpOpen] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
@@ -46,7 +59,7 @@ export function PublicShell({ children }: PublicShellProps) {
   return (
     <div className="public-shell">
       {/* Top Bar */}
-      <header className="public-topbar">
+      <header ref={headerRef} className="public-topbar">
         <button
           type="button"
           className="public-wordmark"

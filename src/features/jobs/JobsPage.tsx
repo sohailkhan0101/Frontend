@@ -35,6 +35,13 @@ import {
 } from "./jobCategories";
 import { getCategoryTintStyle } from "../../utils/category-tint";
 
+const jobTabs = [
+  { id: "latest", label: "latestTab" },
+  { id: "urgent", label: "tagUrgent" },
+  { id: "closing_soon", label: "tagClosingSoon" },
+] as const;
+type JobTab = (typeof jobTabs)[number]["id"];
+
 const jobFilters = [
   { field: "cityEn", localized: "cityAr", label: "jobLocations" },
   { field: "industryEn", localized: "industryAr", label: "jobIndustries" },
@@ -125,6 +132,7 @@ export function JobsPage({
   };
 
   // Search & filter state
+  const [activeTab, setActiveTab] = useState<JobTab>("latest");
   const [searchQuery, setSearchQuery] = useState("");
   const [selections, setSelections] = useState(emptySelections);
   const [savedJobIds, setSavedJobIds] = useState<Set<string>>(new Set());
@@ -256,13 +264,13 @@ export function JobsPage({
       result = result.slice(0, CLIENT_CONFIG.JOB_VISIBILITY_LIMIT);
     }
 
-    return result;
-  }, [jobs, activeNavCategory, searchQuery, selections]);
+    return activeTab === "latest" ? result : result.filter(job => job.tag === activeTab);
+  }, [jobs, activeNavCategory, searchQuery, selections, activeTab]);
 
   // Reset pagination when search, city, or category filter changes
   useEffect(() => {
     setVisibleCount(15);
-  }, [searchQuery, selections, activeNavCategory]);
+  }, [searchQuery, selections, activeNavCategory, activeTab]);
 
   // Visible jobs slice (15 initially, more on "See more")
   const visibleJobs = useMemo(
@@ -274,13 +282,6 @@ export function JobsPage({
     if (activeNavCategory === "all") return null;
     return getCategoryByCode(activeNavCategory);
   }, [activeNavCategory]);
-
-  const listTitle = useMemo(() => {
-    if (activeCategoryObj) {
-      return categoryName(activeCategoryObj, locale);
-    }
-    return t("latestJobs");
-  }, [activeCategoryObj, locale, t]);
 
   const handleApply = (job: Job) => {
     setActiveJobForGate(job);
@@ -491,7 +492,37 @@ export function JobsPage({
           </aside>
 
           {/* Right Main Content Area */}
-          <main className="jobs-main-content">
+          <div className="jobs-main-content">
+            <div className="jobs-view-tabs" role="tablist" aria-label={t("jobViews")}>
+              {jobTabs.map(({ id, label }, index) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  id={`jobs-tab-${id}`}
+                  aria-selected={activeTab === id}
+                  aria-controls="jobs-results-panel"
+                  tabIndex={activeTab === id ? 0 : -1}
+                  onClick={() => setActiveTab(id)}
+                  onKeyDown={event => {
+                    const forward = locale === "ar" ? -1 : 1;
+                    let next = index;
+                    switch (event.key) {
+                      case "ArrowRight": next += forward; break;
+                      case "ArrowLeft": next -= forward; break;
+                      case "Home": next = 0; break;
+                      case "End": next = jobTabs.length - 1; break;
+                      default: return;
+                    }
+                    event.preventDefault();
+                    const tab = jobTabs[(next + jobTabs.length) % jobTabs.length];
+                    setActiveTab(tab.id);
+                    document.getElementById(`jobs-tab-${tab.id}`)?.focus();
+                  }}
+                >{t(label)}</button>
+              ))}
+            </div>
+            <div id="jobs-results-panel" role="tabpanel" aria-labelledby={`jobs-tab-${activeTab}`} tabIndex={0}>
             {/* State Handlers: Loading, Error, Empty, or Jobs Categories */}
             {visualState === "loading" ? (
               <div className="jobs-grid">
@@ -547,12 +578,11 @@ export function JobsPage({
                 </div>
               </EmptyState>
             ) : (
-              <section aria-label={listTitle}>
+              <section>
                 <div
                   className="jobs-results-header"
                   style={{ marginBottom: 24 }}
                 >
-                  <h2 className="jobs-results-title">{listTitle}</h2>
                   <span className="jobs-count-badge">
                     {filteredJobs.length}{" "}
                     {filteredJobs.length === 1
@@ -619,8 +649,12 @@ export function JobsPage({
                 )}
               </section>
             )}
-          </main>
+            </div>
+          </div>
         </div>
+      </div>
+
+      <div className="jobs-content-wrap">
 
         {/* Three-step "How it works" */}
         {!guestPreview && (

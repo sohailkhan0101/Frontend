@@ -4494,10 +4494,20 @@ dialog p {
   gap: 28px;
 }
 
+/* Reserve the last part of the results for the final cards to scroll freely. */
+.jobs-content-wrap:has(> .jobs-top-search-sticky-container) {
+  --search-release-space: min(48vh, 360px);
+}
+
+.jobs-top-search-sticky-container + .jobs-layout-container {
+  margin-top: calc(-1 * var(--search-release-space));
+}
+
 /* Sticky jobs filters */
 .jobs-top-search-sticky-container {
   position: sticky;
-  top: 16px;
+  top: calc(var(--public-header-height, 0px) + 12px);
+  margin-bottom: var(--search-release-space);
   z-index: 35;
   padding-bottom: 8px;
 }
@@ -4775,9 +4785,6 @@ dialog p {
 }
 
 @media (max-width: 1023px) {
-  .jobs-top-search-sticky-container {
-    top: 12px;
-  }
   .jobs-top-search-bar {
     flex-direction: column;
     align-items: stretch;
@@ -5396,10 +5403,28 @@ dialog p {
   animation: resultsHeaderSlide 0.55s 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-.jobs-results-title {
-  font-size: 20px;
+.jobs-view-tabs {
+  display: flex;
+  gap: clamp(8px, 2vw, 24px);
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 12px;
+}
+
+.jobs-view-tabs button {
+  font: inherit;
   font-weight: 600;
-  color: var(--text);
+  cursor: pointer;
+  color: var(--secondary);
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  padding: 12px 4px;
+}
+
+.jobs-view-tabs button[aria-selected="true"] {
+  color: var(--primary);
+  border-bottom-color: currentColor;
 }
 
 .jobs-count-badge {

@@ -78,6 +78,8 @@ export const jobsMessages = {
   jobCountSummarySingle: ["job", "وظيفة"],
   closeCategoriesPanel: ["Close categories panel", "إغلاق نافذة الفئات"],
   noCategoriesFound: ["No categories found", "لم يتم العثور على فئات"],
+  latestTab: ["Latest", "الأحدث"],
+  jobViews: ["Job listings", "قوائم الوظائف"],
   latestJobs: ["Latest jobs", "أحدث الوظائف"],
   fullDetailsLock: [
     "Full details after you sign up",
