@@ -81,16 +81,7 @@ export function AccountShell({
       {!registration && <LanguageSilkStrands />}
 
       {/* Header (same on every registration screen) */}
-      <header
-        className="reg-topbar"
-        style={{
-          background: "transparent",
-          borderBottom: "none",
-          boxShadow: "none",
-          backdropFilter: "none",
-          WebkitBackdropFilter: "none",
-        }}
-      >
+      <header className="reg-topbar">
         <div className="reg-topbar-inner">
           {/* Logo mark + "Matloob" on start side */}
           <button

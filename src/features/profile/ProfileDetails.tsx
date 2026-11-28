@@ -53,7 +53,6 @@ export function ProfileDetails({
       <DocumentPreviewRow
         label={label}
         fileName={file.name}
-        fileSize={"size" in file ? file.size : undefined}
         blob={file instanceof Blob ? file : undefined}
       />
     );

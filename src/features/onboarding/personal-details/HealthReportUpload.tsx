@@ -57,11 +57,7 @@ export function HealthReportUpload({
         label={t(kind === "disability" ? "disabilityReport" : "chronicReport")}
         required
         file={draft.file}
-        saved={
-          saved
-            ? { name: saved.original_filename, size: saved.size_bytes }
-            : undefined
-        }
+        saved={saved}
         accept={type.allowed_mime_types.join(",")}
         help={help}
         errorMessage={error}

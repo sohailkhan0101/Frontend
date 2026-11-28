@@ -1,3 +1,5 @@
+import { DocumentPreview } from "./DocumentPreview";
+import type { WorkerDocument } from "../../types/worker";
 import { useId, useRef, useState } from "react";
 import { CheckCircle2, FileText, UploadCloud, X } from "lucide-react";
 import { usePreferences } from "../../stores/preferences";
@@ -21,7 +23,7 @@ export function FileUpload({
 }: {
   label: string;
   required?: boolean;
-  saved?: { name: string; size: number };
+  saved?: WorkerDocument;
   accept?: string;
   validate?: (file: File) => string | undefined;
   help?: string;
@@ -76,33 +78,44 @@ export function FileUpload({
         }}
       />
       {file || sample || saved ? (
-        <div className="selected-file">
-          <FileText size={25} />
-          <div>
-            <strong dir="auto">
-              {file?.name || saved?.name || sample?.name}
-            </strong>
-            <small>
-              {formatFileSize(file?.size ?? saved?.size ?? sample?.size ?? 0)} ·{" "}
-              {saved && !file ? t("savedFile") : t("fileSelected")}
-            </small>
+        <>
+          <div className="selected-file">
+            <FileText size={25} />
+            <div>
+              <strong dir="auto">
+                {file?.name || saved?.original_filename || sample?.name}
+              </strong>
+              <small>
+                {formatFileSize(
+                  file?.size ?? saved?.size_bytes ?? sample?.size ?? 0,
+                )}{" "}
+                · {saved && !file ? t("savedFile") : t("fileSelected")}
+              </small>
+            </div>
+            {!invalid && <CheckCircle2 size={18} className="success-icon" />}
+            <Button variant="ghost" onClick={() => input.current?.click()}>
+              {t("replace")}
+            </Button>
+            <Button
+              variant="ghost"
+              aria-label={`${t("remove")} ${label}`}
+              onClick={() => {
+                onChange(undefined);
+                setError(false);
+                setValidationError(undefined);
+              }}
+            >
+              <X size={18} />
+            </Button>
           </div>
-          {!invalid && <CheckCircle2 size={18} className="success-icon" />}
-          <Button variant="ghost" onClick={() => input.current?.click()}>
-            {t("replace")}
-          </Button>
-          <Button
-            variant="ghost"
-            aria-label={`${t("remove")} ${label}`}
-            onClick={() => {
-              onChange(undefined);
-              setError(false);
-              setValidationError(undefined);
-            }}
-          >
-            <X size={18} />
-          </Button>
-        </div>
+          {(file || saved) && (
+            <DocumentPreview
+              name={file?.name ?? saved?.original_filename ?? ""}
+              file={file}
+              saved={file ? undefined : saved}
+            />
+          )}
+        </>
       ) : (
         <button
           type="button"

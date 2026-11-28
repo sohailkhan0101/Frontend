@@ -268,14 +268,7 @@ export function LiveSkillsFields({
                 }
                 help={`${row.file ? t("fileSaveHint") : row.saved ? t("savedFile") : ""} ${documentFileHint(type)}`.trim()}
                 file={row.file}
-                saved={
-                  !row.file && row.saved
-                    ? {
-                        name: row.saved.original_filename,
-                        size: row.saved.size_bytes,
-                      }
-                    : undefined
-                }
+                saved={row.saved}
                 accept={type?.allowed_mime_types.join(",")}
                 validate={(file) =>
                   type && validReportFile(file, type)

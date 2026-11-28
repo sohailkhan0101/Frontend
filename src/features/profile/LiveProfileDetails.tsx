@@ -10,7 +10,6 @@ import { referenceDataApi } from "../../api/reference-data.api";
 import { skillsApi, type Lookup } from "../../api/skills.api";
 import { roleText } from "../../api/taxonomy.api";
 import { documentsApi } from "../../api/documents.api";
-import { downloadFilename } from "../../utils/document-display";
 import { DocumentPreviewRow } from "./DocumentPreviewRow";
 export async function loadDisplayReferences(review: RegistrationReview) {
   const person = review.personal_details;
@@ -95,15 +94,7 @@ export function LiveProfileDetails({
         key={doc.id}
         label={label}
         fileName={doc.original_filename}
-        fileSize={doc.size_bytes}
-        mimeType={doc.mime_type}
-        loadBlob={async () => {
-          const { blob, disposition } = await documentsApi.download(doc.id);
-          return {
-            blob,
-            filename: downloadFilename(disposition, doc.original_filename),
-          };
-        }}
+        saved={doc}
         onError={onError}
       />
     );
@@ -200,15 +191,7 @@ export function LiveProfileDetails({
                 <DocumentPreviewRow
                   label="documentFile"
                   fileName={doc.original_filename}
-                  fileSize={doc.size_bytes}
-                  mimeType={doc.mime_type}
-                  loadBlob={async () => {
-                    const { blob, disposition } = await documentsApi.download(doc.id);
-                    return {
-                      blob,
-                      filename: downloadFilename(disposition, doc.original_filename),
-                    };
-                  }}
+                  saved={doc}
                   onError={onError}
                 />
               </div>

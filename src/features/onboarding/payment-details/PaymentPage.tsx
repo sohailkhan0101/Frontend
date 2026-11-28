@@ -212,14 +212,7 @@ function PaymentEditor() {
                 }
                 help={`${file ? t("fileSaveHint") : certificate ? t("savedFile") : ""} ${documentFileHint(type)}`.trim()}
                 file={file}
-                saved={
-                  certificate
-                    ? {
-                        name: certificate.original_filename,
-                        size: certificate.size_bytes,
-                      }
-                    : undefined
-                }
+                saved={certificate}
                 accept={type?.allowed_mime_types.join(",")}
                 validate={(value) =>
                   type && validReportFile(value, type)

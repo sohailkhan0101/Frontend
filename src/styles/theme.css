@@ -4223,11 +4223,12 @@ dialog p {
   flex-direction: column;
   background: var(--page-bg);
   color: var(--text);
-  overflow: visible;
+  overflow-x: clip;
 }
 
 .public-topbar {
-  position: relative;
+  position: sticky;
+  top: 0;
   z-index: 50;
   min-height: 78px;
   padding: 12px clamp(16px, 4vw, 48px);
@@ -6446,7 +6447,7 @@ dialog p {
   flex-direction: column !important;
   background: var(--page-bg) !important;
   position: relative !important;
-  overflow-x: hidden !important;
+  overflow-x: clip !important;
   overflow-y: visible !important;
 }
 
@@ -6466,11 +6467,8 @@ dialog p {
 /* Universal Header */
 .reg-topbar {
   width: 100%;
-  background: transparent !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  border-bottom: none !important;
-  box-shadow: none !important;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
   position: sticky;
   top: 0;
   z-index: 40;
@@ -7865,3 +7863,17 @@ dialog p {
     transform: none;
   }
 }
+
+.file-preview { min-width: 0; }
+.upload-field > .file-preview { margin-block-start: 6px; }
+.file-preview .review-doc-trigger { max-width: 100%; overflow-wrap: anywhere; }
+.file-preview .review-doc-trigger svg { flex-shrink: 0; }
+.file-preview .review-doc-inline-preview { min-width: 0; }
+.preview-image, .preview-word { max-height: 55vh; overflow: auto; background: var(--surface); }
+.preview-image img { display: block; object-fit: contain; max-width: none; }
+.preview-word { white-space: pre-wrap; overflow-wrap: anywhere; padding: 16px; }
+.preview-pdf { display: block; width: 100%; height: min(52vh, 520px); border: none; }
+dialog:has(.preview-pdf, .preview-word, .preview-image) { width: min(90vw, 1000px); max-width: 95vw; }
+dialog .preview-pdf { height: 65vh; }
+.document-row:has(.review-doc-inline-preview) { grid-column: 1 / -1; }
+.document-row dd { min-width: 0; }
