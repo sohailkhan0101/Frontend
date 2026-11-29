@@ -1,3 +1,4 @@
+import { PageMenu } from "../../development/PageMenu";
 import { useState } from "react";
 import { Link, Navigate, NavLink, useParams } from "react-router-dom";
 import { ArrowUpRight, Globe2, LayoutDashboard, Menu } from "lucide-react";
@@ -24,6 +25,7 @@ export function AdminPanel() {
           <strong>{ar ? "مطلوب" : "Matloob"}</strong>
           <span>{ar ? "الإدارة" : "Administration"}</span>
         </Link>
+        {import.meta.env.DEV && <PageMenu />}
         <button type="button" className="admin-language" onClick={() => setLocale(ar ? "en" : "ar")}>
           <Globe2 size={16} />{ar ? "English" : "العربية"}
         </button>

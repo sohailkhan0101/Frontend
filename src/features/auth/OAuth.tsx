@@ -66,7 +66,6 @@ export function ProviderButtons({
 }
 
 export function OAuthCallback() {
-  const { t } = usePreferences();
   const navigate = useNavigate();
   const query = useQueryClient();
   const [params] = useState(() => {
@@ -77,7 +76,7 @@ export function OAuthCallback() {
   });
   const code = params.get("code");
   const [state, setState] = useState<"working" | "email" | "failed">("working");
-  const [email, setEmail] = useState("");
+
   const pending = useRef<ReturnType<typeof loginApi.exchangeOAuth> | null>(
     null,
   );
@@ -132,6 +131,28 @@ export function OAuthCallback() {
     };
   }, [code, params, attempt, navigate, query]);
   return (
+    <OAuthResult
+      state={state}
+      onEmail={(email) => {
+        pending.current = null;
+        setState("working");
+        setAttempt({ email });
+      }}
+    />
+  );
+}
+
+export function OAuthResult({
+  state,
+  onEmail,
+}: {
+  state: "working" | "email" | "failed";
+  onEmail: (email: string) => void;
+}) {
+  const { t } = usePreferences();
+  const navigate = useNavigate();
+  const [email, setEmail] = useState("");
+  return (
     <div className="auth-content form-stack">
       <h1>{t("signin")}</h1>
       {state === "working" && <p role="status">{t("working")}</p>}
@@ -148,9 +169,7 @@ export function OAuthCallback() {
           className="form-stack"
           onSubmit={(event) => {
             event.preventDefault();
-            pending.current = null;
-            setState("working");
-            setAttempt({ email: email.trim() });
+            onEmail(email.trim());
           }}
         >
           <label>

@@ -11,7 +11,7 @@ npm run dev
 
 ### Browse in Codespaces
 
-Run `npm ci` and `npm run dev -- --host 0.0.0.0`, then open forwarded port **5173** from the Codespaces Ports panel. Open `/jobs` for the live worker account header. The development previews at `/preview/jobs-signed-out` and `/preview/jobs-signed-in` show both header states without credentials. Sample onboarding and profile screens are available at `/preview/personal` and `/preview/profile`.
+Run `npm ci` and `npm run dev -- --host 0.0.0.0`, then open forwarded port **5173** from the Codespaces Ports panel. Open **All pages** in the `/jobs` header to browse onboarding, OAuth, jobs, and Admin from the development server. The development previews at `/preview/jobs-signed-out` and `/preview/jobs-signed-in` show both header states without credentials. Sample onboarding and profile screens are available at `/preview/personal` and `/preview/profile`.
 
 For Google and Apple, set `VITE_API_BASE_URL` to the browser-accessible API base (including `/api/v1`). Configure the provider credentials and provider callbacks on the backend. Set the backend’s frontend return URL to `/oauth/callback` on the frontend origin. The browser must be able to send the API’s HttpOnly exchange and refresh cookies. The callback accepts the one-time `code` in the query or fragment.
 

@@ -1,3 +1,4 @@
+import { PageMenu } from "../development/PageMenu";
 import { Link, useLocation } from "react-router-dom";
 import { guestPreview } from "../app/guestPreview";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -84,6 +85,7 @@ export function OnboardingShell({
           </button>
 
           <div className="reg-header-actions">
+            {import.meta.env.DEV && <PageMenu />}
             {!guestPreview && <PreviewToolbar />}
 
             {/* Pill language switch matching PublicShell */}

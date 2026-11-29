@@ -9,6 +9,7 @@ import { AboutYouPage } from "../features/onboarding/personal-details/AboutYouPa
 import { lazy, Suspense } from "react";
 import {
   BrowserRouter,
+  useNavigate,
   Navigate,
   Outlet,
   Route,
@@ -22,11 +23,16 @@ import { PublicShell } from "../layouts/PublicShell";
 import { JobsPage } from "../features/jobs/JobsPage";
 import { JobDetailPage } from "../features/jobs/JobDetailPage";
 import { JOBS_HOME } from "../features/onboarding/routing";
-import { OAuthCallback } from "../features/auth/OAuth";
+import { OAuthCallback, OAuthResult } from "../features/auth/OAuth";
 
 const PendingPages = import.meta.env.DEV
   ? lazy(() => import("../development/PreviewApp"))
   : null;
+
+function OAuthPreview({ state }: { state: "working" | "email" | "failed" }) {
+  const navigate = useNavigate();
+  return <OAuthResult state={state} onEmail={() => navigate("/preview/jobs-signed-in")} />;
+}
 
 export function AppRouter() {
   return (
@@ -65,6 +71,9 @@ export function AppRouter() {
             </AccountShell>
           }
         >
+          {import.meta.env.DEV && (["working", "email", "failed"] as const).map(state =>
+            <Route key={state} path={`/preview/oauth-${state}`} element={<OAuthPreview state={state} />} />
+          )}
           <Route path="/oauth/callback" element={<OAuthCallback />} />
           <Route
             path="/login"

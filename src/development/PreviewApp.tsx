@@ -1,7 +1,8 @@
+import { PageMenu } from "./PageMenu";
 import { legacyScreens } from "./screens";
 import { guestPreview } from "../app/guestPreview";
 import { MyProfile } from "../features/profile/MyProfile";
-import { Navigate, useParams } from "react-router-dom";
+import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { Inbox } from "lucide-react";
 import { PreviewProvider, usePreview } from "./PreviewContext";
 import { usePreviewNavigation } from "./usePreviewNavigation";
@@ -160,12 +161,13 @@ function Screen() {
 }
 function PreviewRoute() {
   const { screen } = useParams();
+  const navigate = useNavigate();
   if (screen === "status") return <Navigate to="/preview/profile" replace />;
   const old = screen ? legacyScreens[screen] : undefined;
 
   // Dedicated preview routes for public jobs screens
   if (screen === "splash") {
-    return <SplashScreen preview />;
+    return <><header className="preview-splash-header"><PageMenu /></header><SplashScreen preview /></>;
   }
   if (screen === "jobs") {
     return (
@@ -177,7 +179,7 @@ function PreviewRoute() {
   if (screen === "job-detail") {
     return (
       <PublicShell>
-        <JobDetailPage />
+        <JobDetailPage job={SAMPLE_JOBS[0]} />
       </PublicShell>
     );
   }
@@ -187,7 +189,7 @@ function PreviewRoute() {
         <JobsPage />
         <ApplyGateDialog
           open={true}
-          onClose={() => {}}
+          onClose={() => navigate("/jobs")}
           job={SAMPLE_JOBS[0]}
         />
       </PublicShell>
@@ -197,61 +199,9 @@ function PreviewRoute() {
     return <JobsStatePreview />;
   }
 
-  if (guestPreview && screen !== "language") {
-    const id = old?.screen ?? screen;
-    if (old?.section) {
-      return <Navigate to={`/preview/${id}#${old.section}`} replace />;
-    }
-    if (
-      id === "signup" ||
-      id === "login" ||
-      id === "phone-login" ||
-      id === "phone-otp" ||
-      id === "forgot-password" ||
-      id === "reset-password"
-    ) {
-      return <Navigate to="/preview/personal" replace />;
-    }
-    return <Screen />;
-  }
-
-  const live: Record<string, string> = {
-    payment: "/onboarding/payment",
-    review: "/onboarding/review",
-    profile: "/profile",
-    confirmation: "/confirmation",
-    login: "/login",
-    "phone-login": "/phone-login",
-    "phone-otp": "/phone-login",
-    "forgot-password": "/forgot-password",
-    "reset-password": "/forgot-password",
-  };
-  if (screen && live[screen]) return <Navigate to={live[screen]} replace />;
-  if (screen === "personal" || old?.screen === "personal")
-    return (
-      <Navigate
-        to={`/onboarding/personal${old?.section ? `#${old.section}` : ""}`}
-        replace
-      />
-    );
-  if (screen === "work" || old?.screen === "work")
-    return (
-      <Navigate
-        to={`/onboarding/work${old?.section ? `#${old.section}` : ""}`}
-        replace
-      />
-    );
   if (screen === "language") return <Navigate to="/language" replace />;
-  if (screen === "signup" || old?.screen === "signup")
-    return <Navigate to="/register" replace />;
-  return old ? (
-    <Navigate
-      to={`/preview/${old.screen}${old.section ? `#${old.section}` : ""}`}
-      replace
-    />
-  ) : (
-    <Screen />
-  );
+  if (old) return <Navigate to={`/preview/${old.screen}${old.section ? `#${old.section}` : ""}`} replace />;
+  return <Screen />;
 }
 export default function PreviewApp() {
   return (
