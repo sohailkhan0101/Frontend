@@ -13,8 +13,18 @@ import {
 import { createPortal } from "react-dom";
 import { usePreferences } from "../../stores/preferences";
 import { Check, ChevronDown } from "lucide-react";
-type Option = { value: string; label: string; disabled: boolean };
-type OptionProps = { value?: string; children?: ReactNode; disabled?: boolean };
+type Option = {
+  value: string;
+  label: string;
+  searchText?: string;
+  disabled: boolean;
+};
+type OptionProps = {
+  "data-search"?: string;
+  value?: string;
+  children?: ReactNode;
+  disabled?: boolean;
+};
 
 /** Select-only combobox. Focus remains on the trigger; the active option is announced. */
 export function Select({
@@ -29,6 +39,7 @@ export function Select({
   id: providedId,
   hideLabel = false,
   searchable = false,
+  searchPlaceholder,
   error,
 }: {
   label: string;
@@ -42,6 +53,7 @@ export function Select({
   id?: string;
   hideLabel?: boolean;
   searchable?: boolean;
+  searchPlaceholder?: string;
   error?: string;
 }) {
   const { t } = usePreferences();
@@ -67,6 +79,7 @@ export function Select({
       {
         value: child.props.value ?? label,
         label,
+        searchText: child.props["data-search"],
         disabled: !!child.props.disabled,
       },
     ];
@@ -75,7 +88,9 @@ export function Select({
   const selected = options.findIndex((option) => option.value === currentValue);
   const visible = options.flatMap((option, index) =>
     !search ||
-    option.label.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())
+    (option.searchText ?? option.label)
+      .toLocaleLowerCase()
+      .includes(search.trim().toLocaleLowerCase())
       ? [index]
       : [],
   );
@@ -347,7 +362,7 @@ export function Select({
                   type="search"
                   value={search}
                   aria-label={`${t("selectSearch")}: ${label}`}
-                  placeholder={t("selectSearch")}
+                  placeholder={searchPlaceholder ?? t("selectSearch")}
                   role="combobox"
                   aria-expanded={open}
                   aria-controls={`${id}-listbox`}

@@ -101,12 +101,10 @@ dialog:has(.posting-question-picker) {
   display: grid;
   grid-template-columns: repeat(
     auto-fill,
-    minmax(min(100%, max(12rem, calc((100% - 4rem) / 5))), 1fr)
+    minmax(min(100%, max(12rem, calc((100% - 2rem) / 3))), 1fr)
   );
   align-content: start;
   gap: 1rem;
-  max-height: 12rem;
-  overflow-y: auto;
 }
 .shift-planner .forms-field input {
   min-block-size: 48px;
@@ -126,6 +124,28 @@ dialog:has(.shift-copy-dialog) {
   display: grid;
   align-content: start;
   gap: 0.5rem;
+}
+.posting-choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.25rem 0.5rem 0.25rem 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--field-radius);
+  overflow-wrap: anywhere;
+}
+.posting-choice button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  min-inline-size: 2rem;
+  min-block-size: 2rem;
+  color: var(--secondary);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
 }
 .posting-editor-actions {
   justify-content: space-between;

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { DateField } from "../../../components/forms/DateField";
 import { Button, Dialog, Input } from "../../../components/ui/primitives";
@@ -6,7 +6,12 @@ import { createPortal } from "react-dom";
 import { FormMessage, useFormsText } from "../forms/fields";
 import { live, type Payload } from "./data";
 import { previewStore } from "./preview";
-import { invalidSchedule, type PlannedShift, validDay } from "./shiftPlan";
+import {
+  invalidSchedule,
+  localDateTime,
+  type PlannedShift,
+  validDay,
+} from "./shiftPlan";
 
 export function JobPublication({
   data,
@@ -27,7 +32,28 @@ export function JobPublication({
   const [action, setAction] = useState<"publish" | "schedule">();
   const [day, setDay] = useState("");
   const [time, setTime] = useState("");
-  const [error, setError] = useState("");
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    if (action !== "schedule") return;
+    const timer = window.setTimeout(
+      () => setNow(Date.now()),
+      60000 - (Date.now() % 60000),
+    );
+    const refresh = () => setNow(Date.now());
+    window.addEventListener("focus", refresh);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [action, now]);
+  // The time picker has minute precision. At 23:59 the first valid minute is tomorrow.
+  const [firstDay, firstTime] = localDateTime(
+    new Date(now + 60000).toISOString(),
+  ).split("T");
+  const dateInvalid = !validDay(day) || day < firstDay;
+  const at = day + "T" + time + ":00+03:00";
+  const timeInvalid = !time || !(Date.parse(at) > now);
+
   const eventId = String(data.event_id || "");
   const event = useQuery({
     queryKey: ["posting", "events", eventId],
@@ -95,20 +121,19 @@ export function JobPublication({
     .map(([, label]) => String(label));
   function open(mode: "publish" | "schedule") {
     if (beforeOpen && !beforeOpen()) return;
-    setError("");
+    setNow(Date.now());
     setAction(mode);
   }
   function confirm() {
-    const at =
-      action === "schedule" ? day + "T" + time + ":00+03:00" : undefined;
-    if (at && (!validDay(day) || !time || !(Date.parse(at) > Date.now()))) {
-      setError(
-        t("Choose a future publication time.", "اختر وقت نشر مستقبليًا."),
-      );
+    if (
+      action === "schedule" &&
+      (dateInvalid || !time || !(Date.parse(at) > Date.now()))
+    ) {
+      setNow(Date.now());
       return;
     }
     setAction(undefined);
-    onPublish(at);
+    onPublish(action === "schedule" ? at : undefined);
   }
   const publish = t("Publish", "نشر");
   const schedule = t("Schedule publication", "جدولة النشر");
@@ -170,6 +195,15 @@ export function JobPublication({
                 <div className="forms-grid">
                   <DateField
                     label={t("Publication date", "تاريخ النشر")}
+                    min={firstDay}
+                    error={
+                      day.length >= 10 && dateInvalid
+                        ? t(
+                            "Choose an available publication date.",
+                            "اختر تاريخ نشر متاحًا.",
+                          )
+                        : undefined
+                    }
                     value={day}
                     onChange={setDay}
                   />
@@ -179,12 +213,21 @@ export function JobPublication({
                       "Publication time in Riyadh",
                       "وقت النشر بتوقيت الرياض",
                     )}
+                    min={day === firstDay ? firstTime : undefined}
+                    disabled={dateInvalid}
+                    error={
+                      !dateInvalid && time && timeInvalid
+                        ? t(
+                            "Choose a time later than the current time in Riyadh.",
+                            "اختر وقتًا بعد الوقت الحالي في الرياض.",
+                          )
+                        : undefined
+                    }
                     value={time}
                     onChange={(e) => setTime(e.target.value)}
                   />
                 </div>
               )}
-              {error && <FormMessage error>{error}</FormMessage>}
               <div className="forms-inline">
                 <Button
                   variant="secondary"
@@ -193,7 +236,12 @@ export function JobPublication({
                   {t("Cancel", "إلغاء")}
                 </Button>
                 <Button
-                  disabled={!!missing.length || event.isError || !!disabled}
+                  disabled={
+                    !!missing.length ||
+                    event.isError ||
+                    !!disabled ||
+                    (action === "schedule" && (dateInvalid || timeInvalid))
+                  }
                   onClick={confirm}
                 >
                   {action === "schedule"

@@ -1,11 +1,12 @@
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Button, Input } from "../../../components/ui/primitives";
+import { X } from "lucide-react";
+import { Select } from "../../../components/ui/Select";
+import { Button } from "../../../components/ui/primitives";
 import { DateField } from "../../../components/forms/DateField";
 import { apiError } from "../../../api/client";
 import {
   Bilingual,
-  Check,
   Dropdown,
   FormMessage,
   useFormsText,
@@ -18,6 +19,7 @@ import {
   type Kind,
   type Lookup,
   type Payload,
+  type Option,
 } from "./data";
 import { JobPublication } from "./JobPublication";
 import { JobTerms } from "./JobTerms";
@@ -39,6 +41,7 @@ function Picker({
   preview,
   change,
   many = false,
+  savedOptions = [],
 }: {
   field: Lookup;
   label: string;
@@ -47,10 +50,10 @@ function Picker({
   preview: boolean;
   change: (value: string | string[]) => void;
   many?: boolean;
+  savedOptions?: Option[];
 }) {
   const t = useFormsText(),
     name = useName();
-  const [search, setSearch] = useState("");
   const enabled = !["region_id", "city_id"].includes(field) || !!parent;
   const query = useQuery({
     queryKey: ["event-choices", field, parent],
@@ -69,48 +72,66 @@ function Picker({
     );
   if (many) {
     const ids = Array.isArray(value) ? value : [];
-    const displayed = items.filter((item) =>
-      [item.name_en, item.name_ar].some((n) =>
-        n?.toLowerCase().includes(search.trim().toLowerCase()),
-      ),
+    const selectedIds = new Set(ids);
+    const available = items.filter((item) => !selectedIds.has(item.id));
+    const byId = new Map(
+      [...savedOptions, ...items].map((item) => [item.id, item]),
     );
+    const selected = ids.flatMap((id) => byId.get(id) ?? []);
+    const skill = field === "skill_ids";
     return (
       <fieldset className="forms-card forms-stack">
         <legend>{label}</legend>
-        <Input
-          type="search"
-          label={t("Search", "بحث") + " · " + label}
-          placeholder={
-            field === "skill_ids"
+        <Select
+          searchable
+          label={
+            skill
+              ? t("Add a skill", "إضافة مهارة")
+              : t("Add a nationality", "إضافة جنسية")
+          }
+          searchPlaceholder={
+            skill
               ? t("Type to search skills…", "اكتب للبحث عن المهارات…")
               : t("Type to search nationalities…", "اكتب للبحث عن الجنسيات…")
           }
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-        {query.isPending ? (
-          <p role="status">{t("Loading…", "جارٍ التحميل…")}</p>
-        ) : displayed.length === 0 ? (
-          <p role="status">
-            {t("No matching options.", "لا توجد خيارات مطابقة.")}
-          </p>
-        ) : (
+          value=""
+          disabled={query.isPending || !available.length}
+          onValueChange={(id) => {
+            if (id && !selectedIds.has(id)) change([...ids, id]);
+          }}
+        >
+          <option value="" disabled>
+            {query.isPending
+              ? t("Loading…", "جارٍ التحميل…")
+              : available.length
+                ? t("Select…", "اختر…")
+                : t("No more options", "لا توجد خيارات أخرى")}
+          </option>
+          {available.map((item) => (
+            <option
+              key={item.id}
+              value={item.id}
+              data-search={[item.name_en, item.name_ar].join(" ")}
+            >
+              {name(item)}
+            </option>
+          ))}
+        </Select>
+        {selected.length > 0 && (
           <div className="posting-choices">
-            {Array.from({ length: Math.ceil(displayed.length / 3) }, (_, i) => (
+            {Array.from({ length: Math.ceil(selected.length / 3) }, (_, i) => (
               <div className="posting-choice-column" key={i}>
-                {displayed.slice(i * 3, i * 3 + 3).map((item) => (
-                  <Check
-                    key={item.id}
-                    label={name(item)}
-                    checked={ids.includes(item.id)}
-                    onChange={(checked) =>
-                      change(
-                        checked
-                          ? [...ids, item.id]
-                          : ids.filter((id) => id !== item.id),
-                      )
-                    }
-                  />
+                {selected.slice(i * 3, i * 3 + 3).map((item) => (
+                  <div className="posting-choice" key={item.id}>
+                    <span>{name(item)}</span>
+                    <button
+                      type="button"
+                      aria-label={t("Remove", "إزالة") + " " + name(item)}
+                      onClick={() => change(ids.filter((id) => id !== item.id))}
+                    >
+                      <X size={16} aria-hidden="true" />
+                    </button>
+                  </div>
                 ))}
               </div>
             ))}
@@ -243,6 +264,13 @@ export function DraftEditor({
       preview={preview}
       change={(v) => set(field, v)}
       many={many}
+      savedOptions={
+        field === "skill_ids"
+          ? entry?.skills
+          : field === "nationality_ids"
+            ? entry?.nationalities
+            : undefined
+      }
     />
   );
   const form = useRef<HTMLFormElement>(null);
@@ -342,6 +370,15 @@ export function DraftEditor({
         });
       }
       if (publication) {
+        if (publication.at && !(Date.parse(publication.at) > Date.now())) {
+          setError(
+            t(
+              "Your edits were saved. Choose a new publication time.",
+              "تم حفظ التعديلات. اختر وقت نشر جديدًا.",
+            ),
+          );
+          return;
+        }
         savedBeforePublication = true;
         row = await store.publishJob(row, publication.at);
       }
