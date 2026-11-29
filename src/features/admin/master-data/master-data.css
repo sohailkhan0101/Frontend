@@ -36,3 +36,7 @@
 .master-editor { min-width: 0; width: min(100%, 520px); overflow-x: hidden; }
 .master-editor input[type="checkbox"] { width: 18px; min-height: 18px; height: 18px; padding: 0; accent-color: #7629a8; }
 .master-editor .master-check { display: flex; align-items: center; gap: 9px; }
+
+/* Keep the Arabic value close to its heading instead of pushing it to the RTL edge. */
+.master-table th:nth-child(2), .master-table td:nth-child(2) { width: 112px; }
+.master-table td[dir="rtl"] { text-align: left; }
