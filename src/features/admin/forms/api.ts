@@ -1,0 +1,220 @@
+import { z } from "zod";
+import { request } from "../../../api/client";
+import {
+  attachmentSchema,
+  bankDetailSchema,
+  bankRowSchema,
+  categorySchema,
+  formDetailSchema,
+  formRowSchema,
+  lookupsSchema,
+  referenceSchema,
+  type Action,
+  type Attach,
+  type BankDetail,
+  type Blueprint,
+  type Category,
+  type Filters,
+  type FormDetail,
+  type Page,
+  type Question,
+  type Scope,
+  type Target,
+} from "./model";
+
+const root = "/admin/forms";
+const categoryList = collection(categorySchema, "categories");
+const bankPage = (filters: Filters) =>
+  pagination(bankRowSchema, "questions", filters);
+const formPage = (filters: Filters) =>
+  pagination(formRowSchema, "definitions", filters);
+const pageMeta = z.union([
+  z.object({ total: z.number(), page: z.number(), page_size: z.number() }),
+  z
+    .object({
+      total_items: z.number(),
+      page: z.number(),
+      page_size: z.number(),
+    })
+    .transform(({ total_items, ...page }) => ({ total: total_items, ...page })),
+]);
+const attachmentList = collection(attachmentSchema, "attachments");
+const refList = (key: string) => collection(referenceSchema, key);
+const jobReference = z
+  .object({
+    id: z.string(),
+    title_en: z.string().nullable(),
+    title_ar: z.string().nullable(),
+  })
+  .transform(({ id, title_en, title_ar }) => ({
+    id,
+    name_en: title_en ?? title_ar ?? "",
+    name_ar: title_ar ?? title_en ?? "",
+  }));
+
+function collection<S extends z.ZodType>(schema: S, key: string) {
+  const list = z.array(schema);
+  return z.union([
+    list,
+    z.object({ [key]: list }).transform((data) => data[key]),
+    z.object({ items: list }).transform((data) => data.items),
+  ]);
+}
+function pagination<S extends z.ZodType>(
+  schema: S,
+  key: string,
+  filters: Filters,
+) {
+  return z.union([
+    z
+      .object({ items: z.array(schema), pagination: pageMeta })
+      .transform(({ items, pagination }): Page<z.output<S>> => ({
+        items,
+        ...pagination,
+      })),
+    z.object({
+      items: z.array(schema),
+      total: z.number(),
+      page: z.number(),
+      page_size: z.number(),
+    }),
+    collection(schema, key).transform((items): Page<z.output<S>> => ({
+      items,
+      page: filters.page,
+      page_size: filters.page_size,
+      total:
+        (filters.page - 1) * filters.page_size +
+        items.length +
+        (items.length === filters.page_size ? 1 : 0),
+    })),
+  ]);
+}
+const key = encodeURIComponent;
+const categoryPath = root + "/categories";
+const questionPath = root + "/questions";
+const formPath = root + "/definitions";
+const versionPath = (path: string, id: string) => path + "/versions/" + key(id);
+const targetPath = ({ scope, id }: Target) =>
+  "/admin/" + scope + "s/" + key(id) + "/forms";
+const get = <T>(url: string, schema: z.ZodType<T>, params?: object) =>
+  request<T>({ url, params }, schema, "public");
+const write = <T>(
+  url: string,
+  method: "POST" | "PATCH" | "DELETE",
+  schema: z.ZodType<T>,
+  data?: object,
+) => request<T>({ url, method, data }, schema, "public", false);
+
+export type CategoryFields = Omit<Category, "id">;
+export type BankCreate = {
+  code: string;
+  usage_scope: Scope;
+  category_ids: string[];
+  question: Question;
+};
+export type FormCreate = {
+  name_en?: string | null;
+  name_ar?: string | null;
+  usage_scope: Scope;
+  is_reusable: boolean;
+  blueprint: Blueprint;
+};
+
+export const formsApi = {
+  lookups: () => get(root + "/lookups", lookupsSchema),
+  categories: (scope?: "role" | "job") =>
+    get(categoryPath, categoryList, { scope }),
+  saveCategory: (data: CategoryFields, id?: string) =>
+    write(
+      id ? categoryPath + "/" + key(id) : categoryPath,
+      id ? "PATCH" : "POST",
+      z.unknown(),
+      data,
+    ),
+  questions: (params: Filters) => get(questionPath, bankPage(params), params),
+  createQuestion: (data: BankCreate) =>
+    write(questionPath, "POST", bankDetailSchema, data),
+  question: (id: string) =>
+    get(versionPath(questionPath, id), bankDetailSchema),
+  saveQuestion: (id: string, row_version: number, question: Question) =>
+    write(versionPath(questionPath, id), "PATCH", bankDetailSchema, {
+      row_version,
+      question,
+    }),
+  questionSettings: (id: string, data: BankDetail["settings"]) =>
+    write(
+      questionPath + "/" + key(id) + "/settings",
+      "PATCH",
+      z.unknown(),
+      data,
+    ),
+  questionAction: (id: string, action: Action, row_version: number) =>
+    write(
+      versionPath(questionPath, id) + "/" + action,
+      "POST",
+      bankDetailSchema,
+      { row_version },
+    ),
+  forms: (params: Filters) => get(formPath, formPage(params), params),
+  createForm: (data: FormCreate) =>
+    write(formPath, "POST", formDetailSchema, data),
+  form: (id: string) => get(versionPath(formPath, id), formDetailSchema),
+  saveForm: (id: string, row_version: number, blueprint: Blueprint) =>
+    write(versionPath(formPath, id), "PATCH", formDetailSchema, {
+      row_version,
+      blueprint,
+    }),
+  formSettings: (id: string, data: FormDetail["settings"]) =>
+    write(formPath + "/" + key(id) + "/settings", "PATCH", z.unknown(), data),
+  formAction: (
+    id: string,
+    action: Action,
+    row_version: number,
+    attach?: Attach,
+  ) =>
+    write(versionPath(formPath, id) + "/" + action, "POST", formDetailSchema, {
+      row_version,
+      ...(attach && { attach }),
+    }),
+  library: (scope: Target["scope"], params: Filters) =>
+    get(
+      root + "/" + scope + "-library",
+      pagination(formRowSchema, "forms", params),
+      params,
+    ),
+  attachments: (target: Target) => get(targetPath(target), attachmentList),
+  attach: async (
+    target: Target,
+    version_id: string,
+    is_required: boolean,
+  ): Promise<void> => {
+    await write(targetPath(target), "POST", z.unknown(), {
+      version_id,
+      is_required,
+    });
+  },
+  detach: async (target: Target, id: string): Promise<void> => {
+    await write(targetPath(target) + "/" + key(id), "DELETE", z.unknown());
+  },
+  targets: (scope: Target["scope"], search: string, page: number) =>
+    get(
+      scope === "role" ? "/taxonomy/roles" : "/admin/jobs",
+      scope === "role"
+        ? pagination(referenceSchema, "roles", { page, page_size: 25 })
+        : pagination(jobReference, "jobs", { page, page_size: 25 }),
+      { page, page_size: 25, search },
+    ),
+  references: async () => {
+    const [language_id, country_id, taxonomy_credential_id] = await Promise.all(
+      [
+        get("/reference-data/languages", refList("languages")),
+        get("/reference-data/countries", refList("countries")),
+        get("/taxonomy/credentials", refList("credentials"), {
+          is_active: true,
+        }),
+      ],
+    );
+    return { language_id, country_id, taxonomy_credential_id };
+  },
+};
+export type FormsStore = typeof formsApi;

@@ -1,0 +1,209 @@
+.forms-workspace {
+  min-block-size: 0;
+  overflow: auto;
+  padding: 4px 2px 18px;
+}
+.forms-stack {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+.forms-between,
+.forms-inline {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.forms-between {
+  justify-content: space-between;
+}
+.forms-grid,
+.forms-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 12px;
+  align-items: end;
+}
+.forms-workspace > .forms-between,
+.forms-workspace > .forms-filters {
+  flex-shrink: 0;
+}
+.forms-workspace h1 {
+  font-size: clamp(24px, 2.4vw, 34px);
+}
+.forms-card,
+.forms-table-wrap {
+  min-inline-size: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--field-radius);
+  background: var(--surface);
+}
+.forms-card {
+  padding: clamp(12px, 2vw, 20px);
+}
+.forms-card .forms-card {
+  background: var(--page-bg);
+}
+.forms-table-wrap {
+  overflow-x: auto;
+}
+.forms-table-wrap .staff-table {
+  margin: 0;
+}
+.forms-table-wrap .staff-table td p {
+  margin-block-start: 3px;
+  font-size: 12px;
+}
+.forms-field {
+  display: grid;
+  gap: 5px;
+  font-weight: 600;
+}
+.forms-field input,
+.forms-field textarea {
+  inline-size: 100%;
+  min-inline-size: 0;
+  color: var(--text);
+  background: var(--input);
+  border: 1px solid var(--border);
+  border-radius: var(--field-radius);
+  padding: 8px 11px;
+  font-weight: 400;
+}
+.forms-field input {
+  min-block-size: 40px;
+}
+.forms-field textarea {
+  resize: vertical;
+}
+.forms-search {
+  position: relative;
+}
+.forms-search svg {
+  position: absolute;
+  inset-inline-start: 10px;
+  inset-block-start: 12px;
+  color: var(--muted);
+}
+.forms-search input {
+  padding-inline-start: 34px;
+}
+.forms-check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  inline-size: fit-content;
+}
+.forms-check input {
+  accent-color: var(--primary);
+  margin: 0;
+}
+.forms-stack fieldset > legend {
+  margin-block-end: 8px;
+  font-weight: 650;
+}
+.forms-badge {
+  color: var(--primary);
+  background: var(--brand-soft);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 12px;
+  inline-size: fit-content;
+}
+.forms-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+}
+.forms-tabs button,
+.forms-link,
+.forms-disclosure {
+  border: 0;
+  background: transparent;
+  text-align: start;
+}
+.forms-tabs button {
+  padding: 9px 12px;
+  border-block-end: 2px solid transparent;
+}
+.forms-tabs button[aria-pressed="true"] {
+  color: var(--primary);
+  border-block-end-color: var(--primary);
+  font-weight: 650;
+}
+.forms-link {
+  color: var(--primary);
+  font-weight: 650;
+  padding: 1px 0;
+}
+.forms-link:hover {
+  text-decoration: underline;
+}
+.forms-disclosure {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 0;
+  font-weight: 650;
+}
+.forms-disclosure[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.forms-message,
+.forms-error {
+  padding: 9px 12px;
+  border-radius: var(--field-radius);
+}
+.forms-message {
+  background: var(--brand-soft);
+  color: var(--text);
+}
+.forms-error {
+  background: var(--error-bg);
+  color: var(--error);
+}
+ul.forms-error {
+  margin: 0;
+  padding-inline-start: 28px;
+}
+.forms-results {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.forms-results li {
+  padding-block: 6px;
+  border-block-end: 1px solid var(--border);
+}
+.forms-pagination {
+  justify-content: center;
+}
+.forms-card .button[aria-pressed="true"] {
+  background: var(--brand-soft);
+  color: var(--primary);
+}
+.tax-detail > .forms-card {
+  margin-block-start: 20px;
+}
+.admin-main
+  :is(.forms-workspace, .forms-workspace section, .forms-card section) {
+  margin-block-start: 0;
+}
+.admin-main :is(.forms-workspace, .forms-card) h2 {
+  margin: 0;
+}
+.admin-main :is(.forms-workspace, .forms-card) .forms-error {
+  color: var(--error);
+}
+.forms-workspace fieldset.forms-stack {
+  min-inline-size: 0;
+}
+@media (max-width: 650px) {
+  .forms-table-wrap .staff-table {
+    min-inline-size: 32rem;
+  }
+}

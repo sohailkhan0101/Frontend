@@ -92,7 +92,7 @@ The module IDs are stable planning identifiers. A contributor can take one modul
 | M12 | Private worker assessments | Phase 7 | Planned | Authorized ratings and history. Depends on M11 and rating permissions. |
 | M13 | External payment records | Phase 7 | Planned | Finance payment records, receipts, revisions, voids. Depends on M05, M11, and finance permissions. |
 | M14 | Reporting and exports | Phase 7 | Planned | Operational and financial reports and exports. Depends on the completed source modules and report permissions. |
-| M15 | Dynamic forms and reusable questions | Phase 8 | Planned | Form builder, versions, rules, worker renderer, reviewer views. Depends on M04, M07, M09, and form contracts. |
+| M15 | Dynamic forms and reusable questions | Phase 8 | Admin authoring implemented in guest preview | Form builder, versions, rules, worker renderer, reviewer views. Depends on M04, M07, M09, and form contracts. |
 
 ## Module specifications
 
@@ -280,6 +280,10 @@ Countries, regions, and cities are seeded lookup data used by worker and job wor
 **Primary API surface.** Form lookups, question/category CRUD and versions, definition CRUD and versions, publish/revise/retire, library settings and attachments, worker form/answer endpoints for registration, additional roles, and job applications.
 
 **Definition of done.** Draft and published versions are distinct, an in-progress worker keeps the version they started, form rules cannot publish with circular or incompatible dependencies, optional untouched forms can be skipped, and historical answers remain readable after later bank changes.
+
+**Current repository coverage.** The expandable **Forms & question bank** menu opens Forms, Question Bank, and Question Categories. Uncategorized is a built-in category view for records with no category assignment. Admins can build and preview bilingual questions and form versions, set follow-up and eligibility rules, and manage role and job attachments from Forms. An attachment panel also appears on occupational role details. The existing guest-preview mode uses in-memory data for the full Admin workflow.
+
+**Remaining integration.** Verify the Admin API adapter against a deployment with authentication disabled, especially response shapes for untyped lists and version actions and the supported operator payloads. Worker rendering, answer saves, submissions, and historical views for Profile Review, Role Review, and job applications are a later step.
 
 ## Cross-module dependency order
 

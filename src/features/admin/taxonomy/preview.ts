@@ -296,3 +296,8 @@ export function previewCatalogue(): Store {
     },
   };
 }
+
+let sharedPreview: Store | undefined;
+export function getPreviewCatalogue() {
+  return (sharedPreview ??= previewCatalogue());
+}

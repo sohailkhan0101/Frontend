@@ -42,9 +42,9 @@ import { directoryPage } from "./directory";
 import { editableLinks } from "./roleAssociations";
 import { RoleLinks } from "./RoleLinks";
 import { Editor, type Operation, type Choices } from "./Editor";
-import { previewCatalogue } from "./preview";
+import { getPreviewCatalogue } from "./preview";
+import { AttachedForms } from "../forms/Attachments";
 
-let demo: Store | undefined;
 export function Taxonomy() {
   const auth = useSession();
   return (
@@ -96,7 +96,7 @@ function Access({ kind }: { kind: string }) {
     );
   return (
     <Directory
-      store={preview ? (demo ??= previewCatalogue()) : taxonomyApi}
+      store={preview ? getPreviewCatalogue() : taxonomyApi}
       manage={manage}
     />
   );
@@ -468,6 +468,7 @@ function Screen({
               ))}
               <RoleLinks links={detail.data.links} ar={ar} />
             </dl>
+            <AttachedForms target={{ scope: "role", id: role!, label: title }} />
           </div>
         )}
         {showList && (

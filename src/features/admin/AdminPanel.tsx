@@ -1,5 +1,5 @@
 import { PageMenu } from "../../development/PageMenu";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, Navigate, NavLink, useParams, useSearchParams } from "react-router-dom";
 import { ArrowUpRight, ChevronDown, Globe2, LayoutDashboard, Menu } from "lucide-react";
 import { usePreferences } from "../../stores/preferences";
@@ -8,6 +8,7 @@ import { StaffAccess } from "./StaffAccess";
 import { Taxonomy, taxonomyUrl } from "./taxonomy/Taxonomy";
 import { collections, hierarchy, shared } from "./taxonomy/catalogue";
 import { MasterData } from "./master-data/MasterData";
+import { FormsAdmin, formsView, formViews } from "./forms/FormsAdmin";
 import "./admin.css";
 
 const masterDataLinks = [
@@ -24,13 +25,18 @@ export function AdminPanel() {
   const { section } = useParams();
   const { locale, setLocale } = usePreferences();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [search] = useSearchParams();
+  const [search, setSearch] = useSearchParams();
   const [expanded, setExpanded] = useState<boolean>();
   const inTaxonomy = section === "taxonomy";
   const showTaxonomy = expanded ?? inTaxonomy;
   const [masterExpanded, setMasterExpanded] = useState<boolean>();
   const inMasterData = section === "master-data";
   const showMasterData = masterExpanded ?? inMasterData;
+  const [formsExpanded, setFormsExpanded] = useState<boolean>();
+  const inForms = section === "forms";
+  const showForms = formsExpanded ?? inForms;
+  useEffect(() => setFormsExpanded(undefined), [inForms]);
+  const activeFormsView = formsView(search.get("view"));
   const ar = locale === "ar";
   const i = ar ? 1 : 0;
   const current = adminSections.find(item => item.slug === section);
@@ -62,6 +68,17 @@ export function AdminPanel() {
                 <strong>{index ? (ar ? "المصطلحات المشتركة" : "Shared terms") : (ar ? "التسلسل المهني" : "Occupational hierarchy")}</strong>
                 {group.map(k => <Link key={k} to={taxonomyUrl(k)} aria-current={inTaxonomy && (search.get("origin") || search.get("view") || "roles") === k ? "page" : undefined} onClick={() => setMenuOpen(false)}>{collections[k][i]}</Link>)}</div>)}</div>}
             </div>
+          ) : slug === "forms" ? (
+            <div key={slug} className="tax-nav">
+              <button className="tax-nav-toggle" data-active={inForms} aria-expanded={showForms} onClick={() => setFormsExpanded(!showForms)}>
+                <Icon size={18} />{name[i]}<ChevronDown size={15} />
+              </button>
+              {showForms && <div className="tax-nav-links"><div>
+                {formViews.map(([view, labels]) => <Link key={view} to={`/admin/forms?view=${view}`}
+                  aria-current={inForms && activeFormsView === view ? "page" : undefined}
+                  onClick={() => setMenuOpen(false)}>{labels[i]}</Link>)}
+              </div></div>}
+            </div>
           ) : slug === "master-data" ? (
             <div key={slug} className="tax-nav">
               <button className="tax-nav-toggle" data-active={inMasterData} aria-expanded={showMasterData} onClick={() => setMasterExpanded(!showMasterData)}><Icon size={18}/>{name[i]}<ChevronDown size={15}/></button>
@@ -75,12 +92,15 @@ export function AdminPanel() {
         </nav>
       </aside>
       <main className="admin-main">
-        <div key={section ?? "overview"} className={section === "staff" || inTaxonomy || inMasterData ? "admin-content admin-directory" : "admin-content"}>
-        {!inTaxonomy && !inMasterData && <div className={section === "staff" ? "admin-staff-heading" : "admin-banner"}>
+        <div key={section ?? "overview"} className={section === "staff" || inTaxonomy || inMasterData || inForms ? "admin-content admin-directory" : "admin-content"}>
+        {!inTaxonomy && !inMasterData && !inForms && <div className={section === "staff" ? "admin-staff-heading" : "admin-banner"}>
           <h1>{current ? current.name[i] : overview}</h1>
           <p>{current ? current.scope[i] : ar ? "مساحة إدارة مطلوب من مجموعة ليجند" : "Matloob administration by Legend Group"}</p>
         </div>}
-        {inTaxonomy ? <Taxonomy/> : inMasterData ? <MasterData /> : section === "staff" ? <StaffAccess /> : current ? (
+        {inTaxonomy ? <Taxonomy/> : inMasterData ? <MasterData /> : inForms ?
+          <FormsAdmin key={activeFormsView + (search.get("category") === "uncategorized" ? ":uncategorized" : "")}
+            view={activeFormsView} initiallyUncategorized={search.get("category") === "uncategorized"}
+            onView={(view) => setSearch({ view, category: "uncategorized" })} /> : section === "staff" ? <StaffAccess /> : current ? (
           <section className="admin-planned">
             <current.icon aria-hidden="true" />
             <h2>{ar ? "قسم قيد التخطيط" : "Planned workspace"}</h2>
