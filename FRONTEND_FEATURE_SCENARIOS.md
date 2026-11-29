@@ -1,6 +1,6 @@
 # Matloob approved frontend scenarios
 
-The foundation section summarizes the worker journeys already in place when Admin development began. Phases 1–8 follow the scenario lists reviewed in the project chat. Where a later clarification changed a scenario, the entry gives the final decision. Use it when designing a journey or checking whether a screen covers the agreed behavior. For request fields, response structures, permissions and error codes, use the companion [Frontend API Integration Guide](FRONTEND_API_INTEGRATION_GUIDE.md).
+The foundation section summarizes the worker journeys already in place when Admin development began. Phases 1–9 follow the scenario lists reviewed in the project chat. Where a later clarification changed a scenario, the entry gives the final decision. Use it when designing a journey or checking whether a screen covers the agreed behavior. For request fields, response structures, permissions and error codes, use the companion [Frontend API Integration Guide](FRONTEND_API_INTEGRATION_GUIDE.md).
 
 | Module or phase | Main question for the user |
 | --- | --- |
@@ -13,6 +13,7 @@ The foundation section summarizes the worker journeys already in place when Admi
 | [Phase 6 · Assignment and event operations](#assignment-and-event-operations) | Who is booked for each date, and how does Operations record a change? |
 | [Phase 7 · Private assessments, external payments and reporting](#private-assessments-external-payments-and-reporting) | How do staff record feedback, track payments and report on completed work? |
 | [Phase 8 · Dynamic Forms](#dynamic-forms-and-reusable-questions) | How does an Admin design a form, and what happens as a worker answers it? |
+| [Phase 9 · Policy and consent management](#policy-and-consent-management) | Which terms has the worker accepted, and what consent choices have they made? |
 
 ## Worker accounts and onboarding
 
@@ -213,3 +214,41 @@ A payment can be recorded independently of a rating.
 | **Use lookups in the builder** | The answer-format lookup supplies bilingual labels and the operators valid for each format. Other lookups supply usage scopes, all/any conditions, eligibility modes, version statuses and reference-backed choices. |
 
 A worker may skip an untouched optional form. If they keep answers in it, they complete its visible required questions. For a file answer, they can choose one of their eligible existing documents or upload a permitted file within the displayed limit.
+
+## Policy and consent management
+
+### A. The Admin prepares and publishes policies
+
+| # | Scenario | What happens |
+|---|---|---|
+| 1 | **Create a policy** | An authorized Admin creates Terms of Use, a Privacy Notice, a consent notice or another declaration. They give it a recognizable title and identify whether workers need to take an action. An informational policy can simply be published for reading. |
+| 2 | **Save a draft and continue later** | The Admin can save incomplete work, close the editor and return to the same draft. For example, they can finish the English text today and add the Arabic text tomorrow. If they are revising a live policy, workers continue seeing the published version throughout. |
+| 3 | **Preview and publish** | The Admin previews both languages as workers will see them. I recommend allowing incomplete translations in drafts and requiring both before publication. An Admin with publishing permission can make the version effective immediately or on a future date. |
+| 4 | **Revise or retire a policy** | To change published wording, the Admin creates a new draft and records a short change summary. A retired policy drops out of future prompts. Earlier versions remain available to verify what a worker saw and accepted. |
+
+### B. Visitors and workers read policies and respond
+
+| # | Scenario | What happens |
+|---|---|---|
+| 5 | **Read policies before registering** | A visitor can open the current public policies in Arabic or English and see the version and effective date. Simply opening a page records no acceptance. |
+| 6 | **Complete the required policy step** | During registration, the worker reads the current documents and explicitly accepts the Terms or acknowledges the Privacy Notice, as applicable. If they leave before finishing, they can sign back in and resume. Their saved registration remains available. |
+| 7 | **See an update on the next use** | A worker accepted Terms v1 on Monday. Version 2 becomes effective on Thursday. The next time they use Matloob, even with an existing session, they see the updated Terms and change summary. Their v1 acceptance remains in history. Once they accept v2, the prompt clears across devices. |
+| 8 | **Respond only to outstanding documents** | If the Terms change and the Privacy Notice stays the same, the worker sees only the new Terms. A draft or future-effective version creates no prompt. If a newer version takes effect while the worker is reading, Matloob shows that wording before asking them to confirm it. |
+
+### C. Consent is managed separately for each purpose
+
+| # | Scenario | What happens |
+|---|---|---|
+| 9 | **Manage consent purposes** | The Admin maintains a bilingual name and explanation for each client-approved purpose. The database can identify whether a purpose is presented as required during onboarding and whether consent can be withdrawn. Retiring a purpose removes it from new choices while preserving its history. |
+| 10 | **Grant or decline each choice** | The worker sees what they are being asked to permit and makes a separate choice for each purpose. Accepting the Terms never silently grants consent. Declining an optional purpose leaves the account active and allows the worker to continue. |
+| 11 | **Review and withdraw consent** | From their account, the worker can see what they granted, when they granted it and which choices can be withdrawn. A withdrawal becomes the current decision while preserving the original grant. A later grant is recorded as a new event. |
+| 12 | **Obtain a fresh decision when the purpose changes** | If Matloob introduces a materially different optional use, the Admin can define it as a distinct purpose and present its explanation. A worker who agreed to the earlier use can decide independently about the new one. This fits the existing database without treating every policy edit as fresh consent to every purpose. |
+
+### D. Authorized staff can verify the record
+
+| # | Scenario | What happens |
+|---|---|---|
+| 13 | **Look up a worker’s policy history** | An Admin with consent-history permission can see which version the worker accepted or acknowledged, in which language, when and through which interaction. They can reopen the exact wording. A retry or double tap should produce one acceptance for that worker and version. |
+| 14 | **Review decisions by purpose or version** | Authorized staff can find the history for a particular policy version or consent purpose. For example, they can establish that a worker granted a purpose in March and withdrew it in June. When checking current acceptance, Matloob distinguishes **“hasn’t responded yet”** from an explicit decline. |
+
+**Returning workers.** The frontend checks for outstanding documents when the worker opens or resumes Matloob. It presents them before continuing to ordinary screens. The worker can still authenticate and the backend keeps their existing account, roles, review decisions, applications and assignments intact. Initial registration submission checks this worker’s own outstanding required decisions.

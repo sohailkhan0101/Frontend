@@ -1,6 +1,6 @@
 # Matloob Frontend API Integration Guide
 
-This guide covers the implemented backend through Dynamic Forms. Use the [approved scenarios](FRONTEND_FEATURE_SCENARIOS.md) to design the screens and the running backend’s OpenAPI schema (`/openapi.json`) for typed request and response fields. Some endpoints, including the form-builder lookups, return objects without a detailed response schema. Their field names and behaviour are described here.
+This guide covers the implemented backend through policy publishing and consent. Use the [approved scenarios](FRONTEND_FEATURE_SCENARIOS.md) to design the screens and the running backend’s OpenAPI schema (`/openapi.json`) for typed request and response fields. Some endpoints, including the form-builder lookups, return objects without a detailed response schema. Their field names and behaviour are described here.
 
 | Phase | Integration details |
 | --- | --- |
@@ -13,6 +13,7 @@ This guide covers the implemented backend through Dynamic Forms. Use the [approv
 | Assignment operations | [Manage bookings and rosters](#assignment-operations) |
 | Private assessments, external payments and reports | [Rate workers, record payments and export reports](#private-assessments-external-payments-and-reports) |
 | Dynamic Forms | [Author and publish forms](#authoring-and-lookups) and [render and save worker answers](#rendering-and-saving-worker-answers) |
+| Policy and consent management | [Publish policies, prompt returning workers and track decisions](#policy-publishing-and-consent) |
 
 ## 1. API Basics
 
@@ -605,6 +606,8 @@ Render the sections returned by this response. Important fields are:
 | `issues` | Missing or invalid sections that must be corrected |
 
 Do not enable Submit unless `can_submit` is `true`.
+
+During initial registration, an issue at `policies` or `consent_purposes` links to the [worker’s policy and consent step](#opening-the-worker-application). After recording their decisions, reload the review to refresh `can_submit`.
 
 ### Edit from the Review Screen
 
@@ -1299,3 +1302,38 @@ For a file picker, `GET /workers/me/forms/file-options` returns `documents` and 
 ```
 
 **Eligibility example.** Either boolean value answers “Can you work overnight?” To require Yes for submission, create a condition group testing `equals true`, reference it from `eligibility`, set `is_strict=true`, and provide both failure messages. A strict rule can only be attached through a required form. With `is_strict=false`, a failed condition is feedback and submission can proceed. Ordinary missing or invalid required information is still a validation error.
+
+## Policy publishing and consent
+
+All paths use the `/api/v1` prefix. Public readers can use `GET /policies` and `GET /policies/versions/{version_id}?locale=ar` without signing in. The list contains the currently effective release of each active document. Use the content response for the selected language. A future release becomes current by its effective time.
+
+### Opening the worker application
+
+1. After obtaining or restoring the worker’s access token, call `GET /workers/me/policies`. Recheck when the app resumes. The response contains `outstanding_documents` and `consent_purposes`. An empty document list clears the policy prompt. Staff sign-in and visitors browsing public pages are separate flows.
+2. For each outstanding document, show the title, version, change summary and published content in the chosen language. Ask for its exact `required_action`. Terms use `accepted`. Privacy, cookie and consent notices requiring acknowledgement use `acknowledged`.
+3. POST `{"action":"accepted","locale":"ar"}` (or the corresponding acknowledgement) to `/workers/me/policies/{version_id}/acceptance` after an explicit click. Repeated submissions of the same current version give the original receipt. A 409 means the displayed version has changed. Reload the list and let the worker read the new wording. Fetch the state again after responding.
+4. The frontend owns the returning-worker prompt. A pending document is independent of login, sessions, roles, profile approval and access to ordinary worker APIs. During initial registration, the review and submit endpoints check the worker’s required documents and onboarding consent purposes. Issues are identified by `policies` or `consent_purposes`. Profile corrections after registration do not start another onboarding consent check.
+
+### Consent choices and evidence
+
+Each purpose in the worker state includes bilingual wording, availability, `is_required_for_onboarding`, `can_be_withdrawn`, `row_version`, `current_event_id`, `decision` and `needs_renewal`. A null decision means the worker has never responded. Keep optional choices separate from the policy prompt. If the purpose wording changes after a grant, show the new wording and ask for a fresh decision. A retired purpose with history remains visible so an eligible grant can still be withdrawn.
+
+POST to `/workers/me/consent-purposes/{purpose_id}/decisions` with the worker’s explicit choice. Send the latest event ID as `previous_event_id`, or null for the first decision. If the worker was shown a particular published consent notice, include its `legal_document_version_id`. A 409 requires refreshing the state. For example, a first grant can use this body.
+
+```json
+{"decision":"granted","locale":"en","row_version":1,"previous_event_id":null}
+```
+
+Use `declined` to decline and `withdrawn` to withdraw an existing withdrawable grant. `GET /workers/me/policy-history` returns only the authenticated account’s decisions. Each receipt includes its action, locale, time, relevant IDs and recorded evidence.
+
+### Admin publishing and history
+
+| Task | Endpoint and behaviour |
+| --- | --- |
+| Find or start a draft | `GET /admin/policies/lookups` supplies bilingual document types and version statuses. `GET /admin/policies` accepts `document_id`, `status`, `page` and `page_size`. `POST /admin/policies` creates a document and its first draft with `code`, `title_en`, optional `title_ar`, `document_type`, `requires_acceptance` and `version_label`. |
+| Resume, edit or preview | GET or PATCH `/admin/policies/versions/{version_id}`. PATCH takes the latest `row_version`, optional `change_summary` and a `content` map keyed by `ar` or `en`. Send only the translations being edited. Catalogue titles can be edited before first publication. Each translation is an editor document, for example `{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Terms of use"}]}]}`. Use the structured nodes for rendering. |
+| Publish, revise or retire | Under the same version path, POST `/publish` with `row_version` and optional timezone-aware `effective_from`, `/revise` with `row_version` and a new `version_label`, or `/retire` with `row_version`. Publication requires both titles and both translations. A revision copies both translations into a new draft. Retiring a scheduled release before it takes effect keeps the earlier release available. |
+| Manage purposes | GET or POST `/admin/consent-purposes`. Create with `code`, `name_en`, `name_ar`, `description_en`, `description_ar` and the onboarding and withdrawal flags. PATCH `/admin/consent-purposes/{purpose_id}` with `row_version` and changed fields. Set `is_active=false` to retire. Use a new purpose code for a distinct use of data. |
+| Find evidence | `GET /admin/policy-history/users?q=...` finds users with recorded decisions by email or worker name. `GET /admin/policy-history` accepts `user_id`, `purpose_id`, `version_id`, `page` and `page_size`. `GET /admin/policy-history/versions/{version_id}?locale=en` reopens historical published wording. Use the locale on the receipt. |
+
+Authoring requires `policy.manage`, publishing and retirement require `policy.publish`, and staff evidence access requires `consent.read`.
