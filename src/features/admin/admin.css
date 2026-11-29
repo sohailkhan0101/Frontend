@@ -68,3 +68,18 @@
 .admin-staff button { justify-self: start; padding: 10px 18px; border: 1px solid var(--border); border-radius: var(--field-radius); cursor: pointer; }
 .admin-staff .admin-create { background: var(--primary); color: white; font-weight: 600; }
 .admin-staff [role="alert"] { color: var(--error); }
+.admin-staff-heading h1 { margin: 0; font-size: clamp(26px, 3vw, 36px); }
+.admin-main .admin-staff { margin-top: 18px; padding: 0; border: 0; background: transparent; }
+.staff-tools, .staff-pagination, .staff-pagination nav, .staff-tools .admin-create { display: flex; align-items: center; gap: 8px; }
+.staff-tools, .staff-pagination { justify-content: space-between; }
+.admin-staff .staff-search { position: relative; display: flex; width: min(18rem, 60%); align-items: center; }
+.staff-search svg { position: absolute; inset-inline-start: 10px; color: var(--muted); pointer-events: none; }
+.staff-search input { width: 100%; padding-inline-start: 36px; }
+.admin-main .staff-source { margin-block: 16px 8px; font-size: 13px; }
+.staff-table { width: 100%; border-collapse: collapse; text-align: start; background: var(--surface); }
+.staff-table th, .staff-table td { text-align: start; padding: 13px clamp(8px, 2vw, 20px); border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.staff-table th { background: var(--lav-100); font-size: 13px; }
+.staff-pagination { padding-block: 14px; font-size: 13px; color: var(--secondary); }
+.staff-pagination button { display: grid; place-items: center; padding: 7px; background: var(--surface); }
+.admin-staff button:disabled { opacity: .5; cursor: default; }
+[dir="rtl"] .staff-pagination svg { transform: scaleX(-1); }

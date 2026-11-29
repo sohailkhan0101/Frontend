@@ -41,7 +41,7 @@ export function AdminPanel() {
         </nav>
       </aside>
       <main key={section ?? "overview"} className="admin-main">
-        <div className="admin-banner">
+        <div className={section === "staff" ? "admin-staff-heading" : "admin-banner"}>
           <h1>{current ? current.name[i] : overview}</h1>
           <p>{current ? current.scope[i] : ar ? "مساحة إدارة مطلوب من مجموعة ليجند" : "Matloob administration by Legend Group"}</p>
         </div>

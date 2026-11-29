@@ -28,7 +28,7 @@ it.each([["staff", "Staff access"], ["taxonomy", "Occupational catalogue"]])(
   (slug, title) => {
     const html = renderRoute(`/admin/${slug}`);
     expect(html).toContain(`<h1>${title}</h1>`);
-    expect(html).toContain(slug === "staff" ? "Create an admin account" : "Planned workspace");
+    expect(html).toContain(slug === "staff" ? "Search admins" : "Planned workspace");
     expect(html).toContain('aria-current="page"');
   }
 );

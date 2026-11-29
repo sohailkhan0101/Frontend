@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Dialog } from "../../components/ui/primitives";
+import { Search, Plus, ChevronLeft, ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { staffApi, type RoleOption, type StaffRole } from "../../api/admin-staff.api";
 import { apiError, refreshAccess } from "../../api/client";
@@ -31,7 +33,16 @@ function StaffForm({ preview }: { preview: boolean }) {
   const [busy, setBusy] = useState(false);
   const sending = useRef(false);
   const [created, setCreated] = useState<{ email: string; role: StaffRole } | null>(null);
-  const previewEmails = useRef(new Set<string>());
+  const [accounts, setAccounts] = useState<{ id: string; email: string; role: StaffRole }[]>(() =>
+    preview ? ["operations.lead", "finance.team", "profile.review", "policy.office", "staff.admin", "events.operations"].map((alias, index) => ({
+      id: `preview-${index}`, email: `${alias}@example.test`,
+      role: (["operations_admin", "finance_admin", "profile_review_admin", "policy_compliance_admin", "super_admin", "operations_admin"] as const)[index],
+    })) : []
+  );
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const size = 5;
 
   useEffect(() => {
     if (preview) return;
@@ -65,19 +76,24 @@ function StaffForm({ preview }: { preview: boolean }) {
     sending.current = true;
     setBusy(true);
     try {
-      if (preview) {
-        const normalized = email.toLowerCase();
-        if (previewEmails.current.has(normalized)) { setStatus(409); return; }
-        previewEmails.current.add(normalized);
-        setCreated({ email: normalized, role: selected.code });
-      } else {
-        setCreated(await staffApi.create(email, String(data.get("password")), selected.code));
+      const normalized = email.toLowerCase();
+      if (preview && accounts.some(account => account.email === normalized)) {
+        setStatus(409);
+        return;
       }
+      const account = preview
+        ? { id: crypto.randomUUID(), email: normalized, role: selected.code }
+        : await staffApi.create(email, String(data.get("password")), selected.code);
+      setAccounts(previous => [account, ...previous]);
+      setCreated(account);
+      setQuery("");
+      setPage(1);
+      setOpen(false);
       form.reset();
     } catch (error) {
       const problem = apiError(error);
       setStatus(problem.status);
-      if (problem.status === 403 || problem.status === 401) setRoles([]);
+      if (problem.status === 403 || problem.status === 401) { setRoles([]); setAccounts([]); setOpen(false); }
     } finally {
       sending.current = false;
       setBusy(false);
@@ -91,17 +107,55 @@ function StaffForm({ preview }: { preview: boolean }) {
     : status === 422 ? (ar ? "تحقق من البريد وكلمة المرور والدور." : "Check the email, initial password and role.")
     : (ar ? "تعذّر إكمال الطلب. تحقق من الاتصال وحاول مجدداً." : "The request could not be completed. Check your connection and try again.");
 
+  const displayRole = (code: StaffRole) => roleName(roles.find(option => option.code === code)) || code;
+  const term = query.trim().toLocaleLowerCase();
+  const matches = accounts.filter(account =>
+    [account.email, displayRole(account.role)].some(value => value.toLocaleLowerCase().includes(term))
+  );
+  const start = (page - 1) * size;
+  const pages = Math.max(1, Math.ceil(matches.length / size));
+  const createLabel = ar ? "إنشاء حساب إداري" : "Create admin";
+  const errorNotice = status !== null && <p role="alert">{notice} {status === 401 && <Link to="/login">{ar ? "تسجيل الدخول" : "Sign in"}</Link>}</p>;
+
   return <section className="admin-staff">
-    <h2>{ar ? "إنشاء حساب إداري" : "Create an admin account"}</h2>
-    <p>{preview ? (ar ? "معاينة تفاعلية باستخدام بيانات تجريبية فقط. لن يُنشأ حساب فعلي." : "Interactive preview. Use sample credentials. Submissions stay in this view.")
-      : (ar ? "شارك بيانات الدخول الأولية مباشرة مع الموظف." : "Share the initial credentials directly with the staff member.")}</p>
+    <div className="staff-tools">
+      <label className="staff-search"><Search size={17} aria-hidden="true" />
+        <input type="search" aria-label={ar ? "بحث عن مسؤول" : "Search admins"} placeholder={ar ? "البحث بالبريد أو الدور" : "Search email or role"}
+          value={query} onChange={event => { setQuery(event.target.value); setPage(1); }} />
+      </label>
+      <button type="button" className="admin-create" disabled={!roles.length || loading} onClick={() => { setStatus(null); setOpen(true); }}>
+        <Plus size={16} aria-hidden="true" />{createLabel}
+      </button>
+    </div>
+    <p className="staff-source">{preview ? (ar ? "حسابات تجريبية للمعاينة" : "Sample accounts for preview")
+      : (ar ? "تظهر هنا فقط الحسابات التي أنشأتها أثناء فتح هذه الصفحة." : "Showing accounts created during this visit only.")}</p>
+    <table className="staff-table">
+      <thead><tr><th scope="col">{ar ? "البريد الإلكتروني" : "Staff email"}</th><th scope="col">{ar ? "الدور الإداري" : "Business role"}</th></tr></thead>
+      <tbody>{matches.slice(start, start + size).map(account => <tr key={account.id}>
+        <td><bdi>{account.email}</bdi></td><td>{displayRole(account.role)}</td>
+      </tr>)}
+      {!matches.length && <tr><td colSpan={2}>{term ? (ar ? "لا توجد نتائج مطابقة." : "No matching accounts.")
+        : (ar ? "لا توجد حسابات لعرضها." : "No accounts to display.")}</td></tr>}</tbody>
+    </table>
+    <footer className="staff-pagination">
+      <span aria-live="polite">{ar ? "عرض" : "Showing"} {matches.length ? start + 1 : 0}–{Math.min(start + size, matches.length)} {ar ? "من" : "of"} {matches.length}</span>
+      <nav aria-label={ar ? "صفحات الحسابات" : "Staff directory pages"}>
+        <button aria-label={ar ? "السابق" : "Previous page"} disabled={page === 1} onClick={() => setPage(page - 1)}><ChevronLeft size={16} /></button>
+        <span aria-current="page">{page} / {pages}</span>
+        <button aria-label={ar ? "التالي" : "Next page"} disabled={page === pages} onClick={() => setPage(page + 1)}><ChevronRight size={16} /></button>
+      </nav>
+    </footer>
     {loading && <p role="status">{ar ? "جارٍ تحميل الأدوار…" : "Loading available roles…"}</p>}
-    {status !== null && <p role="alert">{notice} {status === 401 && <Link to="/login">{ar ? "تسجيل الدخول" : "Sign in"}</Link>}</p>}
+    {!open && errorNotice}
     {!loading && !roles.length && <>
       {status === null && <p>{ar ? "لا توجد أدوار متاحة." : "No business roles are available."}</p>}
       <button type="button" onClick={() => setAttempt(n => n + 1)}>{ar ? "تحديث الأدوار" : "Reload roles"}</button>
     </>}
-    {roles.length > 0 && <form onSubmit={submit}>
+    {open && <Dialog open onClose={() => { if (!busy) { setOpen(false); setStatus(null); } }} title={ar ? "إنشاء حساب إداري" : "Create an admin account"}>
+      <p>{preview ? (ar ? "استخدم بيانات تجريبية فقط." : "Use sample credentials for this preview.")
+        : (ar ? "شارك بيانات الدخول مباشرة مع الموظف." : "Share the initial credentials directly with the staff member.")}</p>
+      {errorNotice}
+      <form onSubmit={submit}>
       <label>{ar ? "البريد الإلكتروني" : "Staff email"}<input required type="email" name="email" dir="ltr" autoComplete="off" /></label>
       <label>{ar ? "الدور الإداري" : "Business role"}<select required name="role" defaultValue="">
         <option value="" disabled>{ar ? "اختر دوراً" : "Select a role"}</option>
@@ -109,7 +163,7 @@ function StaffForm({ preview }: { preview: boolean }) {
       </select></label>
       <label>{ar ? "كلمة المرور الأولية" : "Initial password"}<input required type="password" name="password" autoComplete="new-password" minLength={PASSWORD_MIN} maxLength={PASSWORD_MAX} /></label>
       <button className="admin-create" disabled={busy}>{preview ? (ar ? "جرّب إنشاء الحساب" : "Preview creation") : (ar ? "إنشاء الحساب" : "Create account")}</button>
-    </form>}
+    </form></Dialog>}
     {created && <p role="status">{preview ? (ar ? "تمت المعاينة" : "Preview complete") : (ar ? "تم إنشاء الحساب" : "Account created")} · <bdi>{created.email}</bdi> · {roleName(roles.find(option => option.code === created.role))}</p>}
   </section>;
 }
