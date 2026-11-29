@@ -2,7 +2,7 @@ import { UsersRound, Network, Database, ClipboardCheck, CalendarDays, Inbox, Cal
 
 export const adminSections = [
   { slug: "staff", name: ["Staff access", "حسابات الموظفين"], icon: UsersRound, scope: ["Business admin accounts and assigned roles", "حسابات الإدارة والأدوار المعيّنة"] },
-  { slug: "taxonomy", name: ["Occupational catalogue", "الدليل المهني"], icon: Network, scope: ["Categories, subcategories, roles and related skills", "الفئات والفئات الفرعية والأدوار والمهارات المرتبطة بها"] },
+  { slug: "taxonomy", name: ["Taxonomy", "التصنيف"], icon: Network, scope: ["Categories, subcategories, roles and related skills", "الفئات والفئات الفرعية والأدوار والمهارات المرتبطة بها"] },
   { slug: "master-data", name: ["Master data", "البيانات المرجعية"], icon: Database, scope: ["Shared choices, banks and document rules", "الخيارات المشتركة والبنوك وقواعد المستندات"] },
   { slug: "reviews", name: ["Profile & role reviews", "مراجعات الملفات والأدوار"], icon: ClipboardCheck, scope: ["Submissions, evidence and review decisions", "الطلبات والأدلة وقرارات المراجعة"] },
   { slug: "events-jobs", name: ["Events & jobs", "الفعاليات والوظائف"], icon: CalendarDays, scope: ["Event planning, job publishing and application windows", "تخطيط الفعاليات ونشر الوظائف وفترات التقديم"] },

@@ -114,3 +114,37 @@
 .staff-page-summary { display: flex; align-items: center; gap: 10px; }
 .staff-page-summary .field { width: 4.25rem; margin: 0; }
 .staff-page-summary .select-trigger { min-height: 32px; padding: 4px 8px; }
+
+.tax-nav-head, .tax-actions, .tax-tabs, .tax-chips { display: flex; align-items: center; gap: 6px; }
+.tax-nav-head a { flex: 1; }
+.tax-nav-head button, .tax-actions button, .tax-tabs button, .tax-chips button, .tax-filter-button { color: var(--primary); background: var(--surface); border: 1px solid var(--border); border-radius: var(--field-radius); padding: 6px 10px; cursor: pointer; font: inherit; }
+.tax-nav-head button[aria-expanded="true"] svg { transform: rotate(180deg); }
+.tax-nav-links { margin-inline-start: 18px; border-inline-start: 1px solid var(--border); padding-inline-start: 8px; }
+.tax-nav-links strong { display: block; font-size: 12px; color: var(--secondary); padding: 12px 8px 4px; }
+.tax-nav-links a { padding: 6px 8px; }
+.tax-nav-links a[aria-current="page"], .tax-tabs button[aria-pressed="true"] { background: var(--brand-soft); color: var(--primary); font-weight: 650; }
+.tax-directory .staff-tools { flex-wrap: wrap; }
+.tax-directory .staff-tools .admin-create { margin-inline-start: auto; }
+.tax-filter-button { display: inline-flex; align-items: center; gap: 6px; }
+.tax-filters, .tax-pair { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit,minmax(min(100%, 170px), 1fr)); }
+.tax-filters { max-height: 30dvh; overflow-y: auto; padding: 6px; }
+.tax-chips, .tax-actions { flex-wrap: wrap; }
+.tax-chips:not(:empty), .tax-tabs { margin-block-end: 10px; }
+.tax-chips button { border-radius: 999px; background: var(--brand-soft); }
+.tax-directory .tax-table th:first-child { width: 25%; }
+.tax-table a, .tax-crumb a { color: var(--primary); }
+.tax-detail { overflow-y: auto; }
+.tax-detail dt { font-weight: 650; }
+.tax-detail dd { margin: 4px 0 14px; white-space: pre-line; }
+.tax-crumb { margin-bottom: 8px; font-size: 13px; }
+.tax-form { display: grid; gap: 14px; }
+.tax-form label { display: grid; gap: 5px; }
+.tax-form input, .tax-form textarea { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: var(--field-radius); font: inherit; }
+.tax-form textarea { resize: vertical; }
+.tax-form .tax-check, .tax-filters .tax-check { display: flex; align-items: center; gap: 8px; }
+.tax-check input { width: auto; }
+.tax-directory .tax-table { font-size: 14px; }
+@media(max-width: 650px) {
+  .tax-directory .staff-directory-body { overflow-x: auto; margin-inline-end: 0; }
+  .tax-directory .tax-table { min-width: 550px; }
+}

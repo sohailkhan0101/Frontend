@@ -1,0 +1,196 @@
+import { ApiError } from "../../../api/client";
+import {
+  field,
+  related,
+  referenceFields,
+  type Collection,
+  type Row,
+  type Store,
+} from "./catalogue";
+
+export function previewCatalogue(): Store {
+  const tables = new Map<string, Row[]>();
+  function table(c: Collection, role?: string) {
+    const key = role ? role + "/" + c : c;
+    if (!tables.has(key)) tables.set(key, []);
+    return tables.get(key)!;
+  }
+  function seed(c: Collection, name_en: string, name_ar: string, extra = {}) {
+    const row = {
+      id: crypto.randomUUID(),
+      name_en,
+      name_ar,
+      is_active: true,
+      row_version: 1,
+      ...extra,
+    };
+    table(c).push(row);
+    return row.id;
+  }
+  const category = seed("categories", "Event production", "إنتاج الفعاليات");
+  const sub = seed("subcategories", "Technical production", "الإنتاج التقني", {
+    category_id: category,
+  });
+  const role = seed("roles", "AV Technician", "فني الصوت والصورة", {
+    subcategory_id: sub,
+    profile_code: "P001",
+  });
+  const skill = seed("skills", "Audio troubleshooting", "تشخيص أعطال الصوت");
+  seed("tags", "Backstage", "خلف الكواليس");
+  seed("event-types", "Conference", "مؤتمر");
+  seed("engagement-types", "Per shift", "لكل وردية");
+  seed("industries", "Entertainment", "الترفيه");
+  seed("credentials", "First aid", "الإسعافات الأولية");
+  table("skills", role).push({
+    id: crypto.randomUUID(),
+    skill_id: skill,
+    is_core: true,
+    row_version: 1,
+  });
+  table("aliases", role).push({
+    id: crypto.randomUUID(),
+    locale: "en",
+    alias_term: "Audio Visual Technician",
+    row_version: 1,
+  });
+  function find(c: Collection, id: string, parent?: string) {
+    const row = table(c, parent).find((item) => item.id === id);
+    if (!row) throw new ApiError("missing", 404);
+    return row;
+  }
+  function decorate(c: Collection, row: Row, parent?: string): Row {
+    if (parent && related.some((key) => key === c)) {
+      const term = find(
+        c,
+        field(row, referenceFields[c as (typeof related)[number]]),
+      );
+      return {
+        ...row,
+        related_name_en: term.name_en,
+        related_name_ar: term.name_ar,
+      };
+    }
+    if (c !== "roles") return { ...row };
+    const s = find("subcategories", field(row, "subcategory_id"));
+    const cat = find("categories", field(s, "category_id"));
+    return {
+      ...row,
+      subcategory_name_en: s.name_en,
+      subcategory_name_ar: s.name_ar,
+      category_name_en: cat.name_en,
+      category_name_ar: cat.name_ar,
+    };
+  }
+  return {
+    async list(c, params, parent) {
+      const rows = table(c, parent)
+        .filter((row) => {
+          if (row.is_deleted && !params.include_deleted) return false;
+          if (parent) return true;
+          if (row.is_active !== (params.is_active ?? true)) return false;
+          const sub =
+            c === "roles"
+              ? find("subcategories", field(row, "subcategory_id"))
+              : undefined;
+          const catId = sub?.category_id ?? row.category_id;
+          if (params.is_active !== false && catId) {
+            const cat = find("categories", String(catId));
+            if (
+              !cat.is_active ||
+              cat.is_deleted ||
+              (sub && (!sub.is_active || sub.is_deleted))
+            )
+              return false;
+          }
+          if (
+            (params.category_id && catId !== params.category_id) ||
+            (params.subcategory_id &&
+              row.subcategory_id !== params.subcategory_id)
+          )
+            return false;
+          if (
+            c === "roles" &&
+            related.some(
+              (key) =>
+                params[referenceFields[key]] &&
+                !table(key, row.id).some(
+                  (link) =>
+                    !link.is_deleted &&
+                    link[referenceFields[key]] === params[referenceFields[key]],
+                ),
+            )
+          )
+            return false;
+          const names = [row.name_en, row.name_ar, row.profile_code];
+          if (c === "roles")
+            names.push(
+              ...table("aliases", row.id)
+                .filter((link) => !link.is_deleted)
+                .map((link) => link.alias_term),
+            );
+          return names
+            .join(" ")
+            .toLowerCase()
+            .includes(String(params.search ?? "").toLowerCase());
+        })
+        .map((row) => decorate(c, row, parent));
+      const size = Number(params.page_size) || rows.length || 1;
+      const start = (Number(params.page || 1) - 1) * size;
+      return {
+        rows: rows.slice(start, start + size),
+        total: rows.length,
+        pages: Math.ceil(rows.length / size),
+      };
+    },
+    async one(c, id, parent) {
+      return decorate(c, find(c, id, parent), parent);
+    },
+    async detail(id) {
+      return { record: decorate("roles", find("roles", id)), links: {} };
+    },
+    async save(c, data, id, parent) {
+      const rows = table(c, parent);
+      const uniqueKey = parent
+        ? c === "aliases"
+          ? "alias_term"
+          : referenceFields[c as (typeof related)[number]]
+        : c === "roles"
+          ? "profile_code"
+          : "";
+      if (
+        uniqueKey &&
+        data[uniqueKey] &&
+        rows.some(
+          (r) =>
+            !r.is_deleted &&
+            r.id !== id &&
+            r[uniqueKey] === data[uniqueKey] &&
+            (c !== "aliases" || r.locale === data.locale),
+        )
+      )
+        throw new ApiError("duplicate", 409);
+      if (id) {
+        const row = find(c, id, parent);
+        if (row.row_version !== data.row_version)
+          throw new ApiError("stale", 409);
+        Object.assign(row, data, { row_version: Number(row.row_version) + 1 });
+      } else
+        rows.push({
+          id: crypto.randomUUID(),
+          is_active: true,
+          ...data,
+          row_version: 1,
+        });
+    },
+    async remove(c, row, parent) {
+      const saved = find(c, row.id, parent);
+      if (saved.row_version !== row.row_version)
+        throw new ApiError("stale", 409);
+      Object.assign(saved, {
+        is_deleted: true,
+        is_active: false,
+        row_version: Number(saved.row_version) + 1,
+      });
+    },
+  };
+}

@@ -1,16 +1,22 @@
 import { PageMenu } from "../../development/PageMenu";
 import { useState } from "react";
-import { Link, Navigate, NavLink, useParams } from "react-router-dom";
-import { ArrowUpRight, Globe2, LayoutDashboard, Menu } from "lucide-react";
+import { Link, Navigate, NavLink, useParams, useSearchParams } from "react-router-dom";
+import { ArrowUpRight, ChevronDown, Globe2, LayoutDashboard, Menu } from "lucide-react";
 import { usePreferences } from "../../stores/preferences";
 import { adminSections } from "./sections";
 import { StaffAccess } from "./StaffAccess";
+import { Taxonomy, taxonomyUrl } from "./taxonomy/Taxonomy";
+import { collections, hierarchy, shared } from "./taxonomy/catalogue";
 import "./admin.css";
 
 export function AdminPanel() {
   const { section } = useParams();
   const { locale, setLocale } = usePreferences();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [search] = useSearchParams();
+  const [expanded, setExpanded] = useState<boolean>();
+  const inTaxonomy = section === "taxonomy";
+  const showTaxonomy = expanded ?? inTaxonomy;
   const ar = locale === "ar";
   const i = ar ? 1 : 0;
   const current = adminSections.find(item => item.slug === section);
@@ -35,18 +41,26 @@ export function AdminPanel() {
           onClick={() => setMenuOpen(!menuOpen)}><Menu size={18} />{ar ? "القائمة" : "Menu"}</button>
         <nav id="admin-nav" aria-label={ar ? "أقسام الإدارة" : "Admin sections"} data-open={menuOpen}>
           <NavLink to="/admin" end onClick={() => setMenuOpen(false)}><LayoutDashboard />{overview}</NavLink>
-          {adminSections.map(({ slug, name, icon: Icon }) => (
+          {adminSections.map(({ slug, name, icon: Icon }) => slug === "taxonomy" ? (
+            <div key={slug} className="tax-nav">
+              <div className="tax-nav-head"><NavLink to="/admin/taxonomy" onClick={() => { setExpanded(true); setMenuOpen(false); }}><Icon/>{name[i]}</NavLink>
+                <button aria-label={name[i]} aria-expanded={showTaxonomy} onClick={() => setExpanded(!showTaxonomy)}><ChevronDown size={16}/></button></div>
+              {showTaxonomy && <div className="tax-nav-links">{[hierarchy,shared].map((group,index) => <div key={index}>
+                <strong>{index ? (ar ? "المصطلحات المشتركة" : "Shared terms") : (ar ? "التسلسل المهني" : "Occupational hierarchy")}</strong>
+                {group.map(k => <Link key={k} to={taxonomyUrl(k)} aria-current={inTaxonomy && (search.get("view") || "roles") === k ? "page" : undefined} onClick={() => setMenuOpen(false)}>{collections[k][i]}</Link>)}</div>)}</div>}
+            </div>
+          ) : (
             <NavLink key={slug} to={`/admin/${slug}`} onClick={() => setMenuOpen(false)}><Icon />{name[i]}</NavLink>
           ))}
         </nav>
       </aside>
       <main className="admin-main">
-        <div key={section ?? "overview"} className={section === "staff" ? "admin-content admin-directory" : "admin-content"}>
-        <div className={section === "staff" ? "admin-staff-heading" : "admin-banner"}>
+        <div key={section ?? "overview"} className={section === "staff" || inTaxonomy ? "admin-content admin-directory" : "admin-content"}>
+        {!inTaxonomy && <div className={section === "staff" ? "admin-staff-heading" : "admin-banner"}>
           <h1>{current ? current.name[i] : overview}</h1>
           <p>{current ? current.scope[i] : ar ? "مساحة إدارة مطلوب من مجموعة ليجند" : "Matloob administration by Legend Group"}</p>
-        </div>
-        {section === "staff" ? <StaffAccess /> : current ? (
+        </div>}
+        {inTaxonomy ? <Taxonomy/> : section === "staff" ? <StaffAccess /> : current ? (
           <section className="admin-planned">
             <current.icon aria-hidden="true" />
             <h2>{ar ? "قسم قيد التخطيط" : "Planned workspace"}</h2>

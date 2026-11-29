@@ -81,7 +81,7 @@ The module IDs are stable planning identifiers. A contributor can take one modul
 | M01 | Worker account and access | Foundation | Foundation present | Auth UI, session store, locale. Depends on `/auth` contracts and provider configuration for OAuth. |
 | M02 | Worker onboarding and profile | Foundation | Foundation present | Onboarding, profile, documents, payment UI. Depends on M01 and reference data. |
 | M03 | Staff access and permissions | Phase 1 | Foundation present | Admin shell and staff access. Depends on authenticated Admin session and permission-aware navigation. |
-| M04 | Occupational catalogue | Phase 1 | Shell present | Admin taxonomy browser/editor. Depends on M03 and taxonomy lookups. |
+| M04 | Taxonomy | Phase 1 | Frontend implemented | Admin taxonomy browser/editor. Depends on M03 and taxonomy lookups. |
 | M05 | Shared reference data | Phase 2 | Planned | Admin master-data lists. Depends on M03 and seeded reference-data behavior. |
 | M06 | Profile and role reviews | Phase 3 | Planned | Admin review queue, evidence, comparison, decisions. Depends on M02, M03, and review revision contracts. |
 | M07 | Event and job publishing | Phase 4 | Planned | Admin event/job authoring and lifecycle. Depends on M04, M05, M08, and dynamic forms where attached. |
@@ -149,7 +149,7 @@ The module IDs are stable planning identifiers. A contributor can take one modul
 
 **Current repository coverage.** The Admin shell and Staff Access screen are present with a responsive sidebar, search, pagination, create flow, and planned states. The shell is deliberately accessible in the development preview while live permission enforcement remains a backend responsibility.
 
-### M04 · Occupational catalogue
+### M04 · Taxonomy
 
 **Purpose.** Maintain the bilingual category → subcategory → role hierarchy and its searchable relationships.
 
@@ -158,6 +158,8 @@ The module IDs are stable planning identifiers. A contributor can take one modul
 **Primary API surface.** Taxonomy category, subcategory, role, alias, skill, tag, event-type, engagement-type, industry, credential, and role-association endpoints described in the taxonomy sections of the API guide.
 
 **Definition of done.** Search results show hierarchy context, new ordered entries append after the highest existing order, inactive values are excluded from new worker selections, existing records retain retired labels, and 409 conflicts require reload before save.
+
+**Current repository coverage.** The Admin panel includes the bilingual hierarchy, role editor, alternative names, role associations and six shared lists. Codes and slugs required for creation are generated internally. Only the occupational profile code appears in the UI. Codespaces supports an in-memory preview. Live backend acceptance remains pending.
 
 ### M05 · Shared reference data
 

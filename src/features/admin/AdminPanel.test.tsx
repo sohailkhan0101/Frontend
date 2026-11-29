@@ -23,12 +23,12 @@ it("opens the overview with entry points for staff access and taxonomy", () => {
   expect(html).toContain('href="/admin/taxonomy"');
 });
 
-it.each([["staff", "Staff access"], ["taxonomy", "Occupational catalogue"]])(
+it.each([["staff", "Staff access"], ["taxonomy", "Occupational roles"]])(
   "opens the %s workspace directly without a session",
   (slug, title) => {
     const html = renderRoute(`/admin/${slug}`);
     expect(html).toContain(`<h1>${title}</h1>`);
-    expect(html).toContain(slug === "staff" ? "Search admins" : "Planned workspace");
+    expect(html).toContain(slug === "staff" ? "Search admins" : "Shared terms");
     expect(html).toContain('aria-current="page"');
   }
 );
