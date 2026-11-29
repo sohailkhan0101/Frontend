@@ -3,8 +3,10 @@ import { live, record, type Entry } from "./data";
 import { session } from "../../../stores/session";
 import { http } from "../../../api/client";
 import {
+  copyShiftDate,
   invalidSchedule,
   newDate,
+  occupiedDays,
   readShift,
   writePlan,
   type PlannedShift,
@@ -14,6 +16,29 @@ const group = (name: string, days: string[]): PlannedShift => ({
   name_en: name,
   name_ar: "وردية",
   occurrences: days.map(newDate),
+});
+it("copies the chosen overnight occurrence and protects days already in use", () => {
+  const shift = group("Night", ["2027-03-12", "2027-03-13", "2027-03-15"]);
+  const source = shift.occurrences[1];
+  Object.assign(source, {
+    id: "saved",
+    starts_at: "2027-03-13T22:00:30+03:00",
+    ends_at: "2027-03-14T02:30:30+03:00",
+    break_minutes: 30,
+    headcount_required: 7,
+  });
+  shift.occurrences[2].status = "cancelled";
+  expect(occupiedDays(shift)).toEqual(new Set(["2027-03-12", "2027-03-13"]));
+  const copy = copyShiftDate("2027-03-15", source);
+  expect(copy.key).not.toBe(source.key);
+  expect(copy.id).toBeUndefined();
+  expect(copy).toMatchObject({
+    starts_at: "2027-03-15T19:00:30.000Z",
+    ends_at: "2027-03-15T23:30:30.000Z",
+    break_minutes: 30,
+    headcount_required: 7,
+    status: "scheduled",
+  });
 });
 it("sends named shifts in sequence and retains dated IDs on edits and cancellation", async () => {
   const prior = http.defaults.adapter;

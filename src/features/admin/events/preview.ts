@@ -49,6 +49,8 @@ const catalog = {
   experience_level_id: [
     named("entry", "Entry level", "مبتدئ"),
     named("experienced", "Experienced", "ذو خبرة"),
+    named("mid-career", "Mid-career", "متوسط الخبرة"),
+    named("senior", "Senior", "خبير"),
   ],
   country_id: countries,
   nationality_ids: countries,

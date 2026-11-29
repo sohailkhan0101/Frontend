@@ -1,10 +1,12 @@
 import { useState } from "react";
+import { DuplicateShiftDialog } from "./DuplicateShiftDialog";
 import { DateField } from "../../../components/forms/DateField";
 import { Button } from "../../../components/ui/primitives";
 import { displayDate } from "../../../utils/date-format";
 import { Bilingual, Dropdown, Text, useFormsText } from "../forms/fields";
 import {
   addDays,
+  invalidOccurrence,
   localDateTime,
   newDate,
   repeatOn,
@@ -23,6 +25,10 @@ export function ShiftPlanner({ groups, change, range, setRange }: Props) {
   const t = useFormsText(),
     [start, end] = range;
   const [offset, setOffset] = useState(0);
+  const [duplicate, setDuplicate] = useState<{
+    group: PlannedShift;
+    source: PlannedDate;
+  }>();
   const count =
     validDay(start) && validDay(end)
       ? Math.max(0, (Date.parse(end) - Date.parse(start)) / 86400000 + 1)
@@ -234,7 +240,18 @@ export function ShiftPlanner({ groups, change, range, setRange }: Props) {
                           </p>
                         )}
                         {o.status !== "cancelled" && (
-                          <div>
+                          <div className="forms-inline">
+                            {o.status === "scheduled" && (
+                              <Button
+                                variant="secondary"
+                                disabled={invalidOccurrence(o)}
+                                onClick={() =>
+                                  setDuplicate({ group: g, source: o })
+                                }
+                              >
+                                {t("Duplicate shift", "تكرار الوردية")}
+                              </Button>
+                            )}
                             <Button
                               variant="ghost"
                               onClick={() => remove(g, o)}
@@ -317,6 +334,19 @@ export function ShiftPlanner({ groups, change, range, setRange }: Props) {
             </div>
           )}
         </>
+      )}
+      {duplicate && (
+        <DuplicateShiftDialog
+          {...duplicate}
+          range={range}
+          onClose={() => setDuplicate(undefined)}
+          onCopy={(copies) => {
+            update(duplicate.group, {
+              occurrences: [...duplicate.group.occurrences, ...copies],
+            });
+            setDuplicate(undefined);
+          }}
+        />
       )}
     </section>
   );

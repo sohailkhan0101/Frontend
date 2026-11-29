@@ -9,6 +9,7 @@ import {
 } from "../forms/fields";
 import { live, type Payload } from "./data";
 import { DateField } from "../../../components/forms/DateField";
+import { Input } from "../../../components/ui/primitives";
 import { useState } from "react";
 
 export const termsLabels: Record<string, [string, string]> = {
@@ -57,15 +58,13 @@ function LocalInstant({
         onChange={(d) => update(d, time)}
         required={!!time}
       />
-      <label className="forms-field">
-        {t("Time", "الوقت")}
-        <input
-          type="time"
-          value={time}
-          required={!!date}
-          onChange={(e) => update(date, e.target.value)}
-        />
-      </label>
+      <Input
+        label={t("Time", "الوقت")}
+        type="time"
+        value={time}
+        required={!!date}
+        onChange={(e) => update(date, e.target.value)}
+      />
     </fieldset>
   );
 }
@@ -78,11 +77,15 @@ export function JobTerms({
   preview,
   set,
   children,
+  experienceLevel,
+  nationalities,
 }: {
   data: Payload;
   preview: boolean;
   set: (key: string, value: Payload[string]) => void;
   children?: React.ReactNode;
+  experienceLevel: React.ReactNode;
+  nationalities: React.ReactNode;
 }) {
   const t = useFormsText(),
     name = useName();
@@ -150,8 +153,9 @@ export function JobTerms({
         </FormMessage>
       )}
       <section className="forms-card forms-stack">
-        <h2>{t("Experience and eligibility", "الخبرة والأهلية")}</h2>
+        <h2>{t("Experience", "الخبرة")}</h2>
         <div className="forms-grid">
+          {experienceLevel}
           {num("minimum_experience_years", [
             "Minimum years of experience",
             "الحد الأدنى لسنوات الخبرة",
@@ -160,6 +164,16 @@ export function JobTerms({
             "Maximum years of experience",
             "الحد الأقصى لسنوات الخبرة",
           ])}
+        </div>
+      </section>
+      <section className="forms-card forms-stack">
+        <h2>
+          {t(
+            "Gender and nationality eligibility",
+            "الأهلية حسب الجنس والجنسية",
+          )}
+        </h2>
+        <div className="forms-stack">
           {dropdown(
             "gender_preference",
             ["Gender preference", "الجنس المفضل"],
@@ -170,6 +184,7 @@ export function JobTerms({
           "Gender criterion is mandatory",
           "شرط الجنس إلزامي",
         ])}
+        {nationalities}
         {check("nationality_is_strict", [
           "Nationality criterion is mandatory",
           "شرط الجنسية إلزامي",
@@ -201,7 +216,7 @@ export function JobTerms({
         )}
       </section>
       <section className="forms-card forms-stack">
-        <h2>{t("Schedule and application window", "الجدول وفترة التقديم")}</h2>
+        <h2>{t("Work schedule", "جدول العمل")}</h2>
         <p>
           {t(
             "All times are in Riyadh time (UTC+3).",
@@ -230,6 +245,9 @@ export function JobTerms({
             </div>
           </>
         )}
+      </section>
+      <section className="forms-card forms-stack">
+        <h2>{t("Application window", "فترة التقديم")}</h2>
         <div className="forms-grid">
           {instant("applications_open_at", [
             "Applications open",

@@ -51,21 +51,45 @@ export function newDate(day: string): PlannedDate {
 }
 export function repeatOn(day: string, group: PlannedShift): PlannedDate {
   const source = group.occurrences.find((o) => o.status === "scheduled");
-  const next = newDate(day);
-  if (!source) return next;
-  const start = localDateTime(source.starts_at),
-    end = localDateTime(source.ends_at);
-  if (!start || !end) return next;
-  const nights =
-    (Date.parse(end.slice(0, 10)) - Date.parse(start.slice(0, 10))) / 86400000;
+  return source && !invalidOccurrence(source)
+    ? copyShiftDate(day, source)
+    : newDate(day);
+}
+export function copyShiftDate(day: string, source: PlannedDate): PlannedDate {
+  const sourceDay = localDateTime(source.starts_at).slice(0, 10);
+  const delta = Date.parse(day) - Date.parse(sourceDay);
   return {
-    ...next,
-    starts_at: day + start.slice(10) + ":00+03:00",
-    ends_at: addDays(day, nights) + end.slice(10) + ":00+03:00",
+    key: crypto.randomUUID(),
+    status: "scheduled",
+    starts_at: new Date(Date.parse(source.starts_at) + delta).toISOString(),
+    ends_at: new Date(Date.parse(source.ends_at) + delta).toISOString(),
     break_minutes: source.break_minutes,
     headcount_required: source.headcount_required,
   };
 }
+
+export function occupiedDays(group: PlannedShift) {
+  return new Set(
+    group.occurrences
+      .filter((o) => o.status !== "cancelled")
+      .map((o) => localDateTime(o.starts_at).slice(0, 10)),
+  );
+}
+export function invalidOccurrence(o: PlannedDate) {
+  if (o.status !== "scheduled") return false;
+  const minutes = (Date.parse(o.ends_at) - Date.parse(o.starts_at)) / 60000;
+  return (
+    !validDay(o.ends_at.split("T")[0]) ||
+    !Number.isFinite(minutes) ||
+    minutes <= 0 ||
+    !Number.isInteger(o.break_minutes) ||
+    o.break_minutes < 0 ||
+    o.break_minutes > minutes ||
+    !Number.isInteger(o.headcount_required) ||
+    o.headcount_required < 1
+  );
+}
+
 export function invalidSchedule(groups: PlannedShift[]) {
   return groups.some(
     (g) =>
@@ -76,21 +100,7 @@ export function invalidSchedule(groups: PlannedShift[]) {
       [g.instructions_en, g.instructions_ar].some(
         (s) => (s?.length ?? 0) > 4000,
       ) ||
-      g.occurrences.some((o) => {
-        if (o.status !== "scheduled") return false;
-        const minutes =
-          (Date.parse(o.ends_at) - Date.parse(o.starts_at)) / 60000;
-        return (
-          !validDay(o.ends_at.split("T")[0]) ||
-          !Number.isFinite(minutes) ||
-          minutes <= 0 ||
-          !Number.isInteger(o.break_minutes) ||
-          o.break_minutes < 0 ||
-          o.break_minutes > minutes ||
-          !Number.isInteger(o.headcount_required) ||
-          o.headcount_required < 1
-        );
-      }),
+      g.occurrences.some(invalidOccurrence),
   );
 }
 export function shiftBody(g: PlannedShift): ShiftBody {

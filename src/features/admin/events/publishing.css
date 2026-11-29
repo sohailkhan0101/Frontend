@@ -104,3 +104,13 @@ dialog:has(.posting-question-picker) {
   max-height: 12rem;
   overflow-y: auto;
 }
+.shift-copy-dates {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 0.6rem;
+}
+dialog:has(.shift-copy-dialog) {
+  inline-size: min(32rem, calc(100vw - 2rem));
+  max-block-size: 85dvh;
+  overflow: auto;
+}

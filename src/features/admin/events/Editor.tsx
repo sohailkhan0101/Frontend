@@ -432,20 +432,28 @@ export function DraftEditor({
               true,
             )}
             <div className="forms-grid">
-              {pick("experience_level_id", "Experience level", "مستوى الخبرة")}
               {pick("skill_ids", "Skills", "المهارات", undefined, true)}
-              {pick(
-                "nationality_ids",
-                "Applicable nationalities",
-                "الجنسيات المناسبة",
-                undefined,
-                true,
-              )}
             </div>
           </section>
         )}
         {!event && (
-          <JobTerms data={data} set={set} preview={preview}>
+          <JobTerms
+            data={data}
+            set={set}
+            preview={preview}
+            experienceLevel={pick(
+              "experience_level_id",
+              "Experience level",
+              "مستوى الخبرة",
+            )}
+            nationalities={pick(
+              "nationality_ids",
+              "Applicable nationalities",
+              "الجنسيات المناسبة",
+              undefined,
+              true,
+            )}
+          >
             <ShiftPlanner
               groups={groups}
               change={setGroups}
