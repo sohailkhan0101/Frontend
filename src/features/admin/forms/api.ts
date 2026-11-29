@@ -1,3 +1,4 @@
+import { session } from "../../../stores/session";
 import { z } from "zod";
 import { request } from "../../../api/client";
 import {
@@ -97,13 +98,23 @@ const versionPath = (path: string, id: string) => path + "/versions/" + key(id);
 const targetPath = ({ scope, id }: Target) =>
   "/admin/" + scope + "s/" + key(id) + "/forms";
 const get = <T>(url: string, schema: z.ZodType<T>, params?: object) =>
-  request<T>({ url, params }, schema, "public");
+  request<T>(
+    { url, params },
+    schema,
+    session.get().kind === "access" ? "access" : "public",
+  );
 const write = <T>(
   url: string,
   method: "POST" | "PATCH" | "DELETE",
   schema: z.ZodType<T>,
   data?: object,
-) => request<T>({ url, method, data }, schema, "public", false);
+) =>
+  request<T>(
+    { url, method, data },
+    schema,
+    session.get().kind === "access" ? "access" : "public",
+    false,
+  );
 
 export type CategoryFields = Omit<Category, "id">;
 export type BankCreate = {

@@ -26,6 +26,37 @@ export const record = z
     region: option.nullish(),
     city: option.nullish(),
     event_type: option.nullish(),
+    experience_level: option.nullish(),
+    category: option.nullish(),
+    subcategory: option.nullish(),
+    compensation: z
+      .object({
+        amount: z.string().nullish(),
+        basis: z.string().nullish(),
+        currency: z.object({
+          code: z.string(),
+          name_en: z.string(),
+          name_ar: z.string(),
+        }),
+      })
+      .nullish(),
+    shifts: z
+      .array(
+        option.extend({
+          instructions_en: z.string().nullish(),
+          instructions_ar: z.string().nullish(),
+          occurrences: z.array(
+            z.object({
+              starts_at: z.string(),
+              ends_at: z.string(),
+              break_minutes: z.number(),
+              headcount_required: z.number(),
+              status: z.string(),
+            }),
+          ),
+        }),
+      )
+      .optional(),
     skills: option.array().optional(),
     nationalities: option.array().optional(),
     starts_on: z.string().nullish(),
@@ -33,8 +64,12 @@ export const record = z
   })
   .passthrough();
 export type Entry = z.infer<typeof record>;
-export type Payload = Record<string, string | number | null | string[]>;
+export type Payload = Record<
+  string,
+  string | number | boolean | null | string[]
+>;
 export const relation = {
+  experience_level_id: "experience_level",
   event_id: "event",
   country_id: "country",
   region_id: "region",
@@ -62,6 +97,38 @@ export function draftFrom(entry?: Entry): Payload {
     )
       values[field] = value;
   }
+  for (const key of [
+    "timezone",
+    "schedule_mode",
+    "work_starts_at",
+    "work_ends_at",
+    "headcount_required",
+    "applications_open_at",
+    "application_deadline_at",
+    "pay_is_visible",
+    "gender_preference",
+    "gender_is_strict",
+    "nationality_is_strict",
+    "minimum_experience_years",
+    "maximum_experience_years",
+    "pay_amount",
+    "pay_basis",
+    "currency_code",
+  ]) {
+    const v = entry[key];
+    if (
+      typeof v === "boolean" ||
+      typeof v === "number" ||
+      typeof v === "string"
+    )
+      values[key] = v;
+  }
+  if (entry.compensation)
+    Object.assign(values, {
+      pay_amount: entry.compensation.amount,
+      pay_basis: entry.compensation.basis,
+      currency_code: entry.compensation.currency.code,
+    });
   for (const [key, field] of Object.entries(relation))
     values[key] = entry[field]?.id ?? null;
   for (const [key, field] of Object.entries(multi))
@@ -110,6 +177,26 @@ export const live = {
       false,
     );
   },
+  async settings() {
+    const namedCode = z.object({
+      code: z.string(),
+      name_en: z.string(),
+      name_ar: z.string(),
+    });
+    const [currencies, options] = await Promise.all([
+      request(
+        { url: "/reference-data/currencies" },
+        namedCode.array(),
+        "access",
+      ),
+      request(
+        { url: "/admin/jobs/options" },
+        z.record(z.string(), namedCode.array()),
+        "access",
+      ),
+    ]);
+    return { currencies, options: Object.values(options).flat() };
+  },
   async choices(key: Lookup, parent?: string): Promise<Option[]> {
     if (key === "taxonomy_role_id" || key === "event_id") {
       const url =
@@ -125,6 +212,12 @@ export const live = {
         if (!result.pagination.has_next) return items;
       }
     }
+    if (key === "experience_level_id")
+      return request(
+        { url: "/reference-data/experience-levels" },
+        option.array(),
+        "access",
+      );
     if (key === "taxonomy_industry_id")
       return request({ url: "/taxonomy/industries" }, option.array(), "access");
     const [url, property] = {

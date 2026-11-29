@@ -97,11 +97,13 @@ export function BankPicker({
   scope,
   categories,
   targetCategory,
+  tabbed = false,
   onAdd,
   onClose,
 }: {
   scope: Scope;
   categories: Category[];
+  tabbed?: boolean;
   targetCategory?: Category;
   onAdd: (questions: BankDetail[]) => void | Promise<void>;
   onClose: () => void;
@@ -110,11 +112,15 @@ export function BankPicker({
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
   const [page, setPage] = useState(1);
+  const [tab, setTab] = useState<"categories" | "bank">("bank");
+  const [categorySearch, setCategorySearch] = useState("");
+  const browseCategories = tabbed && tab === "categories" && !category;
+  const name = useName();
   const [chosen, setChosen] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const result = useQuery({
-    enabled: true,
+    enabled: !browseCategories,
     queryKey: [
       "dynamic-forms",
       "bank-picker",
@@ -153,76 +159,179 @@ export function BankPicker({
       className="forms-card forms-stack"
       aria-label={t("Select bank questions", "اختيار أسئلة من البنك")}
     >
-      <div className="forms-between">
-        <h3>{t("Select bank questions", "اختيار أسئلة من البنك")}</h3>
-        <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
-          {t("Close", "إغلاق")}
-        </Button>
-      </div>
-      <div className="forms-grid">
-        <label className="forms-field">
-          {t("Search questions", "بحث عن أسئلة")}
-          <input
-            type="search"
-            value={search}
-            onChange={(event) => {
-              setSearch(event.target.value);
-              setPage(1);
-            }}
-          />
-        </label>
-        <CategoryFilter
-          value={category}
-          categories={categories}
-          onChange={(value) => {
-            setCategory(value);
-            setPage(1);
-          }}
-        />
-      </div>
-      {result.isPending && (
-        <FormMessage>
-          {t("Loading questions…", "جارٍ تحميل الأسئلة…")}
-        </FormMessage>
-      )}
-      {(result.isError || failed) && (
-        <FormMessage error>
-          {t(
-            "Unable to load or add these questions. Try again.",
-            "تعذّر تحميل هذه الأسئلة أو إضافتها. حاول مجددًا.",
-          )}
-        </FormMessage>
-      )}
-      {result.data?.items
-        .filter(
-          (row) =>
-            row.is_active !== false &&
-            (targetCategory
-              ? !row.category_ids?.includes(targetCategory.id) &&
-                scopeCompatible(targetCategory.usage_scope, row.usage_scope)
-              : scope !== "both" || row.usage_scope === "both"),
-        )
-        .map((row) => (
-          <Check
-            key={row.version_id}
-            label={t(row.text_en, row.text_ar)}
-            checked={chosen.includes(row.version_id)}
-            onChange={(checked) =>
-              setChosen(
-                checked
-                  ? [...chosen, row.version_id]
-                  : chosen.filter((id) => id !== row.version_id),
-              )
+      {tabbed && (
+        <div
+          className="forms-inline"
+          role="tablist"
+          aria-label={t("Question source", "مصدر الأسئلة")}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+              e.preventDefault();
+              const next = e.currentTarget.querySelector<HTMLButtonElement>(
+                '[role="tab"][aria-selected="false"]',
+              );
+              next?.focus();
+              next?.click();
             }
-          />
-        ))}
-      {result.data && (
-        <Pager
-          page={page}
-          total={result.data.total}
-          size={result.data.page_size}
-          onChange={setPage}
-        />
+          }}
+        >
+          {(["categories", "bank"] as const).map((k) => (
+            <Button
+              key={k}
+              type="button"
+              variant={tab === k ? "primary" : "secondary"}
+              role="tab"
+              aria-selected={tab === k}
+              tabIndex={tab === k ? 0 : -1}
+              onClick={() => {
+                setTab(k);
+                setCategory("");
+                setSearch("");
+                setPage(1);
+              }}
+            >
+              {k === "categories"
+                ? t("Question categories", "فئات الأسئلة")
+                : t("Question bank", "بنك الأسئلة")}
+            </Button>
+          ))}
+        </div>
+      )}
+      {!tabbed && (
+        <div className="forms-between">
+          <h3>{t("Select bank questions", "اختيار أسئلة من البنك")}</h3>
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={busy}
+            onClick={onClose}
+          >
+            {t("Close", "إغلاق")}
+          </Button>
+        </div>
+      )}
+      {browseCategories ? (
+        <>
+          <label className="forms-field">
+            {t("Search categories", "بحث في الفئات")}
+            <input
+              type="search"
+              value={categorySearch}
+              onChange={(e) => setCategorySearch(e.target.value)}
+            />
+          </label>
+          <ul className="forms-results">
+            {categories
+              .filter((c) =>
+                [c.name_en, c.name_ar].some((n) =>
+                  n?.toLowerCase().includes(categorySearch.toLowerCase()),
+                ),
+              )
+              .map((c) => (
+                <li key={c.id}>
+                  <button
+                    type="button"
+                    className="posting-link"
+                    onClick={() => {
+                      setCategory(c.id);
+                      setPage(1);
+                    }}
+                  >
+                    {name(c)}
+                  </button>
+                </li>
+              ))}
+          </ul>
+        </>
+      ) : (
+        <>
+          {tabbed && tab === "categories" && (
+            <button
+              type="button"
+              className="posting-link"
+              onClick={() => {
+                setCategory("");
+                setSearch("");
+                setPage(1);
+              }}
+            >
+              {t("All categories", "كل الفئات")} /{" "}
+              {name(categories.find((c) => c.id === category) ?? {})}
+            </button>
+          )}
+          <div className="forms-grid">
+            <label className="forms-field">
+              {t("Search questions", "بحث عن أسئلة")}
+              <input
+                type="search"
+                value={search}
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  setPage(1);
+                }}
+              />
+            </label>
+            {!tabbed && (
+              <CategoryFilter
+                value={category}
+                categories={categories}
+                onChange={(value) => {
+                  setCategory(value);
+                  setPage(1);
+                }}
+              />
+            )}
+          </div>
+          {result.isPending && (
+            <FormMessage>
+              {t("Loading questions…", "جارٍ تحميل الأسئلة…")}
+            </FormMessage>
+          )}
+          {(result.isError || failed) && (
+            <FormMessage error>
+              {t(
+                "Unable to load or add these questions. Try again.",
+                "تعذّر تحميل هذه الأسئلة أو إضافتها. حاول مجددًا.",
+              )}
+            </FormMessage>
+          )}
+          {result.data?.items
+            .filter(
+              (row) =>
+                row.is_active !== false &&
+                (targetCategory
+                  ? !row.category_ids?.includes(targetCategory.id) &&
+                    scopeCompatible(targetCategory.usage_scope, row.usage_scope)
+                  : scope !== "both" || row.usage_scope === "both"),
+            )
+            .map((row) => (
+              <Check
+                key={row.version_id}
+                label={t(row.text_en, row.text_ar)}
+                checked={chosen.includes(row.version_id)}
+                onChange={(checked) =>
+                  setChosen(
+                    checked
+                      ? [...chosen, row.version_id]
+                      : chosen.filter((id) => id !== row.version_id),
+                  )
+                }
+              />
+            ))}
+          {result.data && (
+            <Pager
+              page={page}
+              total={result.data.total}
+              size={result.data.page_size}
+              onChange={setPage}
+            />
+          )}
+          {result.data?.items.length === 0 && (
+            <FormMessage>
+              {t("No matching questions.", "لا توجد أسئلة مطابقة.")}
+            </FormMessage>
+          )}
+        </>
       )}
       <div>
         <Button

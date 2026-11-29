@@ -1,3 +1,6 @@
+import { ArrowLeft, ChevronRight, Search } from "lucide-react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Details } from "./Details";
 import { useState } from "react";
 import {
   QueryClient,
@@ -11,7 +14,7 @@ import { refreshAccess } from "../../../api/client";
 import { guestPreview } from "../../../app/guestPreview";
 import { Button } from "../../../components/ui/primitives";
 import { displayDate } from "../../../utils/date-format";
-import { FormMessage, Text, useFormsText, useName } from "../forms/fields";
+import { FormMessage, useFormsText, useName } from "../forms/fields";
 import { Pager } from "../forms/BankPicker";
 import { AttachedForms } from "../forms/Attachments";
 import { live, size, type Kind, type Entry } from "./data";
@@ -63,7 +66,7 @@ function Directory({ kind, preview, parent, open, add }: DirectoryProps) {
     : [t("Opportunity", "الفرصة"), t("Event", "الفعالية"), t("Role", "الدور")];
   const Heading = parent ? "h2" : "h1";
   return (
-    <section className="forms-stack">
+    <section className={parent ? "forms-stack posting-jobs" : "forms-stack"}>
       <header className="forms-between">
         <Heading>
           {event
@@ -76,15 +79,19 @@ function Directory({ kind, preview, parent, open, add }: DirectoryProps) {
             : t("Add job", "إضافة وظيفة")}
         </Button>
       </header>
-      <Text
-        type="search"
-        label={t("Search by name", "بحث بالاسم")}
-        value={search}
-        onChange={(v) => {
-          setSearch(v);
-          setPage(1);
-        }}
-      />
+      <label className="staff-search posting-search">
+        <Search size={16} />
+        <input
+          type="search"
+          aria-label={t("Search by name", "بحث بالاسم")}
+          placeholder={t("Search by name", "بحث بالاسم")}
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(1);
+          }}
+        />
+      </label>
       {results.isPending && (
         <FormMessage>{t("Loading…", "جارٍ التحميل…")}</FormMessage>
       )}
@@ -159,14 +166,26 @@ function Directory({ kind, preview, parent, open, add }: DirectoryProps) {
   );
 }
 
-type Screen = { kind: Kind; id?: string; editing?: boolean; parent?: Entry };
+type Screen = {
+  kind: Kind;
+  id?: string;
+  editing?: boolean;
+  forms?: boolean;
+  parent?: Entry;
+};
 function Workspace({ kind, preview }: { kind: Kind; preview: boolean }) {
   const t = useFormsText(),
     title = useTitle(),
-    name = useName(),
     status = useStatus(),
     cache = useQueryClient();
-  const [screen, go] = useState<Screen>({ kind });
+  const location = useLocation(),
+    navigate = useNavigate();
+  const screen: Screen = location.state?.posting ?? { kind };
+  const go = (next: Screen, replace = false) =>
+    navigate(location.pathname + location.search, {
+      state: { posting: next },
+      replace,
+    });
   const [revision, setRevision] = useState(0);
   const store = preview ? previewStore : live;
   const detail = useQuery({
@@ -175,39 +194,98 @@ function Workspace({ kind, preview }: { kind: Kind; preview: boolean }) {
     queryFn: () => store.detail(screen.kind, screen.id!),
   });
   const row = detail.data;
-  const back = () =>
-    go(screen.parent ? { kind: "events", id: screen.parent.id } : { kind });
+  const back = () => navigate(-1);
+  const crumbs: { label: string; screen: Screen }[] = [
+    {
+      label:
+        kind === "events"
+          ? t("Events", "الفعاليات")
+          : t("Job opportunities", "فرص العمل"),
+      screen: { kind },
+    },
+  ];
+  if (screen.parent)
+    crumbs.push({
+      label: title(screen.parent),
+      screen: { kind: "events", id: screen.parent.id },
+    });
+  if (row)
+    crumbs.push({
+      label: title(row),
+      screen: { ...screen, editing: false, forms: false },
+    });
+  if (screen.forms || screen.editing)
+    crumbs.push({
+      label: screen.forms
+        ? t("Question forms", "نماذج الأسئلة")
+        : screen.id
+          ? t("Edit", "تحرير")
+          : screen.kind === "jobs"
+            ? t("Add job", "إضافة وظيفة")
+            : t("Create event", "إنشاء فعالية"),
+      screen,
+    });
+  const nav = (
+    <div className="tax-path">
+      <button type="button" className="tax-back posting-link" onClick={back}>
+        <ArrowLeft size={15} />
+        {t("Back", "رجوع")}
+      </button>
+      <nav aria-label={t("Breadcrumb", "مسار التنقل")}>
+        <ol>
+          {crumbs.map((c, i) => (
+            <li key={i}>
+              {i > 0 && <ChevronRight size={13} />}
+              {i === crumbs.length - 1 ? (
+                <span aria-current="page">{c.label}</span>
+              ) : (
+                <button className="posting-link" onClick={() => go(c.screen)}>
+                  {c.label}
+                </button>
+              )}
+            </li>
+          ))}
+        </ol>
+      </nav>
+    </div>
+  );
   if (screen.id && !row)
     return (
-      <FormMessage error={detail.isError}>
-        {detail.isError
-          ? t("Could not open this record.", "تعذر فتح السجل.")
-          : t("Loading…", "جارٍ التحميل…")}{" "}
-        <button onClick={back}>{t("Back", "رجوع")}</button>
-      </FormMessage>
+      <div>
+        {nav}
+        <FormMessage error={detail.isError}>
+          {detail.isError
+            ? t("Could not open this record.", "تعذر فتح السجل.")
+            : t("Loading…", "جارٍ التحميل…")}{" "}
+        </FormMessage>
+      </div>
     );
   if (screen.editing)
     return (
-      <DraftEditor
-        key={screen.kind + screen.id + revision}
-        kind={screen.kind}
-        entry={row}
-        parent={screen.parent}
-        preview={preview}
-        onClose={() => (row ? go({ ...screen, editing: false }) : back())}
-        onReload={async () => {
-          const res = await detail.refetch();
-          if (res.isSuccess) setRevision((v) => v + 1);
-        }}
-        onSave={(saved) => {
-          cache.setQueryData(["posting", screen.kind, saved.id], saved);
-          void cache.invalidateQueries({ queryKey: ["directory"] });
-          void cache.invalidateQueries({
-            queryKey: ["event-choices", "event_id"],
-          });
-          go({ ...screen, id: saved.id, editing: false });
-        }}
-      />
+      <>
+        {nav}
+        <DraftEditor
+          key={screen.kind + screen.id + revision}
+          kind={screen.kind}
+          entry={row}
+          parent={screen.parent}
+          preview={preview}
+          onClose={back}
+          onReload={async () => {
+            const res = await detail.refetch();
+            if (res.isSuccess) setRevision((v) => v + 1);
+          }}
+          onSave={(saved) => {
+            cache.setQueryData(["posting", screen.kind, saved.id], saved);
+            void cache.invalidateQueries({ queryKey: ["directory"] });
+            void cache.invalidateQueries({
+              queryKey: ["event-choices", "event_id"],
+            });
+            if (row) back();
+            else go({ ...screen, id: saved.id, editing: false }, true);
+          }}
+        />
+      </>
     );
   const directory = (list: Kind, parent?: Entry) => (
     <Directory
@@ -219,80 +297,60 @@ function Workspace({ kind, preview }: { kind: Kind; preview: boolean }) {
       open={(id) => go({ kind: list, id, parent })}
     />
   );
-  if (!row) return <div className="forms-workspace">{directory(kind)}</div>;
+  if (!row)
+    return (
+      <div className="forms-workspace forms-stack">
+        <div className="tax-path">
+          <Link to="/admin" className="tax-back">
+            <ArrowLeft size={15} />
+            {t("Back", "رجوع")}
+          </Link>
+          <Link to="/admin">{t("Administration", "الإدارة")}</Link>
+          <ChevronRight size={13} />
+          <span>{crumbs[0].label}</span>
+        </div>
+        {directory(kind)}
+      </div>
+    );
   const event = screen.kind === "events";
-  const facts = [
-    [t("Status", "الحالة"), status(row.publication_status)],
-    [
-      event ? t("Industry", "القطاع") : t("Event", "الفعالية"),
-      name((event ? row.industry : row.event) ?? {}),
-    ],
-    [
-      event
-        ? t("Event type", "نوع الفعالية")
-        : t("Occupational role", "الدور المهني"),
-      name((event ? row.event_type : row.role) ?? {}),
-    ],
-    [
-      t("Location", "الموقع"),
-      [row.city, row.region, row.country]
-        .filter((x) => !!x)
-        .map((x) => name(x!))
-        .join(" · "),
-    ],
-    [
-      t("Venue", "المكان"),
-      t(String(row.venue_name_en ?? ""), String(row.venue_name_ar ?? "")),
-    ],
-    ...(event
-      ? [
-          [
-            t("Dates", "التواريخ"),
-            [row.starts_on, row.ends_on]
-              .filter(Boolean)
-              .map((d) => displayDate(d!))
-              .join(" – "),
-          ],
-        ]
-      : [
-          [t("Skills", "المهارات"), row.skills?.map(name).join(" · ")],
-          [
-            t("Applicable nationalities", "الجنسيات المناسبة"),
-            row.nationalities?.map(name).join(" · "),
-          ],
-        ]),
-  ];
   return (
     <div className="forms-workspace forms-stack">
-      <button className="posting-link" onClick={back}>
-        {screen.parent
-          ? title(screen.parent)
-          : kind === "events"
-            ? t("All events", "كل الفعاليات")
-            : t("All opportunities", "كل الفرص")}
-      </button>
-      <header className="forms-between">
-        <h1>{title(row)}</h1>
-        <Button onClick={() => go({ ...screen, editing: true })}>
-          {t("Edit", "تحرير")}
-        </Button>
-      </header>
-      <dl className="forms-card posting-facts">
-        {facts
-          .filter(([, v]) => v)
-          .map(([k, v]) => (
-            <div key={k}>
-              <dt>{k}</dt>
-              <dd>{v}</dd>
+      {nav}
+      <header className="admin-staff-heading tax-heading">
+        <div className="tax-title">
+          <h1>
+            {screen.forms ? t("Question forms", "نماذج الأسئلة") : title(row)}
+          </h1>
+          {!screen.forms && (
+            <div className="forms-inline">
+              {!event && (
+                <Button
+                  variant="secondary"
+                  onClick={() => go({ ...screen, forms: true })}
+                >
+                  {t("Question forms", "نماذج الأسئلة")}
+                </Button>
+              )}
+              <Button onClick={() => go({ ...screen, editing: true })}>
+                {t("Edit", "تحرير")}
+              </Button>
             </div>
-          ))}
-      </dl>
-      {event && directory("jobs", row)}
-      {!event && preview === guestPreview && (
+          )}
+        </div>
+      </header>
+      {screen.forms ? (
         <AttachedForms
-          key={row.id}
           target={{ scope: "job", id: row.id, label: title(row) }}
         />
+      ) : (
+        <>
+          <Details
+            row={row}
+            event={event}
+            status={status(row.publication_status)}
+          />
+          {event && directory("jobs", row)}
+        </>
       )}
     </div>
   );

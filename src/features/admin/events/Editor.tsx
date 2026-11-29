@@ -20,6 +20,7 @@ import {
   type Lookup,
   type Payload,
 } from "./data";
+import { JobTerms } from "./JobTerms";
 import { previewStore } from "./preview";
 
 function Picker({
@@ -130,7 +131,17 @@ export function DraftEditor({
   const t = useFormsText(),
     event = kind === "events";
   const [entry] = useState(loadedEntry);
-  const initial = draftFrom(entry);
+  const initial: Payload = {
+    ...(!entry && !event
+      ? {
+          timezone: "Asia/Riyadh",
+          schedule_mode: "single_period",
+          currency_code: "SAR",
+          pay_is_visible: true,
+        }
+      : {}),
+    ...draftFrom(entry),
+  };
   if (!entry && parent) {
     initial.event_id = parent.id;
     for (const field of ["country", "region", "city", "event_type"] as const)
@@ -144,10 +155,13 @@ export function DraftEditor({
     [error, setError] = useState(""),
     [conflict, setConflict] = useState(false);
   const str = (key: string) => String(data[key] ?? "");
-  function set(key: string, value: string | string[]) {
+  function set(key: string, value: Payload[string]) {
     setChanges((old) => ({
       ...old,
-      [key]: value || null,
+      [key]: value === "" ? null : value,
+      ...(key === "schedule_mode" && value === "shift_based"
+        ? { work_starts_at: null, work_ends_at: null, headcount_required: null }
+        : {}),
       ...(key === "country_id"
         ? { region_id: null, city_id: null }
         : key === "region_id"
@@ -211,6 +225,41 @@ export function DraftEditor({
         t(
           "End date must follow the start date.",
           "يجب أن تكون النهاية بعد البداية.",
+        ),
+      );
+      return;
+    }
+    if (
+      !event &&
+      ((data.nationality_is_strict && !data.nationality_ids?.toString()) ||
+        (data.gender_is_strict && !data.gender_preference))
+    ) {
+      setError(
+        t(
+          "Select a value for each mandatory criterion.",
+          "اختر قيمة لكل شرط إلزامي.",
+        ),
+      );
+      return;
+    }
+    if (
+      !event &&
+      ((str("minimum_experience_years") &&
+        str("maximum_experience_years") &&
+        Number(data.minimum_experience_years) >
+          Number(data.maximum_experience_years)) ||
+        [
+          ["work_starts_at", "work_ends_at"],
+          ["applications_open_at", "application_deadline_at"],
+        ].some(
+          ([a, b]) =>
+            str(a) && str(b) && Date.parse(str(a)) >= Date.parse(str(b)),
+        ))
+    ) {
+      setError(
+        t(
+          "Check the experience range and start and end times.",
+          "راجع نطاق الخبرة وأوقات البداية والنهاية.",
         ),
       );
       return;
@@ -336,6 +385,7 @@ export function DraftEditor({
             true,
           )}
           <div className="forms-grid">
+            {pick("experience_level_id", "Experience level", "مستوى الخبرة")}
             {pick("skill_ids", "Skills", "المهارات", undefined, true)}
             {pick(
               "nationality_ids",
@@ -347,6 +397,7 @@ export function DraftEditor({
           </div>
         </section>
       )}
+      {!event && <JobTerms data={data} set={set} preview={preview} />}
       {error && <FormMessage error>{error}</FormMessage>}
       <footer className="forms-inline">
         <Button type="submit" disabled={busy || conflict}>

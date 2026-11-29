@@ -206,7 +206,9 @@ export function AttachedForms({ target }: { target: Target }) {
               variant="secondary"
               onClick={() => setView("create")}
             >
-              {t("Create one-off form", "إنشاء نموذج خاص")}
+              {target.scope === "job"
+                ? t("Create a new form", "إنشاء نموذج جديد")
+                : t("Create one-off form", "إنشاء نموذج خاص")}
             </Button>
             <Button
               type="button"

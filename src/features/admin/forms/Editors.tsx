@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
-import { Button } from "../../../components/ui/primitives";
+import { Button, Dialog } from "../../../components/ui/primitives";
 import { apiError } from "../../../api/client";
 import { BankPicker } from "./BankPicker";
 import { FormPreview } from "./FormPreview";
@@ -717,24 +717,33 @@ export function DefinitionEditor({
                   variant="secondary"
                   onClick={() => setPicker(!picker)}
                 >
-                  {t("Add from Question Bank", "إضافة من بنك الأسئلة")}
+                  {context?.scope === "job"
+                    ? t("Select questions", "اختيار الأسئلة")
+                    : t("Add from Question Bank", "إضافة من بنك الأسئلة")}
                 </Button>
               </div>
             </div>
             {picker && (
-              <div ref={bankPanel}>
-                <BankPicker
-                  scope={scope}
-                  categories={compatibleCategories}
-                  onClose={() => setPicker(false)}
-                  onAdd={(rows) => {
-                    const next = rows.map((source) => importQuestion(source));
-                    set({ questions: [...blueprint.questions, ...next] });
-                    setOpenQuestion(next[0]?.question_key ?? "");
-                    setPicker(false);
-                  }}
-                />
-              </div>
+              <Dialog
+                open
+                title={t("Select questions", "اختيار الأسئلة")}
+                onClose={() => setPicker(false)}
+              >
+                <div className="posting-question-picker" ref={bankPanel}>
+                  <BankPicker
+                    tabbed
+                    scope={scope}
+                    categories={compatibleCategories}
+                    onClose={() => setPicker(false)}
+                    onAdd={(rows) => {
+                      const next = rows.map((source) => importQuestion(source));
+                      set({ questions: [...blueprint.questions, ...next] });
+                      setOpenQuestion(next[0]?.question_key ?? "");
+                      setPicker(false);
+                    }}
+                  />
+                </div>
+              </Dialog>
             )}
             {blueprint.questions.map((question, index) => (
               <article
