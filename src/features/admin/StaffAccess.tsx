@@ -44,7 +44,7 @@ function StaffForm({ preview }: { preview: boolean }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
-  const size = 5;
+  const [size, setSize] = useState(5);
 
   useEffect(() => {
     if (preview) return;
@@ -163,7 +163,15 @@ function StaffForm({ preview }: { preview: boolean }) {
       {created && <p role="status">{preview ? (ar ? "تمت المعاينة" : "Preview complete") : (ar ? "تم إنشاء الحساب" : "Account created")} · <bdi>{created.email}</bdi> · {roleName(roles.find(option => option.code === created.role))}</p>}
     </div>
     <footer className="staff-pagination">
-      <span aria-live="polite">{ar ? "عرض" : "Showing"} {matches.length ? start + 1 : 0}–{Math.min(start + size, matches.length)} {ar ? "من" : "of"} {matches.length}</span>
+      <div className="staff-page-summary">
+        <span aria-live="polite">{ar ? "عرض" : "Showing"} {matches.length ? start + 1 : 0}–{Math.min(start + size, matches.length)} {ar ? "من" : "of"} {matches.length}</span>
+        <Select label={ar ? "عدد الصفوف لكل صفحة" : "Rows per page"} hideLabel
+          value={String(size)} onValueChange={value => { setSize(Number(value)); setPage(1); }}>
+          {[5, 10, 25, 50].map(count => (
+            <option key={count} value={String(count)}>{count.toLocaleString(locale)}</option>
+          ))}
+        </Select>
+      </div>
       <nav aria-label={ar ? "صفحات الحسابات" : "Staff directory pages"}>
         <button aria-label={ar ? "السابق" : "Previous page"} disabled={page === 1} onClick={() => setPage(page - 1)}><ChevronLeft size={16} /></button>
         {Array.from({ length: Math.min(5, pages) }, (_, index) =>

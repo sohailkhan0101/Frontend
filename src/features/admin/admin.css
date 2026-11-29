@@ -80,7 +80,7 @@
 .admin-staff form { display: grid; gap: 18px; max-width: 32rem; margin-top: 24px; }
 .admin-staff label { display: grid; gap: 6px; font-weight: 600; }
 .admin-staff input, .admin-staff select { font: inherit; font-weight: 400; min-width: 0; padding: 10px 12px; color: var(--text); border: 1px solid var(--border); border-radius: var(--field-radius); background: var(--surface); }
-.admin-staff .admin-create, .staff-pagination button { justify-self: start; padding: 10px 18px; border: 1px solid var(--border); border-radius: var(--field-radius); cursor: pointer; }
+.admin-staff .admin-create, .staff-pagination nav button { justify-self: start; padding: 10px 18px; border: 1px solid var(--border); border-radius: var(--field-radius); cursor: pointer; }
 .admin-staff .admin-create { background: var(--primary); color: white; font-weight: 600; }
 .admin-staff [role="alert"] { color: var(--error); }
 .admin-staff-heading h1 { margin: 0; font-size: clamp(26px, 3vw, 36px); }
@@ -96,9 +96,15 @@
 .staff-table th:first-child { width: 60%; }
 .staff-table th { background: var(--lav-100); font-size: 13px; }
 .staff-pagination { flex: none; border-top: 1px solid var(--border); padding-top: 12px; font-size: 13px; color: var(--secondary); }
-.staff-pagination button { min-width: 30px; min-height: 30px; display: grid; place-items: center; padding: 7px; background: var(--surface); }
+.staff-pagination nav button { min-width: 30px; min-height: 30px; display: grid; place-items: center; padding: 7px; background: var(--surface); }
 .admin-staff button:disabled { opacity: .5; cursor: default; }
 [dir="rtl"] .staff-pagination svg { transform: scaleX(-1); }
 
 .staff-pagination button[aria-current="page"] { background: var(--brand-soft); border-color: var(--primary); color: var(--primary); font-weight: 600; }
 .staff-pagination nav { flex-wrap: wrap; justify-content: flex-end; }
+
+.staff-pagination { flex-wrap: wrap; }
+.staff-pagination nav { margin-inline-start: auto; }
+.staff-page-summary { display: flex; align-items: center; gap: 10px; }
+.staff-page-summary .field { width: 4.25rem; margin: 0; }
+.staff-page-summary .select-trigger { min-height: 32px; padding: 4px 8px; }
