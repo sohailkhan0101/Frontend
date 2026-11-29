@@ -366,6 +366,7 @@ function Screen({
       </div>
     );
   const showList = !role;
+  const isSharedTerm = shared.some((collection) => collection === c);
   const hasHierarchy = !role && (c === "roles" || c === "subcategories");
   const linkedTitle = (r: Row) => {
     const text = label(r, ar);
@@ -557,7 +558,14 @@ function Screen({
                 <thead>
                   <tr>
                     {paged && <th>{t("Profile code", "رمز الملف المهني")}</th>}
-                    <th>{t("Name", "الاسم")}</th>
+                    <th>
+                      {isSharedTerm
+                        ? t("English name", "الاسم بالإنجليزية")
+                        : t("Name", "الاسم")}
+                    </th>
+                    {isSharedTerm && (
+                      <th>{t("Arabic name", "الاسم بالعربية")}</th>
+                    )}
                     {c === "categories" && <th>{t("Description", "الوصف")}</th>}
                     {hasHierarchy && <th>{t("Hierarchy", "التسلسل")}</th>}
 
@@ -576,7 +584,22 @@ function Screen({
                           <bdi>{r.profile_code}</bdi>
                         </td>
                       )}
-                      <td>{linkedTitle(r)}</td>
+                      {isSharedTerm ? (
+                        <>
+                          <td>
+                            <bdi lang="en" dir="ltr">
+                              {field(r, "name_en") || "—"}
+                            </bdi>
+                          </td>
+                          <td>
+                            <bdi lang="ar" dir="rtl">
+                              {field(r, "name_ar") || "—"}
+                            </bdi>
+                          </td>
+                        </>
+                      ) : (
+                        <td>{linkedTitle(r)}</td>
+                      )}
                       {c === "categories" && (
                         <td>{label(r, ar, "description") || "—"}</td>
                       )}
