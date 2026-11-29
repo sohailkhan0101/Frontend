@@ -7,6 +7,7 @@ import { adminSections } from "./sections";
 import { StaffAccess } from "./StaffAccess";
 import { Taxonomy, taxonomyUrl } from "./taxonomy/Taxonomy";
 import { collections, hierarchy, shared } from "./taxonomy/catalogue";
+import { MasterData } from "./master-data/MasterData";
 import "./admin.css";
 
 const masterDataLinks = [
@@ -74,12 +75,12 @@ export function AdminPanel() {
         </nav>
       </aside>
       <main className="admin-main">
-        <div key={section ?? "overview"} className={section === "staff" || inTaxonomy ? "admin-content admin-directory" : "admin-content"}>
+        <div key={section ?? "overview"} className={section === "staff" || inTaxonomy || inMasterData ? "admin-content admin-directory" : "admin-content"}>
         {!inTaxonomy && <div className={section === "staff" ? "admin-staff-heading" : "admin-banner"}>
           <h1>{current ? current.name[i] : overview}</h1>
           <p>{current ? current.scope[i] : ar ? "مساحة إدارة مطلوب من مجموعة ليجند" : "Matloob administration by Legend Group"}</p>
         </div>}
-        {inTaxonomy ? <Taxonomy/> : section === "staff" ? <StaffAccess /> : current ? (
+        {inTaxonomy ? <Taxonomy/> : inMasterData ? <MasterData /> : section === "staff" ? <StaffAccess /> : current ? (
           <section className="admin-planned">
             <current.icon aria-hidden="true" />
             <h2>{ar ? "قسم قيد التخطيط" : "Planned workspace"}</h2>
