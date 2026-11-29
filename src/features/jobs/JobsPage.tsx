@@ -73,6 +73,24 @@ export function JobsPage({
   const { t, locale, setLocale } = usePreferences();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const listingsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const listings = listingsRef.current;
+    if (!listings) return;
+    const search = listings.querySelector<HTMLElement>(".jobs-top-search-sticky-container");
+    const filters = listings.querySelector<HTMLElement>(".jobs-sidebar");
+    if (!search || !filters) return;
+    const update = () => {
+      listings.style.setProperty("--jobs-search-height", `${search.offsetHeight}px`);
+      listings.style.setProperty("--jobs-filter-height", `${filters.offsetHeight}px`);
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(search);
+    observer.observe(filters);
+    return () => observer.disconnect();
+  }, []);
+
   const searchInput = useRef<HTMLInputElement>(null);
   const onboardingPath = guestPreview ? "/preview/personal" : "/register";
   const onboardingLabel = t(guestPreview ? "exploreOnboarding" : "createAccount");
@@ -374,7 +392,7 @@ export function JobsPage({
       </section>
 
       {/* Main Jobs Content Area: Top Search Bar, Sidebar on Left, Content on Right */}
-      <div className="jobs-content-wrap">
+      <div ref={listingsRef} className="jobs-content-wrap jobs-listings">
         {/* Top Search & City Filter Bar (Sticky with scroll) */}
         <div className="jobs-top-search-sticky-container">
           <div className="jobs-top-search-bar" role="search" aria-label={t("searchPlaceholder")}>
@@ -551,7 +569,12 @@ export function JobsPage({
                     setActiveTab(tab.id);
                     document.getElementById(`jobs-tab-${tab.id}`)?.focus();
                   }}
-                >{t(label)}</button>
+                >
+                  {t(label)}
+                  {activeTab === id && visualState !== "loading" && visualState !== "error" && (
+                    <> ({(visualState === "empty" ? 0 : filteredJobs.length).toLocaleString(locale)})</>
+                  )}
+                </button>
               ))}
             </div>
             <div id="jobs-results-panel" role="tabpanel" aria-labelledby={`jobs-tab-${activeTab}`} tabIndex={0}>
@@ -611,18 +634,6 @@ export function JobsPage({
               </EmptyState>
             ) : (
               <section>
-                <div
-                  className="jobs-results-header"
-                  style={{ marginBottom: 24 }}
-                >
-                  <span className="jobs-count-badge">
-                    {filteredJobs.length}{" "}
-                    {filteredJobs.length === 1
-                      ? t("jobCountSummarySingle")
-                      : t("jobsCountSummary")}
-                  </span>
-                </div>
-
                 {/* Flat grid of jobs sorted by time of post */}
                 <div className="jobs-grid">
                   {visibleJobs.map((job, idx) => (

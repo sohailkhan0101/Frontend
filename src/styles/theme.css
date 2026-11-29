@@ -4494,22 +4494,17 @@ dialog p {
   gap: 28px;
 }
 
-/* Reserve the last part of the results for the final cards to scroll freely. */
-.jobs-content-wrap:has(> .jobs-top-search-sticky-container) {
-  --search-release-space: min(48vh, 360px);
+.jobs-listings {
+  --jobs-sticky-top: calc(var(--public-header-height, 0px) + var(--jobs-search-height, 96px));
+  gap: 0;
 }
 
-.jobs-top-search-sticky-container + .jobs-layout-container {
-  margin-top: calc(-1 * var(--search-release-space));
-}
-
-/* Sticky jobs filters */
 .jobs-top-search-sticky-container {
   position: sticky;
-  top: calc(var(--public-header-height, 0px) + 12px);
-  margin-bottom: var(--search-release-space);
+  top: var(--public-header-height, 0px);
   z-index: 35;
-  padding-bottom: 8px;
+  background: var(--page-bg);
+  padding-block: 12px 8px;
 }
 
 .jobs-top-search-bar {
@@ -4607,9 +4602,8 @@ dialog p {
   max-width: 310px;
   flex-shrink: 0;
   position: sticky;
-  top: 172px;
-  max-height: calc(100vh - 186px);
-  max-height: calc(100dvh - 186px);
+  top: var(--jobs-sticky-top);
+  max-height: calc(100dvh - var(--jobs-sticky-top) - 12px);
   z-index: 30;
   background: #ffffff;
   border: 1px solid var(--lav-200);
@@ -4805,14 +4799,14 @@ dialog p {
     width: 100%;
   }
   .jobs-layout-container {
+    gap: 0;
     flex-direction: column;
   }
   .jobs-sidebar {
     width: 100%;
     min-width: 0;
     max-width: 100%;
-    position: static;
-    max-height: none;
+    max-height: min(27dvh, 220px);
   }
   .jobs-sidebar-category-list {
     display: flex;
@@ -4948,7 +4942,8 @@ dialog p {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 0;
+  width: 100%;
 }
 
 /* Search and Filters Section */
@@ -5406,18 +5401,24 @@ dialog p {
 /* --------------------------------------------------------------------------
    Job Cards Grid & Raised Card Design
    -------------------------------------------------------------------------- */
-.jobs-results-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  animation: resultsHeaderSlide 0.55s 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
 .jobs-view-tabs {
+  position: sticky;
+  top: var(--jobs-sticky-top);
+  z-index: 20;
   display: flex;
   gap: clamp(8px, 2vw, 24px);
+  background: var(--page-bg);
   border-bottom: 1px solid var(--border);
-  margin-bottom: 12px;
+}
+
+#jobs-results-panel {
+  padding-top: 12px;
+}
+
+@media (max-width: 1023px) {
+  .jobs-view-tabs {
+    top: calc(var(--jobs-sticky-top) + var(--jobs-filter-height, 0px));
+  }
 }
 
 .jobs-view-tabs button {
