@@ -81,7 +81,7 @@ The module IDs are stable planning identifiers. A contributor can take one modul
 | M01 | Worker account and access | Foundation | Foundation present | Auth UI, session store, locale. Depends on `/auth` contracts and provider configuration for OAuth. |
 | M02 | Worker onboarding and profile | Foundation | Foundation present | Onboarding, profile, documents, payment UI. Depends on M01 and reference data. |
 | M03 | Staff access and permissions | Phase 1 | Foundation present | Admin shell and staff access. Depends on authenticated Admin session and permission-aware navigation. |
-| M04 | Taxonomy | Phase 1 | Frontend implemented | Admin taxonomy browser/editor. Depends on M03 and taxonomy lookups. |
+| M04 | Taxonomy | Phase 1 | Frontend complete · live acceptance pending | Admin taxonomy browser/editor. Depends on M03 and taxonomy lookups. |
 | M05 | Master data | Phase 2 | Navigation prepared | Admin master-data lists. Depends on M03 and seeded reference-data behavior. Locations are read-only lookup data and are outside this Admin module. |
 | M06 | Profile and role reviews | Phase 3 | Planned | Admin review queue, evidence, comparison, decisions. Depends on M02, M03, and review revision contracts. |
 | M07 | Event and job publishing | Phase 4 | Planned | Admin event/job authoring and lifecycle. Depends on M04, M05, M08, and dynamic forms where attached. |
@@ -159,7 +159,7 @@ The module IDs are stable planning identifiers. A contributor can take one modul
 
 **Definition of done.** Search results show hierarchy context, new ordered entries append after the highest existing order, inactive values are excluded from new worker selections, existing records retain retired labels, and 409 conflicts require reload before save.
 
-**Current repository coverage.** The Admin panel includes the bilingual hierarchy and six shared lists. The role overview displays skills, event types, engagement types, tags and alternative names. Admins maintain these values in the main Add or Edit role form. Codes and slugs required for creation are generated internally. Only the occupational profile code appears in the UI. Codespaces supports an in-memory preview. Live backend acceptance remains pending.
+**Current repository coverage.** The Admin panel includes the bilingual hierarchy and six shared lists. Categories show descriptions, subcategories show role totals, and role listings lead with the profile code. Each shared list displays English and Arabic names side by side. The role overview displays skills, event types, engagement types, tags and alternative names. Admins maintain these values in the main Add or Edit role form. Codes and slugs required for creation are generated internally. Only the occupational profile code appears in the UI. Codespaces supports an in-memory preview. Live backend acceptance remains pending.
 
 ### M05 · Master data
 
@@ -288,7 +288,7 @@ The recommended delivery order is:
 1. Stabilize M01 session, locale, permissions, and error conventions.
 2. Finish live M02 onboarding, profile, documents, and payment evidence.
 3. Complete M03 staff access and permission-aware Admin navigation.
-4. Build M04 taxonomy and M05 reference data because later selectors depend on them.
+4. M04 taxonomy frontend is complete. Later selectors depend on M04 taxonomy and M05 reference data.
 5. Build M15 form authoring and rendering before attaching forms to jobs or applications.
 6. Build M06 review workflows so submitted profiles and roles have a usable decision path.
 7. Build M07 publishing and connect M08 public discovery to live data.
