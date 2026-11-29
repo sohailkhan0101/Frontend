@@ -115,12 +115,10 @@ dialog:has(.shift-copy-dialog) {
   grid-template-columns: minmax(0, 1fr);
 }
 .posting-choices {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10.5rem), 1fr));
-  align-items: start;
-  justify-items: start;
-  gap: 0.375rem 0.5rem;
-  max-inline-size: 56rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -129,7 +127,7 @@ dialog:has(.shift-copy-dialog) {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  max-inline-size: 100%;
+  flex: none;
   padding: 0.125rem;
   padding-inline-start: 0.625rem;
   color: var(--primary);
@@ -139,7 +137,7 @@ dialog:has(.shift-copy-dialog) {
   font-size: 0.8125rem;
   font-weight: 600;
   line-height: 1.25;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 .posting-choice button {
   display: grid;
