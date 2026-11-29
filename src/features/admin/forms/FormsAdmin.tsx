@@ -2,8 +2,15 @@ import { useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Ellipsis, Plus, Search } from "lucide-react";
 import { Button } from "../../../components/ui/primitives";
-import { AttachmentWorkspace } from "./Attachments";
-import { findQuestions, Pager, uncategorized } from "./BankPicker";
+import {
+  bankDirectory,
+  findDraftVersion,
+  latestRecords,
+  matches,
+  pageOf,
+  uncategorized,
+} from "./directories";
+import { Pager } from "./BankPicker";
 import { CategoryEditor, CategoryQuestionsPicker } from "./CategoryEditor";
 import {
   DefinitionEditor,
@@ -45,8 +52,7 @@ export function formsView(value: string | null): View {
 type Editor =
   | { kind: "form"; start?: FormEditorStart }
   | { kind: "question"; settingsOnly?: boolean }
-  | { kind: "category"; record?: Category }
-  | { kind: "attachments" };
+  | { kind: "category"; record?: Category };
 
 export function FormsAdmin({
   view,
@@ -68,7 +74,8 @@ export function FormsAdmin({
   const [q, setSearch] = useState("");
   const [scope, setScope] = useState<Scope | "">("");
   const [status, setStatus] = useState<Filters["status"]>();
-  const [library, setLibrary] = useState(false);
+  const [library, setLibrary] = useState(true);
+  const [allQuestions, setAllQuestions] = useState(false);
   const [page, setPage] = useState(1);
   const operation = useFormsOperation();
   const resources = useEditorResources(
@@ -79,23 +86,40 @@ export function FormsAdmin({
   const selectedCategory = categories.find((item) => item.id === category);
   const isBank = view === "questions";
   const isCategory = isBank && !!category;
-  const filters: Filters = {
-    q: q.trim() || undefined,
-    scope: scope || undefined,
-    status,
-    page,
-    page_size: 12,
-  };
+  const showQuestions = isBank && (isCategory || allQuestions);
   const forms = useQuery({
     enabled: !isBank && !form && !editor,
-    queryKey: ["dynamic-forms", "forms", filters, library],
+    queryKey: ["dynamic-forms", "forms", scope, library],
     queryFn: () =>
-      formsStore.forms({ ...filters, ...(library && { library: true }) }),
+      latestRecords(formsStore.forms, {
+        scope: scope || undefined,
+        library: library || undefined,
+      }),
+    select: (rows) =>
+      pageOf(
+        rows.filter(
+          (row) =>
+            (!status || row.status === status) &&
+            matches(q, row.name_en, row.name_ar, row.title_en, row.title_ar),
+        ),
+        page,
+        12,
+      ),
   });
   const questions = useQuery({
-    enabled: isCategory && !editor && !question,
-    queryKey: ["dynamic-forms", "questions", filters, category],
-    queryFn: () => findQuestions(filters, category),
+    enabled: showQuestions && !editor && !question,
+    queryKey: ["dynamic-forms", "question-directory", category, scope],
+    queryFn: () => bankDirectory(category, scope || undefined),
+    select: (rows) =>
+      pageOf(
+        rows.filter(
+          (row) =>
+            (!status || row.status === status) &&
+            matches(q, row.text_en, row.text_ar),
+        ),
+        page,
+        12,
+      ),
   });
   const closeEditor = () => setEditor(undefined);
   const invalidate = () =>
@@ -119,8 +143,6 @@ export function FormsAdmin({
     closeEditor();
     invalidate();
   }
-  if (editor?.kind === "attachments")
-    return <AttachmentWorkspace onClose={closeEditor} />;
   if (editor && (resources.lookups.isError || resources.categories.isError))
     return (
       <section className="forms-workspace forms-stack">
@@ -158,6 +180,7 @@ export function FormsAdmin({
                 : [...previous, record],
           );
           invalidate();
+          setAllQuestions(false);
           openCategory(record.id);
           if (!continueAdding) closeEditor();
         }}
@@ -195,7 +218,10 @@ export function FormsAdmin({
         categories={categories}
         lookups={lookups}
         onBack={() => setQuestion(undefined)}
-        onEdit={(settingsOnly) => setEditor({ kind: "question", settingsOnly })}
+        onEdit={(settingsOnly, draft) => {
+          if (draft) setQuestion(draft);
+          setEditor({ kind: "question", settingsOnly });
+        }}
         onUpdate={updateQuestion}
         onDeleted={deleteQuestion}
       />
@@ -266,7 +292,7 @@ export function FormsAdmin({
         <div className="forms-inline">
           {isBank ? (
             <>
-              {!isCategory && (
+              {!isCategory && !allQuestions && (
                 <Button
                   type="button"
                   variant="secondary"
@@ -293,28 +319,23 @@ export function FormsAdmin({
                       onClick={() => setAdding(!adding)}
                       aria-expanded={adding}
                     >
-                      {t("Add existing questions", "إضافة أسئلة موجودة")}
+                      {t("Add", "إضافة")}
                     </Button>
                   )}
                 </>
               )}
-              <Button
-                type="button"
-                onClick={() => setEditor({ kind: "question" })}
-              >
-                <Plus size={16} />
-                {t("New question", "سؤال جديد")}
-              </Button>
+              {!selectedCategory && (
+                <Button
+                  type="button"
+                  onClick={() => setEditor({ kind: "question" })}
+                >
+                  <Plus size={16} />
+                  {t("New question", "سؤال جديد")}
+                </Button>
+              )}
             </>
           ) : (
             <>
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => setEditor({ kind: "attachments" })}
-              >
-                {t("Manage attachments", "إدارة الإرفاقات")}
-              </Button>
               <Button type="button" onClick={() => setEditor({ kind: "form" })}>
                 <Plus size={16} />
                 {t("New form", "نموذج جديد")}
@@ -335,44 +356,51 @@ export function FormsAdmin({
             )}
           </p>
         )}
-      {adding && selectedCategory && (
+      {adding && selectedCategory && lookups && (
         <CategoryQuestionsPicker
           category={selectedCategory}
+          lookups={lookups}
           categories={categories}
           onClose={() => setAdding(false)}
         />
       )}
-      {!isBank && (
+      {!isCategory && (
         <div
           className="forms-tabs"
-          aria-label={t("Form list", "قائمة النماذج")}
+          role="group"
+          aria-label={
+            isBank
+              ? t("Question Bank", "بنك الأسئلة")
+              : t("Form list", "قائمة النماذج")
+          }
         >
-          <button
-            type="button"
-            aria-pressed={!library}
-            onClick={() => {
-              setLibrary(false);
-              setPage(1);
-            }}
-          >
-            {t("All forms", "كل النماذج")}
-          </button>
-          <button
-            type="button"
-            aria-pressed={library}
-            onClick={() => {
-              setLibrary(true);
-              setPage(1);
-            }}
-          >
-            {t("Form Library", "مكتبة النماذج")}
-          </button>
+          {(isBank
+            ? [t("Categories", "الفئات"), t("All Questions", "كل الأسئلة")]
+            : [t("Form Library", "مكتبة النماذج"), t("All forms", "كل النماذج")]
+          ).map((label, index) => (
+            <button
+              key={label}
+              type="button"
+              aria-pressed={
+                isBank
+                  ? allQuestions === (index === 1)
+                  : library === (index === 0)
+              }
+              onClick={() => {
+                openCategory("");
+                if (isBank) setAllQuestions(index === 1);
+                else setLibrary(index === 0);
+              }}
+            >
+              {label}
+            </button>
+          ))}
         </div>
       )}
       <div className="forms-filters">
         <label className="forms-field">
           <span>
-            {isBank && !isCategory
+            {isBank && !showQuestions
               ? t("Search categories", "بحث في الفئات")
               : t("Search", "بحث")}
           </span>
@@ -388,7 +416,7 @@ export function FormsAdmin({
             />
           </div>
         </label>
-        {(!isBank || isCategory) && (
+        {(!isBank || showQuestions) && (
           <>
             <Dropdown
               label={t("Usage", "الاستخدام")}
@@ -425,7 +453,7 @@ export function FormsAdmin({
           {t("Unable to load form lookups.", "تعذّر تحميل خيارات النماذج.")}
         </FormMessage>
       )}
-      {isBank && !isCategory && (
+      {isBank && !showQuestions && (
         <>
           <DirectoryStatus
             pending={resources.categories.isPending}
@@ -473,7 +501,7 @@ export function FormsAdmin({
           )}
         </>
       )}
-      {isCategory && (
+      {showQuestions && (
         <>
           <DirectoryStatus
             pending={questions.isPending}
@@ -637,28 +665,8 @@ function FormDetailScreen({
       return;
     }
     void operation.run(async () => {
-      const page_size = 50;
-      for (let page = 1; ; page++) {
-        const result = await formsStore.forms({
-          status: "draft",
-          page,
-          page_size,
-        });
-        const draft = result.items.find(
-          (item) => item.id === form.id && item.status === "draft",
-        );
-        if (draft) {
-          onEdit(start, await formsStore.form(draft.version_id));
-          return;
-        }
-        if (
-          !result.items.length ||
-          result.page !== page ||
-          page * result.page_size >= result.total
-        )
-          break;
-      }
-      onEdit(start);
+      const draft = await findDraftVersion(formsStore.forms, form.id);
+      onEdit(start, draft ? await formsStore.form(draft) : undefined);
     });
   }
   function dismissActions() {
@@ -755,14 +763,6 @@ function FormDetailScreen({
                 <Ellipsis size={20} aria-hidden="true" />
               </summary>
               <div className="forms-action-panel">
-                {form.status === "published" && (
-                  <p className="forms-hint">
-                    {t(
-                      "A revision starts a new draft version of this form. Roles and jobs keep using their attached version until you replace it.",
-                      "تنشئ المراجعة مسودة لنسخة جديدة من هذا النموذج. تستمر الأدوار والوظائف باستخدام النسخة المرفقة حتى تستبدلها.",
-                    )}
-                  </p>
-                )}
                 <VersionBar
                   record={form}
                   lookups={lookups}
@@ -919,12 +919,6 @@ function FormDetailScreen({
   );
 }
 
-function matches(q: string, ...labels: string[]) {
-  const term = q.trim().toLocaleLowerCase();
-  return (
-    !term || labels.some((label) => label.toLocaleLowerCase().includes(term))
-  );
-}
 function Breadcrumb({
   root,
   current,

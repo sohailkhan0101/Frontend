@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button } from "../../../components/ui/primitives";
+import { Button, Dialog } from "../../../components/ui/primitives";
+import { bankDirectory } from "./directories";
 import { BankPicker } from "./BankPicker";
 import { QuestionEditor, useFormsOperation } from "./Editors";
 import {
@@ -32,16 +33,11 @@ export function CategoryEditor({
   const operation = useFormsOperation();
   const [saved, setSaved] = useState(record);
   const [adding, setAdding] = useState(false);
-  const [creating, setCreating] = useState(false);
-  const [questionAdded, setQuestionAdded] = useState(false);
-  const client = useQueryClient();
-  const references = useQuery({
-    enabled: creating,
-    queryKey: ["dynamic-forms", "references"],
-    queryFn: formsStore.references,
+  const members = useQuery({
+    enabled: !!saved,
+    queryKey: ["dynamic-forms", "category-members", saved?.id],
+    queryFn: () => bankDirectory(saved!.id),
   });
-  const invalidateQuestions = () =>
-    void client.invalidateQueries({ queryKey: ["dynamic-forms"] });
   const [values, setValues] = useState(() => {
     if (record) {
       const { id: _id, ...fields } = record;
@@ -128,53 +124,51 @@ export function CategoryEditor({
           <Button type="submit" disabled={operation.busy}>
             {t("Save category", "حفظ الفئة")}
           </Button>
-          <Button
-            type="submit"
-            value="add-questions"
-            variant="secondary"
-            disabled={operation.busy || !values.is_active}
-          >
-            {t("Add questions to this category", "إضافة أسئلة إلى هذه الفئة")}
-          </Button>
         </div>
+        <section className="forms-card forms-stack">
+          <div className="forms-between">
+            <h2>{t("Questions in this category", "أسئلة هذه الفئة")}</h2>
+            <Button
+              type="submit"
+              value="add-questions"
+              variant="secondary"
+              disabled={operation.busy || !values.is_active}
+            >
+              {t("Add", "إضافة")}
+            </Button>
+          </div>
+          {saved && members.isPending ? (
+            <FormMessage>
+              {t("Loading questions…", "جارٍ تحميل الأسئلة…")}
+            </FormMessage>
+          ) : members.isError ? (
+            <FormMessage error>
+              {t("Unable to load questions.", "تعذّر تحميل الأسئلة.")}
+            </FormMessage>
+          ) : members.data?.length ? (
+            <ul className="forms-results">
+              {members.data.map((row) => (
+                <li key={row.id}>
+                  <bdi>{t(row.text_en, row.text_ar)}</bdi>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>
+              {t(
+                "No questions in this category yet.",
+                "لا توجد أسئلة في هذه الفئة بعد.",
+              )}
+            </p>
+          )}
+        </section>
       </form>
       {adding && saved && (
         <CategoryQuestionsPicker
           category={saved}
           categories={categories}
-          onClose={() => setAdding(false)}
-          onNew={() => {
-            setQuestionAdded(false);
-            setCreating(true);
-          }}
-        />
-      )}
-      {questionAdded && saved && (
-        <FormMessage>
-          {t(
-            `Question added to ${name(saved)}.`,
-            `تمت إضافة السؤال إلى ${name(saved)}.`,
-          )}
-        </FormMessage>
-      )}
-      {creating && saved && (
-        <QuestionEditor
-          categoryContext={saved}
-          categories={categories}
           lookups={lookups}
-          references={references.data}
-          onClose={() => setCreating(false)}
-          onUpdate={(_, keepOpen) => {
-            invalidateQuestions();
-            if (!keepOpen) {
-              setCreating(false);
-              setQuestionAdded(true);
-            }
-          }}
-          onDeleted={() => {
-            invalidateQuestions();
-            setCreating(false);
-          }}
+          onClose={() => setAdding(false)}
         />
       )}
     </section>
@@ -185,15 +179,23 @@ export function CategoryQuestionsPicker({
   category,
   categories,
   onClose,
-  onNew,
+  lookups,
 }: {
   category: Category;
   categories: Category[];
+  lookups: Lookups;
   onClose: () => void;
-  onNew?: () => void;
 }) {
   const t = useFormsText();
+  const [mode, setMode] = useState<"choose" | "new" | "existing">("choose");
   const client = useQueryClient();
+  const references = useQuery({
+    enabled: mode === "new",
+    queryKey: ["dynamic-forms", "references"],
+    queryFn: formsStore.references,
+  });
+  const refresh = () =>
+    client.invalidateQueries({ queryKey: ["dynamic-forms"] });
   async function add(questions: BankDetail[]) {
     const distinct = new Map(
       questions.map((question) => [question.id, question.version_id]),
@@ -213,22 +215,56 @@ export function CategoryQuestionsPicker({
       await client.invalidateQueries({ queryKey: ["dynamic-forms"] });
     }
   }
+  if (mode === "new")
+    return (
+      <QuestionEditor
+        categoryContext={category}
+        categories={categories}
+        lookups={lookups}
+        references={references.data}
+        onClose={onClose}
+        onUpdate={(_, keepOpen) => {
+          void refresh();
+          if (!keepOpen) onClose();
+        }}
+        onDeleted={() => {
+          void refresh();
+          onClose();
+        }}
+      />
+    );
   return (
-    <section className="forms-stack">
-      {onNew && (
-        <div>
-          <Button type="button" variant="secondary" onClick={onNew}>
+    <Dialog
+      open
+      title={
+        mode === "existing"
+          ? t("Add existing question", "إضافة سؤال موجود")
+          : t("Add questions to this category", "إضافة أسئلة إلى هذه الفئة")
+      }
+      onClose={onClose}
+    >
+      {mode === "choose" ? (
+        <div className="forms-inline">
+          <Button type="button" onClick={() => setMode("new")}>
             {t("New question", "سؤال جديد")}
           </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => setMode("existing")}
+          >
+            {t("Add existing question", "إضافة سؤال موجود")}
+          </Button>
         </div>
+      ) : (
+        <BankPicker
+          targetCategory={category}
+          scope={category.usage_scope}
+          categories={categories}
+          onAdd={add}
+          onClose={onClose}
+        />
       )}
-      <BankPicker
-        targetCategory={category}
-        scope={category.usage_scope}
-        categories={categories}
-        onAdd={add}
-        onClose={onClose}
-      />
-    </section>
+    </Dialog>
   );
 }

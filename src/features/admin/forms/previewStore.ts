@@ -253,6 +253,7 @@ export function createPreviewStore(): FormsStore & {
     createQuestion: async ({ question, usage_scope, category_ids }) => {
       const { text_en, text_ar, question_type } = question;
       const row: BankDetail = {
+        created_at: new Date().toISOString(),
         id: uid(),
         version_id: uid(),
         version_number: 1,

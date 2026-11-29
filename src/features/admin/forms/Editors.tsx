@@ -5,6 +5,8 @@ import { Button, Dialog } from "../../../components/ui/primitives";
 import { apiError } from "../../../api/client";
 import { BankPicker } from "./BankPicker";
 import { FormPreviewScreen, useQuestionPreview } from "./FormPreview";
+import { addFollowUp, changePlacement } from "./placements";
+import { FollowUp } from "./FollowUp";
 import { QuestionFields } from "./QuestionFields";
 import { questionLabel, RulesEditor } from "./RulesEditor";
 import {
@@ -248,7 +250,7 @@ export function QuestionEditor({
     useQuestionPreview(question);
   const operation = useFormsOperation();
   const disabled = operation.busy || operation.stale;
-  const editable = !record || record.status === "draft";
+  const editable = record?.status !== "retired";
   const dirty = editable && differs(question, record?.question);
   const settingsDirty = !!record && differs(settings, record.settings);
 
@@ -264,14 +266,24 @@ export function QuestionEditor({
     }
     setValidation("");
     await operation.run(async () => {
-      const saved = record
+      let draft = record;
+      if (dirty && record?.status === "published") {
+        draft = await formsStore.questionAction(
+          record.version_id,
+          "revise",
+          record.row_version,
+        );
+        setRecord(draft);
+        onUpdate(draft, true);
+      }
+      const saved = draft
         ? dirty
           ? await formsStore.saveQuestion(
-              record.version_id,
-              record.row_version,
+              draft.version_id,
+              draft.row_version,
               question,
             )
-          : record
+          : draft
         : await formsStore.createQuestion({
             code: crypto.randomUUID(),
             usage_scope: scope,
@@ -321,7 +333,7 @@ export function QuestionEditor({
         settingsOnly
           ? t("Question settings", "إعدادات السؤال")
           : record
-            ? t("Edit question draft", "تعديل مسودة السؤال")
+            ? t("Edit question", "تعديل السؤال")
             : t("New bank question", "سؤال جديد في البنك")
       }
       backLabel={
@@ -417,7 +429,13 @@ export function QuestionEditor({
                 >
                   {t("Save draft", "حفظ المسودة")}
                 </Button>
-                <Button type="submit" value="publish" disabled={disabled}>
+                <Button
+                  type="submit"
+                  value="publish"
+                  disabled={
+                    disabled || (record?.status === "published" && !dirty)
+                  }
+                >
                   {t("Save and publish", "حفظ ونشر")}
                 </Button>
               </div>
@@ -595,27 +613,13 @@ export function DefinitionEditor({
   const set = (values: Partial<Blueprint>) =>
     setBlueprint({ ...blueprint, ...values });
   function updateQuestion(question: Question) {
-    set({
-      questions: blueprint.questions.map((row) =>
-        row.question_key === question.question_key ? question : row,
-      ),
-    });
+    const previous = blueprint.questions.find(
+      (row) => row.question_key === question.question_key,
+    );
+    if (previous) setBlueprint(changePlacement(blueprint, previous, question));
   }
   function removeQuestion(question: Question) {
-    const questions = blueprint.questions.filter(
-      (item) => item.question_key !== question.question_key,
-    );
-    const group = question.visibility_group;
-    const groupInUse =
-      questions.some((item) => item.visibility_group === group) ||
-      blueprint.eligibility.some((rule) => rule.group === group);
-    set({
-      questions,
-      groups:
-        group && !groupInUse
-          ? blueprint.groups.filter((item) => item.key !== group)
-          : blueprint.groups,
-    });
+    setBlueprint(changePlacement(blueprint, question));
   }
   function move(from: number, to: number) {
     const questions = [...blueprint.questions];
@@ -991,15 +995,63 @@ export function DefinitionEditor({
                       </Button>
                     </div>
                   </div>
+                  <FollowUp
+                    blueprint={blueprint}
+                    lookups={lookups}
+                    question={question}
+                  />
                   {openQuestion === question.question_key && (
                     <>
                       <QuestionFields
                         question={question}
                         onChange={updateQuestion}
+                        onFollowUp={(answer) => {
+                          const result = addFollowUp(
+                            blueprint,
+                            question,
+                            answer,
+                          );
+                          if (result) {
+                            setBlueprint(result.blueprint);
+                            setOpenQuestion(result.child.question_key);
+                          }
+                        }}
                         lookups={lookups}
                         references={references}
                       />
                       <div className="forms-inline">
+                        {question.visibility_group && (
+                          <>
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              onClick={() => {
+                                setTab("rules");
+                                requestAnimationFrame(() =>
+                                  document
+                                    .getElementById(
+                                      "form-rule-" + question.visibility_group,
+                                    )
+                                    ?.focus(),
+                                );
+                              }}
+                            >
+                              {t("Edit trigger", "تعديل شرط الظهور")}
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              onClick={() =>
+                                updateQuestion({
+                                  ...question,
+                                  visibility_group: null,
+                                })
+                              }
+                            >
+                              {t("Make always visible", "إظهار السؤال دائمًا")}
+                            </Button>
+                          </>
+                        )}
                         {question.source_template_version_id && (
                           <Button
                             type="button"
@@ -1120,12 +1172,8 @@ export function DefinitionEditor({
           {validation && <FormMessage>{validation}</FormMessage>}
           <p className="forms-hint">
             {t(
-              reviseOnSave
-                ? "Saving content changes creates a draft revision. Roles and jobs keep using their attached version until you replace it."
-                : "Save your changes to this draft. Publish it when it is ready to use.",
-              reviseOnSave
-                ? "يؤدي حفظ تغييرات المحتوى إلى إنشاء مسودة لنسخة جديدة. تستمر الأدوار والوظائف باستخدام النسخة المرفقة حتى تستبدلها."
-                : "احفظ تغييراتك في هذه المسودة. انشرها عندما تصبح جاهزة للاستخدام.",
+              "Save your changes to a draft. Publish it when it is ready to use.",
+              "احفظ تغييراتك في مسودة. انشرها عندما تصبح جاهزة للاستخدام.",
             )}
           </p>
           <div className="forms-inline forms-editor-actions">
@@ -1274,7 +1322,7 @@ export function VersionBar({
   record: BankDetail | FormDetail;
   lookups: Lookups;
   busy: boolean;
-  onAction: (action: "publish" | "revise" | "retire") => void;
+  onAction: (action: "publish" | "retire") => void;
   customPublish?: () => void;
   blockPublish?: boolean;
   actionsOnly?: boolean;
@@ -1305,14 +1353,6 @@ export function VersionBar({
         )}
         {record.status === "published" && (
           <>
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={busy}
-              onClick={() => onAction("revise")}
-            >
-              {t("Create revision", "إنشاء نسخة جديدة")}
-            </Button>
             <Button
               type="button"
               variant="ghost"

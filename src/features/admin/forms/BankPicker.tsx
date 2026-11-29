@@ -1,70 +1,17 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "../../../components/ui/primitives";
-import {
-  Dropdown,
-  Check,
-  FormMessage,
-  scopeCompatible,
-  useFormsText,
-  useName,
-} from "./fields";
+import { Dropdown, Check, FormMessage, useFormsText, useName } from "./fields";
 import { formsStore } from "./store";
 import type { BankDetail, Category, Scope } from "./model";
 
-export const uncategorized = "uncategorized";
-export async function findQuestions(
-  filters: Parameters<typeof formsStore.questions>[0],
-  category: string,
-) {
-  async function withCategories(
-    rows: Awaited<ReturnType<typeof formsStore.questions>>["items"],
-  ) {
-    return Promise.all(
-      rows.map(async (row) => ({
-        ...row,
-        category_ids:
-          row.category_ids ??
-          (await formsStore.question(row.version_id)).settings.category_ids,
-      })),
-    );
-  }
-  if (category !== uncategorized) {
-    const result = await formsStore.questions({
-      ...filters,
-      ...(category && { category_id: category }),
-    });
-    return { ...result, items: await withCategories(result.items) };
-  }
-  let current = await formsStore.questions({
-    ...filters,
-    page: 1,
-    page_size: 50,
-  });
-  const results = [...current.items];
-  while (
-    current.items.length &&
-    current.page * current.page_size < current.total
-  ) {
-    const next = await formsStore.questions({
-      ...filters,
-      page: current.page + 1,
-      page_size: current.page_size,
-    });
-    if (next.page <= current.page) break;
-    results.push(...next.items);
-    current = next;
-  }
-  const bare = (await withCategories(results)).filter(
-    (row) => !row.category_ids.length,
-  );
-  const start = (filters.page - 1) * filters.page_size;
-  return {
-    ...filters,
-    items: bare.slice(start, start + filters.page_size),
-    total: bare.length,
-  };
-}
+import {
+  availableQuestions,
+  bankDirectory,
+  matches,
+  pageOf,
+  uncategorized,
+} from "./directories";
 export function CategoryFilter({
   categories,
   value,
@@ -115,6 +62,7 @@ export function BankPicker({
   const [tab, setTab] = useState<"categories" | "bank">("bank");
   const [categorySearch, setCategorySearch] = useState("");
   const browseCategories = tabbed && tab === "categories" && !category;
+  const recent = !!targetCategory && !search.trim() && !category;
   const name = useName();
   const [chosen, setChosen] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -126,20 +74,24 @@ export function BankPicker({
       "bank-picker",
       scope,
       targetCategory?.id,
-      search,
       category,
-      page,
     ],
     queryFn: () =>
-      findQuestions(
-        {
-          scope: targetCategory?.usage_scope === "both" ? undefined : scope,
-          q: search,
-          status: targetCategory ? undefined : "published",
-          page,
-          page_size: 10,
-        },
-        category,
+      targetCategory
+        ? availableQuestions(category, targetCategory)
+        : bankDirectory(category, scope, true),
+    select: (rows) =>
+      pageOf(
+        rows.filter(
+          (row) =>
+            row.is_active !== false &&
+            (targetCategory ||
+              scope !== "both" ||
+              row.usage_scope === "both") &&
+            matches(search, row.text_en, row.text_ar),
+        ),
+        page,
+        targetCategory ? 5 : 10,
       ),
   });
   async function add() {
@@ -197,7 +149,7 @@ export function BankPicker({
           ))}
         </div>
       )}
-      {!tabbed && (
+      {!tabbed && !targetCategory && (
         <div className="forms-between">
           <h3>{t("Select bank questions", "اختيار أسئلة من البنك")}</h3>
           <Button
@@ -282,6 +234,7 @@ export function BankPicker({
               />
             )}
           </div>
+          {recent && <h3>{t("Recent questions", "أحدث الأسئلة")}</h3>}
           {result.isPending && (
             <FormMessage>
               {t("Loading questions…", "جارٍ تحميل الأسئلة…")}
@@ -295,30 +248,21 @@ export function BankPicker({
               )}
             </FormMessage>
           )}
-          {result.data?.items
-            .filter(
-              (row) =>
-                row.is_active !== false &&
-                (targetCategory
-                  ? !row.category_ids?.includes(targetCategory.id) &&
-                    scopeCompatible(targetCategory.usage_scope, row.usage_scope)
-                  : scope !== "both" || row.usage_scope === "both"),
-            )
-            .map((row) => (
-              <Check
-                key={row.version_id}
-                label={t(row.text_en, row.text_ar)}
-                checked={chosen.includes(row.version_id)}
-                onChange={(checked) =>
-                  setChosen(
-                    checked
-                      ? [...chosen, row.version_id]
-                      : chosen.filter((id) => id !== row.version_id),
-                  )
-                }
-              />
-            ))}
-          {result.data && (
+          {result.data?.items.map((row) => (
+            <Check
+              key={row.version_id}
+              label={t(row.text_en, row.text_ar)}
+              checked={chosen.includes(row.version_id)}
+              onChange={(checked) =>
+                setChosen(
+                  checked
+                    ? [...chosen, row.version_id]
+                    : chosen.filter((id) => id !== row.version_id),
+                )
+              }
+            />
+          ))}
+          {result.data && !recent && (
             <Pager
               page={page}
               total={result.data.total}

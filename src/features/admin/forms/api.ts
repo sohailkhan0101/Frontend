@@ -10,6 +10,8 @@ import {
   formRowSchema,
   lookupsSchema,
   referenceSchema,
+  questionSchema,
+  scopeSchema,
   type Action,
   type Attach,
   type BankDetail,
@@ -29,6 +31,46 @@ const bankPage = (filters: Filters) =>
   pagination(bankRowSchema, "questions", filters);
 const formPage = (filters: Filters) =>
   pagination(formRowSchema, "definitions", filters);
+// Version detail uses id for the version. Directory rows use id for the parent.
+const versionFields = z
+  .object({
+    id: z.string(),
+    usage_scope: scopeSchema.optional(),
+    settings: z.object({ usage_scope: scopeSchema.optional() }).passthrough(),
+  })
+  .passthrough();
+const bankVersion = versionFields
+  .extend({
+    template_id: z.string(),
+    question: questionSchema,
+  })
+  .transform((row) => ({
+    ...row,
+    id: row.template_id,
+    version_id: row.id,
+    usage_scope: row.usage_scope ?? row.settings.usage_scope,
+    text_en: row.question.text_en,
+    text_ar: row.question.text_ar,
+    question_type: row.question.question_type,
+  }));
+const bankDetailResponse = z.preprocess(
+  (input) => bankVersion.safeParse(input).data ?? input,
+  bankDetailSchema,
+);
+const formVersion = versionFields
+  .extend({
+    definition_id: z.string(),
+  })
+  .transform((row) => ({
+    ...row,
+    id: row.definition_id,
+    version_id: row.id,
+    usage_scope: row.usage_scope ?? row.settings.usage_scope,
+  }));
+const formDetailResponse = z.preprocess(
+  (input) => formVersion.safeParse(input).data ?? input,
+  formDetailSchema,
+);
 const pageMeta = z.union([
   z.object({ total: z.number(), page: z.number(), page_size: z.number() }),
   z
@@ -153,11 +195,11 @@ export const formsApi = {
   },
   questions: (params: Filters) => get(questionPath, bankPage(params), params),
   createQuestion: (data: BankCreate) =>
-    write(questionPath, "POST", bankDetailSchema, data),
+    write(questionPath, "POST", bankDetailResponse, data),
   question: (id: string) =>
-    get(versionPath(questionPath, id), bankDetailSchema),
+    get(versionPath(questionPath, id), bankDetailResponse),
   saveQuestion: (id: string, row_version: number, question: Question) =>
-    write(versionPath(questionPath, id), "PATCH", bankDetailSchema, {
+    write(versionPath(questionPath, id), "PATCH", bankDetailResponse, {
       row_version,
       question,
     }),
@@ -172,15 +214,15 @@ export const formsApi = {
     write(
       versionPath(questionPath, id) + "/" + action,
       "POST",
-      bankDetailSchema,
+      bankDetailResponse,
       { row_version },
     ),
   forms: (params: Filters) => get(formPath, formPage(params), params),
   createForm: (data: FormCreate) =>
-    write(formPath, "POST", formDetailSchema, data),
-  form: (id: string) => get(versionPath(formPath, id), formDetailSchema),
+    write(formPath, "POST", formDetailResponse, data),
+  form: (id: string) => get(versionPath(formPath, id), formDetailResponse),
   saveForm: (id: string, row_version: number, blueprint: Blueprint) =>
-    write(versionPath(formPath, id), "PATCH", formDetailSchema, {
+    write(versionPath(formPath, id), "PATCH", formDetailResponse, {
       row_version,
       blueprint,
     }),
@@ -192,10 +234,15 @@ export const formsApi = {
     row_version: number,
     attach?: Attach,
   ) =>
-    write(versionPath(formPath, id) + "/" + action, "POST", formDetailSchema, {
-      row_version,
-      ...(attach && { attach }),
-    }),
+    write(
+      versionPath(formPath, id) + "/" + action,
+      "POST",
+      formDetailResponse,
+      {
+        row_version,
+        ...(attach && { attach }),
+      },
+    ),
   library: (scope: Target["scope"], params: Filters) =>
     get(
       root + "/" + scope + "-library",

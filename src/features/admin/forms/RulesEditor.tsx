@@ -23,22 +23,20 @@ export function RulesEditor({
 }) {
   const t = useFormsText();
   const { groups, questions, eligibility } = blueprint;
-  function add(isEligibility: boolean) {
+  function addEligibility() {
     const key = crypto.randomUUID();
     onChange({
       ...blueprint,
       groups: [...groups, { key, match_mode: "all", conditions: [] }],
-      eligibility: isEligibility
-        ? [
-            ...eligibility,
-            {
-              group: key,
-              is_strict: false,
-              failure_message_en: "",
-              failure_message_ar: "",
-            },
-          ]
-        : eligibility,
+      eligibility: [
+        ...eligibility,
+        {
+          group: key,
+          is_strict: false,
+          failure_message_en: "",
+          failure_message_ar: "",
+        },
+      ],
     });
   }
   function remove(key: string) {
@@ -70,15 +68,7 @@ export function RulesEditor({
             type="button"
             variant="secondary"
             disabled={!questions.length}
-            onClick={() => add(false)}
-          >
-            {t("Add follow-up rule", "إضافة قاعدة متابعة")}
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={!questions.length}
-            onClick={() => add(true)}
+            onClick={() => addEligibility()}
           >
             {t("Add eligibility rule", "إضافة قاعدة أهلية")}
           </Button>
@@ -86,6 +76,10 @@ export function RulesEditor({
       </div>
       {groups.map((group) => {
         const rule = eligibility.find((item) => item.group === group.key);
+        const reveals = questions.filter(
+          (question) => question.visibility_group === group.key,
+        );
+        const choiceOnly = !rule || reveals.length > 0;
         function updateRule(values: Partial<NonNullable<typeof rule>>) {
           onChange({
             ...blueprint,
@@ -97,7 +91,7 @@ export function RulesEditor({
         return (
           <section className="forms-card forms-stack" key={group.key}>
             <div className="forms-between">
-              <h3>
+              <h3 id={"form-rule-" + group.key} tabIndex={-1}>
                 {rule
                   ? t("Eligibility rule", "قاعدة أهلية")
                   : t("Follow-up rule", "قاعدة متابعة")}
@@ -110,6 +104,12 @@ export function RulesEditor({
                 {t("Remove rule", "إزالة القاعدة")}
               </Button>
             </div>
+            {reveals.length > 0 && (
+              <p>
+                {t("Shows", "يُظهر")} ·{" "}
+                {reveals.map((q) => questionLabel(q, t)).join(t(", ", "، "))}
+              </p>
+            )}
             <Dropdown
               label={t("Match", "المطابقة")}
               value={group.match_mode}
@@ -127,6 +127,7 @@ export function RulesEditor({
                 <ConditionFields
                   condition={condition}
                   questions={questions}
+                  choiceOnly={choiceOnly}
                   lookups={lookups}
                   onChange={(next) =>
                     update({
@@ -209,37 +210,7 @@ export function RulesEditor({
                   }
                 />
               </>
-            ) : (
-              <fieldset className="forms-stack">
-                <legend>
-                  {t("Questions to reveal", "الأسئلة التي ستظهر")}
-                </legend>
-                {questions.map((question) => (
-                  <Check
-                    key={question.question_key}
-                    label={questionLabel(question, t)}
-                    checked={question.visibility_group === group.key}
-                    disabled={
-                      !!question.visibility_group &&
-                      question.visibility_group !== group.key
-                    }
-                    onChange={(checked) =>
-                      onChange({
-                        ...blueprint,
-                        questions: questions.map((item) =>
-                          item.question_key === question.question_key
-                            ? {
-                                ...item,
-                                visibility_group: checked ? group.key : null,
-                              }
-                            : item,
-                        ),
-                      })
-                    }
-                  />
-                ))}
-              </fieldset>
-            )}
+            ) : null}
           </section>
         );
       })}
@@ -248,11 +219,13 @@ export function RulesEditor({
 }
 function ConditionFields({
   condition,
+  choiceOnly,
   questions,
   lookups,
   onChange,
 }: {
   condition: Condition;
+  choiceOnly: boolean;
   questions: Question[];
   lookups: Lookups;
   onChange: (next: Condition) => void;
@@ -261,9 +234,18 @@ function ConditionFields({
   const question = questions.find(
     (item) => item.question_key === condition.source_key,
   );
-  const allowed =
+  const supported =
     lookups.answer_formats.find((item) => item.code === question?.question_type)
       ?.operators ?? [];
+  const triggerOperator = (source?: Question) =>
+    source?.question_type === "boolean"
+      ? (lookups.answer_formats
+          .find((format) => format.code === "boolean")
+          ?.operators.find((op) => op === "equals" || op === "eq") ?? "equals")
+      : "selected";
+  const allowed = choiceOnly
+    ? supported.filter((op) => op === triggerOperator(question))
+    : supported;
   const updateValue = (comparison_value: unknown) =>
     onChange({ ...condition, comparison_value });
   const value = condition.comparison_value;
@@ -275,33 +257,52 @@ function ConditionFields({
           empty={t("Choose a question", "اختر سؤالًا")}
           value={condition.source_key}
           onChange={(source_key) =>
-            onChange({ source_key, operator: "", comparison_value: null })
-          }
-          items={questions.map((item) => ({
-            value: item.question_key,
-            label: questionLabel(item, t),
-          }))}
-        />
-        <Dropdown
-          label={t("Operator", "عامل المقارنة")}
-          empty={t("Choose an operator", "اختر عاملًا")}
-          value={allowed.includes(condition.operator) ? condition.operator : ""}
-          disabled={!question}
-          onChange={(operator) =>
             onChange({
-              ...condition,
-              operator,
-              option_key: null,
+              source_key,
+              operator: choiceOnly
+                ? triggerOperator(
+                    questions.find((q) => q.question_key === source_key),
+                  )
+                : "",
               comparison_value: null,
             })
           }
-          items={lookups.operators
-            .filter((item) => allowed.includes(item.code))
+          items={questions
+            .filter(
+              (q) =>
+                !choiceOnly ||
+                choice(q.question_type) ||
+                q.question_type === "boolean",
+            )
             .map((item) => ({
-              value: item.code,
-              label: t(item.name_en, item.name_ar),
+              value: item.question_key,
+              label: questionLabel(item, t),
             }))}
         />
+        {(!choiceOnly || !allowed.includes(condition.operator)) && (
+          <Dropdown
+            label={t("Operator", "عامل المقارنة")}
+            empty={t("Choose an operator", "اختر عاملًا")}
+            value={
+              allowed.includes(condition.operator) ? condition.operator : ""
+            }
+            disabled={!question}
+            onChange={(operator) =>
+              onChange({
+                ...condition,
+                operator,
+                option_key: null,
+                comparison_value: null,
+              })
+            }
+            items={lookups.operators
+              .filter((item) => allowed.includes(item.code))
+              .map((item) => ({
+                value: item.code,
+                label: t(item.name_en, item.name_ar),
+              }))}
+          />
+        )}
       </div>
       {question &&
         allowed.includes(condition.operator) &&

@@ -2,6 +2,8 @@ import { afterEach, expect, it } from "vitest";
 import { http } from "../../../api/client";
 import { formsApi } from "./api";
 import { blankBlueprint, newQuestion } from "./model";
+import { addFollowUp, changePlacement } from "./placements";
+import { latestRecords } from "./directories";
 import { createPreviewStore } from "./previewStore";
 import { evaluate, ruleIssues } from "./rules";
 
@@ -284,4 +286,137 @@ it("supplies complete preview forms with valid rules and sample answers", async 
       blueprint.questions.length,
     );
   }
+});
+
+it("creates option-specific follow-ups, and clears references when an option or parent is removed", async () => {
+  const car = {
+    option_key: crypto.randomUUID(),
+    value_code: "car",
+    label_en: "Car",
+    label_ar: "سيارة",
+  };
+  const bus = {
+    option_key: crypto.randomUUID(),
+    value_code: "bus",
+    label_en: "Bus",
+    label_ar: "حافلة",
+  };
+  const parent = {
+    ...newQuestion(),
+    question_type: "multi_select" as const,
+    options: [car, bus],
+  };
+  const last = newQuestion();
+  const start = { ...blankBlueprint, questions: [parent, last] };
+  const first = addFollowUp(start, parent, car.option_key)!;
+  expect(first.blueprint.questions).toEqual([parent, first.child, last]);
+  expect(addFollowUp(first.blueprint, first.child, "text")).toBeUndefined();
+  expect(
+    addFollowUp(start, { ...parent, question_type: "integer" }, true),
+  ).toBeUndefined();
+  const second = addFollowUp(first.blueprint, parent, bus.option_key)!;
+  const blueprint = second.blueprint;
+  expect(
+    evaluate(blueprint, { [parent.question_key]: [car.option_key] }).visible,
+  ).toEqual([parent, first.child, last]);
+  const removed = changePlacement(blueprint, parent, {
+    ...parent,
+    options: [bus],
+  });
+  expect(removed.groups).toEqual([blueprint.groups[1]]);
+  expect(
+    removed.questions.find((q) => q.question_key === first.child.question_key)
+      ?.visibility_group,
+  ).toBeNull();
+  expect(ruleIssues(removed, await createPreviewStore().lookups())).toEqual([]);
+  const sibling = {
+    ...newQuestion(),
+    visibility_group: second.child.visibility_group,
+  };
+  const shared = { ...removed, questions: [...removed.questions, sibling] };
+  expect(changePlacement(shared, second.child).groups).toEqual(removed.groups);
+  const detached = changePlacement(removed, second.child, {
+    ...second.child,
+    visibility_group: null,
+  });
+  expect(detached.groups).toEqual([]);
+  const noParent = changePlacement(shared, removed.questions[0]);
+  expect(noParent.groups).toEqual([]);
+  expect(noParent.questions.every((q) => !q.visibility_group)).toBe(true);
+});
+
+it("returns one directory record per parent, including across version pages", async () => {
+  const rows = [
+    { id: "a", version_number: 1 },
+    { id: "b", version_number: 1 },
+    { id: "a", version_number: 2 },
+  ];
+  const result = await latestRecords(async ({ page }) => ({
+    page,
+    page_size: 2,
+    total: 3,
+    items: rows.slice((page - 1) * 2, page * 2),
+  }));
+  expect(result).toEqual([rows[2], rows[1]]);
+});
+
+it("uses the version ID and latest version lock to save and publish a complete blueprint", async () => {
+  const blueprint = {
+    ...blankBlueprint,
+    title_en: "Travel",
+    questions: [newQuestion()],
+  };
+  const settings = {
+    row_version: 7,
+    usage_scope: "job",
+    is_active: true,
+    is_reusable: true,
+    name_en: "Travel",
+    name_ar: "السفر",
+  };
+  const calls: unknown[] = [];
+  http.defaults.adapter = async (config) => {
+    calls.push([
+      config.method,
+      config.url,
+      config.data && JSON.parse(config.data),
+    ]);
+    return {
+      status: 200,
+      statusText: "OK",
+      headers: {},
+      config,
+      data: {
+        id: "version",
+        definition_id: "definition",
+        row_version: calls.length,
+        version_number: 1,
+        status: "draft",
+        settings,
+        blueprint,
+      },
+    };
+  };
+  const draft = await formsApi.form("version");
+  expect(draft.id).toBe("definition");
+  expect(draft.settings.row_version).toBe(7);
+  const saved = await formsApi.saveForm(
+    draft.version_id,
+    draft.row_version,
+    blueprint,
+  );
+  await formsApi.formAction(saved.version_id, "publish", saved.row_version);
+  expect(calls).toEqual([
+    ["get", "/admin/forms/definitions/versions/version", undefined],
+    [
+      "patch",
+      "/admin/forms/definitions/versions/version",
+      { row_version: 1, blueprint },
+    ],
+    [
+      "post",
+      "/admin/forms/definitions/versions/version/publish",
+      { row_version: 2 },
+    ],
+  ]);
 });

@@ -70,7 +70,7 @@ export const groupSchema = z.object({
       source_key: z.string(),
       operator: z.string(),
       option_key: z.string().nullish(),
-      comparison_value: z.unknown(),
+      comparison_value: z.unknown().optional(),
     }),
   ),
 });
@@ -123,6 +123,7 @@ export const formSettingsSchema = z.object({
 });
 export const bankRowSchema = versionSchema.extend({
   id: z.string(),
+  created_at: localized,
   text_en: z.string(),
   text_ar: z.string(),
   question_type: formatSchema,

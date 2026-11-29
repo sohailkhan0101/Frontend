@@ -412,6 +412,7 @@ export function createFormsFixtures() {
     status: BankDetail["status"] = "published",
   ) {
     const entry: BankDetail = {
+      created_at: new Date(Date.UTC(2026, 0, 1, 0, bank.length)).toISOString(),
       id: crypto.randomUUID(),
       version_id: crypto.randomUUID(),
       usage_scope,
