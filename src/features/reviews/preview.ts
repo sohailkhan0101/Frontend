@@ -1,0 +1,267 @@
+import { ApiError } from "../../api/client";
+import {
+  type AdminStore,
+  type Review,
+  type QueueItem,
+  type Scope,
+  type Status,
+} from "./data";
+
+const records = new Map<string, Review>();
+const revisions = new Map<string, Review>();
+const names = new Map<string, [string, string]>();
+const docId = "f4b8a1d0-8c2e-4e12-91a7-6a3d5c9b2e44";
+function seed(
+  id: string,
+  scope: Scope,
+  name: [string, string],
+  status: Status,
+) {
+  const form = {
+    id: "usher-availability",
+    response_id: "preview-response",
+    blueprint: {
+      title_en: "Event availability",
+      title_ar: "التوفر للفعاليات",
+      questions: [
+        {
+          question_key: "weekends",
+          text_en: "Are you available to work weekends?",
+          text_ar: "هل أنت متاح للعمل في عطلة نهاية الأسبوع؟",
+          options: [{ key: "yes", label_en: "Yes", label_ar: "نعم" }],
+        },
+      ],
+    },
+    answers: { weekends: ["yes"] },
+  };
+  const role = {
+    name_en: "Event Usher",
+    name_ar: "مرشد فعاليات",
+    experience_years: 3,
+  };
+  const time = "2026-11-29T08:30:00Z";
+  const r: Review = {
+    id,
+    worker_profile_id: "sample-worker-" + id,
+    review_scope: scope,
+    request_reason:
+      scope === "profile" ? "initial_submission" : "additional_role",
+    status,
+    assigned_to_user_id: status === "under_review" ? "sample-reviewer" : null,
+    submitted_at: time,
+    row_version: 1,
+    submission_id: id + "-submission",
+    revision: 1,
+    corrections: [],
+    history: [
+      {
+        action_type: "submitted",
+        actor_user_id: null,
+        occurred_at: time,
+        to_status: "pending_review",
+        review_worker_submission_id: id + "-submission",
+      },
+    ],
+    requires_resubmission: false,
+    submitted_details:
+      scope === "profile"
+        ? {
+            personal: {
+              full_name_en: name[0],
+              full_name_ar: name[1],
+              date_of_birth: "1992-04-15",
+            },
+            contact: { email: "candidate@example.test" },
+            identity_document: {
+              document_type: "national_id",
+              expiry_date: "2030-04-15",
+              document_id: docId,
+            },
+            role,
+            forms: [form],
+          }
+        : { role, forms: [form] },
+    changes: null,
+  };
+  records.set(id, r);
+  names.set(id, name);
+  revisions.set(r.submission_id, structuredClone(r));
+}
+seed(
+  "sample-profile",
+  "profile",
+  ["Ahmed Hasan", "أحمد حسن"],
+  "pending_review",
+);
+seed("sample-profile-two", "profile", ["Reem Ali", "ريم علي"], "under_review");
+seed("sample-role", "role", ["Maha Saleh", "مها صالح"], "pending_review");
+const revised = records.get("sample-profile-two")!;
+revised.history.push({
+  ...revised.history[0],
+  action_type: "resubmitted",
+  review_worker_submission_id: "sample-revised",
+});
+revised.submission_id = "sample-revised";
+revised.revision = 2;
+revised.row_version = 3;
+revised.changes = [{ path: ["role", "experience_years"], before: 2, after: 3 }];
+const earlier = revisions.get("sample-profile-two-submission")!;
+(
+  earlier.submitted_details!.role as { experience_years: number }
+).experience_years = 2;
+export const previewReviews: AdminStore = {
+  async queue({ scope, status, search, offset, limit }) {
+    return [...records.values()]
+      .filter(
+        (r) =>
+          r.review_scope === scope &&
+          (!status || r.status === status) &&
+          names
+            .get(r.id)!
+            .join(" ")
+            .toLowerCase()
+            .includes((search || "").toLowerCase()),
+      )
+      .slice(offset, offset + limit)
+      .map(
+        (r) =>
+          ({
+            ...r,
+            full_name_en: names.get(r.id)![0],
+            full_name_ar: names.get(r.id)![1],
+          }) satisfies QueueItem,
+      );
+  },
+  async read(id, view, submission) {
+    const live = records.get(id);
+    const r =
+      submission && submission !== live?.submission_id
+        ? revisions.get(submission)
+        : live;
+    if (!r || r.id !== id) throw new ApiError("missing", 404);
+    return structuredClone({
+      ...r,
+      submitted_details: view === "changes" ? null : r.submitted_details,
+      changes: view === "changes" ? r.changes : null,
+    });
+  },
+  async decide(id, event, version, corrections) {
+    const r = records.get(id)!;
+    if (
+      r.row_version !== version.row_version ||
+      r.submission_id !== version.submission_id
+    )
+      throw new ApiError("stale", 409);
+    r.status =
+      event === "start"
+        ? "under_review"
+        : event === "approve"
+          ? "approved"
+          : "changes_requested";
+    r.assigned_to_user_id = "sample-reviewer";
+    r.row_version++;
+    if (corrections) r.corrections = structuredClone(corrections);
+    r.history.push({
+      action_type: event === "start" ? "started" : r.status,
+      to_status: r.status,
+      actor_user_id: "sample-reviewer",
+      occurred_at: new Date().toISOString(),
+      review_worker_submission_id: r.submission_id,
+    });
+    return structuredClone(r);
+  },
+  async document() {
+    return new Blob(
+      ["Sample submitted identity document for the Codespaces preview."],
+      { type: "text/plain" },
+    );
+  },
+  async formFile() {
+    return new Blob(["Sample questionnaire attachment."], {
+      type: "text/plain",
+    });
+  },
+};
+
+// The worker preview follows Ahmed's profile and additional roles in this browser session.
+const ownIds = new Set(["sample-profile"]);
+export const previewWorker = {
+  async mine(offset: number, limit: number) {
+    return [...records.values()]
+      .filter((r) => ownIds.has(r.id))
+      .slice(offset, offset + limit)
+      .map((r) => structuredClone(r));
+  },
+  async own(id: string) {
+    if (!ownIds.has(id)) throw new ApiError("missing", 404);
+    return structuredClone(records.get(id)!);
+  },
+  async notifications(offset: number, limit: number) {
+    return [...records.values()]
+      .filter((r) => ownIds.has(r.id))
+      .flatMap((r) =>
+        r.history
+          .filter(
+            (h) =>
+              h.to_status === "approved" || h.to_status === "changes_requested",
+          )
+          .map((h, i) => ({
+            id: r.id + i,
+            review_id: r.id,
+            title:
+              h.to_status === "approved"
+                ? "Review approved"
+                : "Corrections requested",
+            message: r.corrections.map((c) => c.instruction).join(" "),
+            created_at: h.occurred_at,
+          })),
+      )
+      .slice(offset, offset + limit);
+  },
+  async amend() {
+    return;
+  },
+  submitRole(
+    name: [string, string],
+    experience: number | undefined,
+    revision?: { id: string; row_version: number },
+    formAnswers?: Record<string, unknown>,
+  ) {
+    const old = revision ? records.get(revision.id) : undefined;
+    if (revision && old?.row_version !== revision.row_version)
+      throw new ApiError("stale", 409);
+    const id =
+      old?.status === "changes_requested" ? old.id : crypto.randomUUID();
+    if (!records.has(id)) {
+      seed(id, "role", ["Ahmed Hasan", "أحمد حسن"], "pending_review");
+      ownIds.add(id);
+    }
+    const r = records.get(id)!;
+    const previous = structuredClone(r);
+    if (id === old?.id) {
+      revisions.set(r.submission_id, previous);
+      r.history.push({
+        action_type: "resubmitted",
+        actor_user_id: null,
+        to_status: "pending_review",
+        occurred_at: new Date().toISOString(),
+        review_worker_submission_id: (r.submission_id = crypto.randomUUID()),
+      });
+      r.revision++;
+      r.row_version++;
+    }
+    r.status = "pending_review";
+    r.assigned_to_user_id = null;
+    r.submitted_at = new Date().toISOString();
+    r.submitted_details!.role = {
+      name_en: name[0],
+      name_ar: name[1],
+      experience_years: experience ?? null,
+    };
+    if (formAnswers)
+      Object.assign((r.submitted_details!.forms as { answers: unknown }[])[0], {
+        answers: formAnswers,
+      });
+    return { id };
+  },
+};

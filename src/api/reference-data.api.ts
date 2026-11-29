@@ -41,7 +41,7 @@ export const referenceDataApi = {
       z.object({ regions: z.array(regionSchema) }),
       "public",
     ),
-  cities: (countryId: string, regionId: string, signal?: AbortSignal) =>
+  cities: (countryId?: string, regionId?: string, signal?: AbortSignal) =>
     request(
       {
         method: "GET",

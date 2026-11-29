@@ -77,7 +77,7 @@ export function FormPreview({ blueprint }: { blueprint: Blueprint }) {
           return (
             <section key={question.question_key} className="forms-stack">
               {heading && heading !== previousHeading && <h3>{heading}</h3>}
-              <PreviewQuestion
+              <AnswerField
                 question={question}
                 answer={answers[question.question_key]}
                 label={label}
@@ -102,7 +102,7 @@ export function FormPreview({ blueprint }: { blueprint: Blueprint }) {
     </section>
   );
 }
-function PreviewQuestion({
+export function AnswerField({
   question,
   answer,
   label,

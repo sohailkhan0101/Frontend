@@ -83,7 +83,7 @@ The module IDs are stable planning identifiers. A contributor can take one modul
 | M03 | Staff access and permissions | Phase 1 | Foundation present | Admin shell and staff access. Depends on authenticated Admin session and permission-aware navigation. |
 | M04 | Taxonomy | Phase 1 | Frontend complete · live acceptance pending | Admin taxonomy browser/editor. Depends on M03 and taxonomy lookups. |
 | M05 | Master data | Phase 2 | Navigation prepared | Admin master-data lists. Depends on M03 and seeded reference-data behavior. Locations are read-only lookup data and are outside this Admin module. |
-| M06 | Profile and role reviews | Phase 3 | Planned | Admin review queue, evidence, comparison, decisions. Depends on M02, M03, and review revision contracts. |
+| M06 | Profile and role reviews | Phase 3 | Frontend implemented · live acceptance pending | Admin review queue, evidence, comparison, decisions. Depends on M02, M03, and review revision contracts. |
 | M07 | Event and job publishing | Phase 4 | Draft authoring started | Event and opportunity directories, event workspace and linked drafts. Publication lifecycle remains planned. |
 | M08 | Public opportunity discovery | Phase 4 | Foundation present | Public jobs and details, currently using sample data in development. Depends on M04, M05, and public jobs contracts. |
 | M09 | Worker applications and invitations | Phase 5 | Planned | Worker apply, invitations, tracking, withdrawal. Depends on M02, M06, M07, M08, and forms. |
@@ -184,6 +184,8 @@ Countries, regions, and cities are seeded lookup data used by worker and job wor
 **Primary API surface.** `GET /admin/reviews`, review detail/history/change views, evidence download/preview, start/approve/request-changes actions, worker review status and notifications, profile amend, additional-role draft/submit, and role resubmission endpoints.
 
 **Definition of done.** A reviewer can identify the worker, scope, status, handler, submission version, evidence, differences, and decision history. A worker can see localized instructions and resubmit any editable correction. Bank evidence respects both review and finance permissions.
+
+**Current repository coverage.** The Admin queues support revision-specific evidence, full and changes views, history, and versioned decisions. My reviews provides worker instructions, messages, profile amendment and additional-role submission. Live acceptance with reviewer, worker and finance permissions remains pending.
 
 ### M07 · Event and job publishing
 

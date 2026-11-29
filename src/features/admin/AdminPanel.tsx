@@ -8,6 +8,7 @@ import { StaffAccess } from "./StaffAccess";
 import { Taxonomy, taxonomyUrl } from "./taxonomy/Taxonomy";
 import { collections, hierarchy, shared } from "./taxonomy/catalogue";
 import { MasterData } from "./master-data/MasterData";
+import { Reviews } from "../reviews/Reviews";
 import { Publishing } from "./events/Publishing";
 import { FormsAdmin, formsView, formViews } from "./forms/FormsAdmin";
 import "./admin.css";
@@ -39,6 +40,11 @@ export function AdminPanel() {
   const showForms = formsExpanded ?? inForms;
   useEffect(() => setFormsExpanded(undefined), [inForms]);
   const activeFormsView = formsView(search.get("view"));
+  const inReviews=section==="reviews";
+  const reviewScope=search.get("scope")==="role"?"role":"profile";
+  const [reviewExpanded,setReviewExpanded]=useState<boolean>();
+  const showReviews=reviewExpanded??inReviews;
+  useEffect(()=>setReviewExpanded(undefined),[inReviews]);
   const inPublishing = section === "events-jobs";
   const publishingView = search.get("view") === "jobs" ? "jobs" : "events";
   const [publishingExpanded, setPublishingExpanded] = useState<boolean>();
@@ -75,6 +81,13 @@ export function AdminPanel() {
                 <strong>{index ? (ar ? "المصطلحات المشتركة" : "Shared terms") : (ar ? "التسلسل المهني" : "Occupational hierarchy")}</strong>
                 {group.map(k => <Link key={k} to={taxonomyUrl(k)} aria-current={inTaxonomy && (search.get("origin") || search.get("view") || "roles") === k ? "page" : undefined} onClick={() => setMenuOpen(false)}>{collections[k][i]}</Link>)}</div>)}</div>}
             </div>
+          ) : slug === "reviews" ? (
+            <div key={slug} className="tax-nav">
+              <button className="tax-nav-toggle" data-active={inReviews} aria-expanded={showReviews} onClick={()=>setReviewExpanded(!showReviews)}><Icon size={18}/>{name[i]}<ChevronDown size={15}/></button>
+              {showReviews && <div className="tax-nav-links"><div>{(["profile","role"] as const).map(scope=>
+                <Link key={scope} to={"/admin/reviews?scope="+scope} aria-current={inReviews&&reviewScope===scope?"page":undefined} onClick={()=>setMenuOpen(false)}>
+                  {scope==="profile"?(ar?"مراجعات الملفات":"Profile reviews"):(ar?"مراجعات الأدوار":"Role reviews")}</Link>)}</div></div>}
+            </div>
           ) : slug === "events-jobs" ? (
             <div key={slug} className="tax-nav">
               <button className="tax-nav-toggle" data-active={inPublishing} aria-expanded={showPublishing}
@@ -109,12 +122,12 @@ export function AdminPanel() {
         </nav>
       </aside>
       <main className="admin-main">
-        <div key={section ?? "overview"} className={section === "staff" || inTaxonomy || inMasterData || inForms || inPublishing ? "admin-content admin-directory" : "admin-content"}>
-        {!inTaxonomy && !inMasterData && !inForms && !inPublishing && <div className={section === "staff" ? "admin-staff-heading" : "admin-banner"}>
+        <div key={section ?? "overview"} className={section === "staff" || inTaxonomy || inMasterData || inForms || inPublishing || inReviews ? "admin-content admin-directory" : "admin-content"}>
+        {!inReviews && !inTaxonomy && !inMasterData && !inForms && !inPublishing && <div className={section === "staff" ? "admin-staff-heading" : "admin-banner"}>
           <h1>{current ? current.name[i] : overview}</h1>
           <p>{current ? current.scope[i] : ar ? "مساحة إدارة مطلوب من مجموعة ليجند" : "Matloob administration by Legend Group"}</p>
         </div>}
-        {inPublishing ? <Publishing key={location.key} kind={publishingView}/> : inTaxonomy ? <Taxonomy/> : inMasterData ? <MasterData /> : inForms ?
+        {inReviews ? <Reviews key={reviewScope} scope={reviewScope}/> : inPublishing ? <Publishing key={location.key} kind={publishingView}/> : inTaxonomy ? <Taxonomy/> : inMasterData ? <MasterData /> : inForms ?
           <FormsAdmin key={location.key}
             view={activeFormsView} initiallyUncategorized={search.get("category") === "uncategorized"} /> : section === "staff" ? <StaffAccess /> : current ? (
           <section className="admin-planned">

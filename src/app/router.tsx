@@ -1,3 +1,4 @@
+import { WorkerReviews } from "../features/reviews/WorkerReviews";
 import { AdminPanel } from "../features/admin/AdminPanel";
 import { PaymentPage } from "../features/onboarding/payment-details/PaymentPage";
 import { ReviewPage } from "../features/onboarding/review/ReviewPage";
@@ -39,6 +40,7 @@ export function AppRouter() {
     <BrowserRouter>
       <Routes>
         {/* Public Routes outside AccountShell */}
+        <Route path="/profile/reviews" element={<WorkerReviews/>}/>
         <Route path="/admin/:section?" element={<AdminPanel />} />
         {import.meta.env.DEV && (["signed-out", "signed-in"] as const).map(state => (
           <Route key={state} path={`/preview/jobs-${state}`} element={
