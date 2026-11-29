@@ -1,3 +1,4 @@
+import { displayDate } from "../../utils/date-format";
 import { inProfileSection, type ProfileSection } from "./CandidateProfile";
 import { ReviewSectionHeading } from "./ReviewSectionHeading";
 import type { ReactNode } from "react";
@@ -23,6 +24,7 @@ export function ProfileDetails({
   const v = p.values;
   function value(key: string, localized = false) {
     const raw = v[key];
+    if (key === "birth" && raw) return displayDate(raw);
     const locationLabel = v[`${key}Label${locale === "ar" ? "Ar" : "En"}`];
     if (localized && raw && locationLabel) return locationLabel;
     return raw

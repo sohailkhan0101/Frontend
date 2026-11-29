@@ -446,9 +446,24 @@
 
 .date-calendar .rdp-dropdown_root {
   padding: 4px 6px;
+  border: 1px solid var(--border);
   border-radius: 6px;
-  background: var(--brand-soft);
-  color: var(--primary);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.date-calendar .rdp-dropdown,
+.date-calendar .rdp-dropdown option {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+}
+
+.date-calendar .rdp-dropdown_root .rdp-chevron {
+  width: 16px;
+  fill: var(--secondary);
 }
 
 .registration-review .section-title h2:has(svg) {

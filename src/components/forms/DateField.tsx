@@ -5,6 +5,7 @@ import { arSA, enUS } from "react-day-picker/locale";
 import "react-day-picker/style.css";
 import { Input } from "../ui/primitives";
 import { usePreferences } from "../../stores/preferences";
+import { displayDate, toIsoDate } from "../../utils/date-format";
 import { z } from "zod";
 
 function parseDate(value?: string) {
@@ -92,12 +93,12 @@ export function DateField({
         label={label}
         required={required}
         error={error}
-        value={value}
-        placeholder="YYYY-MM-DD"
+        value={displayDate(value)}
+        placeholder="DD-MM-YYYY"
         dir="ltr"
         maxLength={10}
         autoComplete="off"
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => onChange(toIsoDate(e.target.value))}
         onClick={() => panel.current?.showPopover()}
         onKeyDown={(e) => {
           if (e.key === "ArrowDown") {

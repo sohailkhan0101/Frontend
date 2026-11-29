@@ -1,3 +1,4 @@
+import { displayDate } from "../../utils/date-format";
 import { inProfileSection, type ProfileSection } from "./CandidateProfile";
 import { ReviewSectionHeading } from "./ReviewSectionHeading";
 import type { ReactNode } from "react";
@@ -120,7 +121,7 @@ export function LiveProfileDetails({
           {row("fullNameAr", p?.full_name_ar)}
           {row("email", data.progress.email)}
           {row("phone", data.progress.phone_e164)}
-          {row("birth", p?.date_of_birth)}
+          {row("birth", p?.date_of_birth && displayDate(p.date_of_birth))}
           {row("gender", p ? t(p.gender === "Male" ? "male" : "female") : null)}
           {row("nationality", ref(p?.nationality_country_id))}
           {row("residence", ref(p?.residence_country_id))}
