@@ -330,6 +330,20 @@ it("creates option-specific follow-ups, and clears references when an option or 
     options: [bus],
   });
   expect(removed.groups).toEqual([blueprint.groups[1]]);
+  const legacy = (group: string) => ({
+    group,
+    is_strict: false,
+    failure_message_en: "Prefer this answer",
+    failure_message_ar: "تفضّل هذه الإجابة",
+  });
+  const retained = legacy(blueprint.groups[1].key);
+  const edited = changePlacement(
+    { ...blueprint, eligibility: [legacy(blueprint.groups[0].key), retained] },
+    parent,
+    { ...parent, options: [bus] },
+  );
+  expect(edited.eligibility).toEqual([retained]);
+  expect(ruleIssues(edited, await createPreviewStore().lookups())).toEqual([]);
   expect(
     removed.questions.find((q) => q.question_key === first.child.question_key)
       ?.visibility_group,

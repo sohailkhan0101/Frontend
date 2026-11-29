@@ -16,11 +16,7 @@ import {
 } from "./placements";
 import { FollowUp } from "./FollowUp";
 import { QuestionFields } from "./QuestionFields";
-import {
-  questionLabel,
-  ConditionGroupFields,
-  PreferenceEditor,
-} from "./RulesEditor";
+import { questionLabel, ConditionGroupFields } from "./RulesEditor";
 import {
   Bilingual,
   Check,
@@ -1109,7 +1105,6 @@ export function DefinitionEditor({
                                 <ConditionGroupFields
                                   group={group}
                                   lookups={lookups}
-                                  choiceOnly
                                   questions={outline
                                     .filter(
                                       (r) =>
@@ -1262,11 +1257,6 @@ export function DefinitionEditor({
                 </div>
               </section>
             )}
-            <PreferenceEditor
-              blueprint={blueprint}
-              lookups={lookups}
-              onChange={setBlueprint}
-            />
             {issues.length > 0 && (
               <ul className="forms-error" aria-live="polite">
                 {issues.map((issue, index) => (

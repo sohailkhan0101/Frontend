@@ -194,11 +194,11 @@ export function changePlacement(
       }
       return [condition];
     });
-    if (conditions.length === 0 && group.conditions.length)
+    if (conditions.length === 0 && group.conditions.length) {
       cleared.add(group.key);
-    const used =
-      !cleared.has(group.key) &&
-      questions.some((q) => q.visibility_group === group.key);
+      return [];
+    }
+    const used = questions.some((q) => q.visibility_group === group.key);
     if (!used && !eligible.has(group.key)) return [];
     return [{ ...group, conditions }];
   });
@@ -208,5 +208,12 @@ export function changePlacement(
         ? { ...q, visibility_group: null }
         : q,
     );
-  return { ...blueprint, questions, groups };
+  return {
+    ...blueprint,
+    questions,
+    groups,
+    eligibility: blueprint.eligibility.filter(
+      (rule) => !cleared.has(rule.group),
+    ),
+  };
 }

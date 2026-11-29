@@ -545,12 +545,10 @@ dialog:has(.forms-question-dialog) .dialog-heading h2 {
   padding-block-start: 10px;
   border-block-start: 1px solid var(--border);
 }
-.forms-trigger-editor summary,
-.forms-preferences summary {
+.forms-trigger-editor summary {
   cursor: pointer;
   font-weight: 600;
 }
-.forms-trigger-editor[open] > summary,
-.forms-preferences[open] > summary {
+.forms-trigger-editor[open] > summary {
   margin-block-end: 12px;
 }

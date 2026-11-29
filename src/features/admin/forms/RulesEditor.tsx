@@ -1,7 +1,7 @@
 import { Button } from "../../../components/ui/primitives";
-import { Bilingual, Check, Dropdown, Text, useFormsText } from "./fields";
-import type { Blueprint, Condition, Group, Lookups, Question } from "./model";
-import { choice, numeric, presence, range, setOperator } from "./rules";
+import { Dropdown, useFormsText } from "./fields";
+import type { Condition, Group, Lookups, Question } from "./model";
+import { choice } from "./rules";
 
 export const questionLabel = (
   question: Question,
@@ -12,146 +12,15 @@ export const questionLabel = (
     question.text_ar || question.text_en || "سؤال بلا عنوان",
   );
 
-export function PreferenceEditor({
-  blueprint,
-  lookups,
-  onChange,
-}: {
-  blueprint: Blueprint;
-  lookups: Lookups;
-  onChange: (blueprint: Blueprint) => void;
-}) {
-  const t = useFormsText();
-  return (
-    <details className="forms-card forms-preferences">
-      <summary>{t("Answer preferences", "تفضيلات الإجابات")}</summary>
-      <div className="forms-stack">
-        {blueprint.eligibility.map((rule, index) => {
-          const group = blueprint.groups.find((g) => g.key === rule.group);
-          function updateMessage(values: Partial<typeof rule>) {
-            onChange({
-              ...blueprint,
-              eligibility: blueprint.eligibility.map((item, i) =>
-                i === index ? { ...item, ...values, is_strict: false } : item,
-              ),
-            });
-          }
-          return (
-            <section className="forms-card forms-stack" key={rule.group}>
-              {group && (
-                <ConditionGroupFields
-                  group={group}
-                  questions={blueprint.questions}
-                  lookups={lookups}
-                  onChange={(next) => {
-                    const shared = blueprint.questions.some(
-                      (q) => q.visibility_group === group.key,
-                    );
-                    if (!shared)
-                      onChange({
-                        ...blueprint,
-                        groups: blueprint.groups.map((g) =>
-                          g.key === group.key ? next : g,
-                        ),
-                      });
-                    else {
-                      const key = crypto.randomUUID();
-                      onChange({
-                        ...blueprint,
-                        groups: [...blueprint.groups, { ...next, key }],
-                        eligibility: blueprint.eligibility.map((item, i) =>
-                          i === index ? { ...item, group: key } : item,
-                        ),
-                      });
-                    }
-                  }}
-                />
-              )}
-              <Bilingual
-                label={[
-                  "Message when preference is unmet",
-                  "رسالة عدم استيفاء التفضيل",
-                ]}
-                en={rule.failure_message_en}
-                ar={rule.failure_message_ar}
-                onEn={(failure_message_en) =>
-                  updateMessage({ failure_message_en })
-                }
-                onAr={(failure_message_ar) =>
-                  updateMessage({ failure_message_ar })
-                }
-              />
-              <div>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={() => {
-                    const eligibility = blueprint.eligibility.filter(
-                      (_, i) => i !== index,
-                    );
-                    const used =
-                      blueprint.questions.some(
-                        (q) => q.visibility_group === rule.group,
-                      ) || eligibility.some((r) => r.group === rule.group);
-                    onChange({
-                      ...blueprint,
-                      eligibility,
-                      groups: used
-                        ? blueprint.groups
-                        : blueprint.groups.filter((g) => g.key !== rule.group),
-                    });
-                  }}
-                >
-                  {t("Remove preference", "إزالة التفضيل")}
-                </Button>
-              </div>
-            </section>
-          );
-        })}
-        <div>
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={!blueprint.questions.length}
-            onClick={() => {
-              const key = crypto.randomUUID();
-              onChange({
-                ...blueprint,
-                groups: [
-                  ...blueprint.groups,
-                  { key, match_mode: "all", conditions: [] },
-                ],
-                eligibility: [
-                  ...blueprint.eligibility,
-                  {
-                    group: key,
-                    is_strict: false,
-                    failure_message_en: "",
-                    failure_message_ar: "",
-                  },
-                ],
-              });
-            }}
-          >
-            {t("Add preference", "إضافة تفضيل")}
-          </Button>
-        </div>
-      </div>
-    </details>
-  );
-}
-
 export function ConditionGroupFields({
   group,
   questions,
   lookups,
-  choiceOnly = false,
   onChange,
 }: {
   group: Group;
   questions: Question[];
   lookups: Lookups;
-  choiceOnly?: boolean;
   onChange: (group: Group) => void;
 }) {
   const t = useFormsText();
@@ -174,7 +43,6 @@ export function ConditionGroupFields({
           <ConditionFields
             condition={condition}
             questions={questions}
-            choiceOnly={choiceOnly}
             lookups={lookups}
             onChange={(next) =>
               onChange({
@@ -225,13 +93,11 @@ export function ConditionGroupFields({
 }
 function ConditionFields({
   condition,
-  choiceOnly,
   questions,
   lookups,
   onChange,
 }: {
   condition: Condition;
-  choiceOnly: boolean;
   questions: Question[];
   lookups: Lookups;
   onChange: (next: Condition) => void;
@@ -249,9 +115,7 @@ function ConditionFields({
           .find((format) => format.code === "boolean")
           ?.operators.find((op) => op === "equals" || op === "eq") ?? "equals")
       : "selected";
-  const allowed = choiceOnly
-    ? supported.filter((op) => op === triggerOperator(question))
-    : supported;
+  const allowed = supported.filter((op) => op === triggerOperator(question));
   const updateValue = (comparison_value: unknown) =>
     onChange({ ...condition, comparison_value });
   const value = condition.comparison_value;
@@ -265,27 +129,22 @@ function ConditionFields({
           onChange={(source_key) =>
             onChange({
               source_key,
-              operator: choiceOnly
-                ? triggerOperator(
-                    questions.find((q) => q.question_key === source_key),
-                  )
-                : "",
+              operator: triggerOperator(
+                questions.find((q) => q.question_key === source_key),
+              ),
               comparison_value: null,
             })
           }
           items={questions
             .filter(
-              (q) =>
-                !choiceOnly ||
-                choice(q.question_type) ||
-                q.question_type === "boolean",
+              (q) => choice(q.question_type) || q.question_type === "boolean",
             )
             .map((item) => ({
               value: item.question_key,
               label: questionLabel(item, t),
             }))}
         />
-        {(!choiceOnly || !allowed.includes(condition.operator)) && (
+        {!allowed.includes(condition.operator) && (
           <Dropdown
             label={t("Operator", "عامل المقارنة")}
             empty={t("Choose an operator", "اختر عاملًا")}
@@ -312,46 +171,20 @@ function ConditionFields({
       </div>
       {question &&
         allowed.includes(condition.operator) &&
-        !presence(condition.operator) &&
         (choice(question.question_type) ? (
-          setOperator(condition.operator) ? (
-            <fieldset className="forms-stack">
-              <legend>
-                {t("Compare with these choices", "المقارنة مع هذه الخيارات")}
-              </legend>
-              {question.options.map((option) => {
-                const values = Array.isArray(value) ? value : [];
-                return (
-                  <Check
-                    key={option.option_key}
-                    label={t(option.label_en, option.label_ar)}
-                    checked={values.includes(option.option_key)}
-                    onChange={(checked) =>
-                      updateValue(
-                        checked
-                          ? [...values, option.option_key]
-                          : values.filter((key) => key !== option.option_key),
-                      )
-                    }
-                  />
-                );
-              })}
-            </fieldset>
-          ) : (
-            <Dropdown
-              label={t("Choice", "الخيار")}
-              empty={t("Choose a value", "اختر قيمة")}
-              value={condition.option_key ?? ""}
-              items={question.options.map((option) => ({
-                value: option.option_key,
-                label: t(option.label_en, option.label_ar),
-              }))}
-              onChange={(option_key) =>
-                onChange({ ...condition, option_key: option_key || null })
-              }
-            />
-          )
-        ) : question.question_type === "boolean" ? (
+          <Dropdown
+            label={t("Choice", "الخيار")}
+            empty={t("Choose a value", "اختر قيمة")}
+            value={condition.option_key ?? ""}
+            items={question.options.map((option) => ({
+              value: option.option_key,
+              label: t(option.label_en, option.label_ar),
+            }))}
+            onChange={(option_key) =>
+              onChange({ ...condition, option_key: option_key || null })
+            }
+          />
+        ) : (
           <Dropdown
             label={t("Answer", "الإجابة")}
             empty={t("Choose an answer", "اختر إجابة")}
@@ -362,53 +195,6 @@ function ConditionFields({
             value={typeof value === "boolean" ? (value ? "yes" : "no") : ""}
             onChange={(answer) => updateValue(answer ? answer === "yes" : null)}
           />
-        ) : (
-          <div className="forms-grid">
-            {(range(condition.operator) ? [0, 1] : [0]).map((index) => {
-              const isRange = range(condition.operator);
-              const rangeValues = Array.isArray(value) ? value : [null, null];
-              const shown = isRange ? rangeValues[index] : value;
-              return (
-                <Text
-                  key={index}
-                  label={
-                    isRange
-                      ? index
-                        ? t("Upper bound", "الحد الأعلى")
-                        : t("Lower bound", "الحد الأدنى")
-                      : t("Comparison value", "قيمة المقارنة")
-                  }
-                  type={
-                    numeric(question.question_type)
-                      ? "number"
-                      : question.question_type === "date"
-                        ? "date"
-                        : "text"
-                  }
-                  step={question.question_type === "decimal" ? "any" : 1}
-                  value={
-                    typeof shown === "number" || typeof shown === "string"
-                      ? shown
-                      : ""
-                  }
-                  onChange={(input) => {
-                    const next = !input
-                      ? null
-                      : numeric(question.question_type)
-                        ? Number(input)
-                        : input;
-                    updateValue(
-                      isRange
-                        ? rangeValues.map((item, current) =>
-                            current === index ? next : item,
-                          )
-                        : next,
-                    );
-                  }}
-                />
-              );
-            })}
-          </div>
         ))}
     </>
   );

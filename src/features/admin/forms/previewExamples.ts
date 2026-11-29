@@ -180,7 +180,6 @@ function createFormExamples(eveningBankQuestion: BankDetail) {
       help_ar: "استخدم شهادة حديثة تحمل اسمك وتاريخ الدورة.",
     },
   );
-  const preferenceGroup = crypto.randomUUID();
 
   const languages = ["Visitor support", "دعم الزوار"] as const;
   const greeting = question(
@@ -279,26 +278,6 @@ function createFormExamples(eveningBankQuestion: BankDetail) {
                 comparison_value: true,
               },
             ],
-          },
-          {
-            key: preferenceGroup,
-            match_mode: "all",
-            conditions: [
-              {
-                source_key: years.question_key,
-                operator: "gte",
-                comparison_value: 2,
-              },
-            ],
-          },
-        ],
-        eligibility: [
-          {
-            group: preferenceGroup,
-            is_strict: false,
-            failure_message_en:
-              "Two years of live sound experience is preferred.",
-            failure_message_ar: "يُفضّل وجود سنتين من الخبرة في الصوت المباشر.",
           },
         ],
       },
