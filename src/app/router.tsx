@@ -1,3 +1,4 @@
+import { AdminPanel } from "../features/admin/AdminPanel";
 import { PaymentPage } from "../features/onboarding/payment-details/PaymentPage";
 import { ReviewPage } from "../features/onboarding/review/ReviewPage";
 import { ProfilePage } from "../features/profile/ProfilePage";
@@ -42,6 +43,7 @@ export function AppRouter() {
     <BrowserRouter>
       <Routes>
         {/* Public Routes outside AccountShell */}
+        <Route path="/admin/:section?" element={<AdminPanel />} />
         <Route path="/" element={<SplashScreen />} />
         <Route path="/language" element={<LanguageSelection />} />
         <Route

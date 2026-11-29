@@ -1,0 +1,15 @@
+import { UsersRound, Network, Database, ClipboardCheck, CalendarDays, Inbox, CalendarClock, Star, Wallet, ChartColumn, ListChecks } from "lucide-react";
+
+export const adminSections = [
+  { slug: "staff", name: ["Staff access", "حسابات الموظفين"], icon: UsersRound, scope: ["Business admin accounts and assigned roles", "حسابات الإدارة والأدوار المعيّنة"] },
+  { slug: "taxonomy", name: ["Occupational catalogue", "الدليل المهني"], icon: Network, scope: ["Categories, subcategories, roles and related skills", "الفئات والفئات الفرعية والأدوار والمهارات المرتبطة بها"] },
+  { slug: "master-data", name: ["Master data", "البيانات المرجعية"], icon: Database, scope: ["Shared choices, banks and document rules", "الخيارات المشتركة والبنوك وقواعد المستندات"] },
+  { slug: "reviews", name: ["Profile & role reviews", "مراجعات الملفات والأدوار"], icon: ClipboardCheck, scope: ["Submissions, evidence and review decisions", "الطلبات والأدلة وقرارات المراجعة"] },
+  { slug: "events-jobs", name: ["Events & jobs", "الفعاليات والوظائف"], icon: CalendarDays, scope: ["Event planning, job publishing and application windows", "تخطيط الفعاليات ونشر الوظائف وفترات التقديم"] },
+  { slug: "applications", name: ["Applicants & invitations", "المتقدمون والدعوات"], icon: Inbox, scope: ["Invitations, shortlists, proposals and selection", "الدعوات والقوائم المختصرة والعروض والاختيار"] },
+  { slug: "assignments", name: ["Assignments & rosters", "التكليفات والجداول"], icon: CalendarClock, scope: ["Dated shifts, confirmed bookings and staffing changes", "الورديات والحجوزات المؤكدة وتغييرات التوظيف"] },
+  { slug: "assessments", name: ["Worker assessments", "تقييمات العاملين"], icon: Star, scope: ["Post-assignment performance and behaviour reviews", "مراجعات الأداء والسلوك بعد التكليف"] },
+  { slug: "payments", name: ["Payment records", "سجلات المدفوعات"], icon: Wallet, scope: ["External payments, revisions and receipts", "المدفوعات الخارجية والتعديلات والإيصالات"] },
+  { slug: "reports", name: ["Reports", "التقارير"], icon: ChartColumn, scope: ["Financial and operational reports and exports", "التقارير المالية والتشغيلية وتصديرها"] },
+  { slug: "forms", name: ["Forms & question bank", "النماذج وبنك الأسئلة"], icon: ListChecks, scope: ["Role and job forms, branching and reusable questions", "نماذج الأدوار والوظائف والأسئلة الشرطية والقابلة لإعادة الاستخدام"] },
+] as const;
