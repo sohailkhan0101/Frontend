@@ -1,0 +1,335 @@
+# Matloob frontend implementation plan
+
+This is the central working document for the Matloob frontend. It translates the approved product scenarios and the frontend API integration guide into an implementation map that every contributor can use before changing a screen, API adapter, or shared component.
+
+The source documents remain authoritative for detailed scenarios and endpoint contracts:
+
+- [Approved frontend scenarios](FRONTEND_FEATURE_SCENARIOS.md) describes user journeys, business decisions, permissions, and outcomes.
+- [Frontend API integration guide](FRONTEND_API_INTEGRATION_GUIDE.md) describes request and response contracts, authentication, revisions, errors, pagination, uploads, and endpoint-specific rules.
+- `openapi.json` is the generated API schema. Check it when a contract appears to differ from either guide.
+
+This document is a coordination layer. It records ownership boundaries, dependencies, implementation status, and the definition of done. It does not replace the source documents.
+
+## How to maintain this document
+
+Every implementation commit must update the relevant module entry when the change affects scope, status, routes, API coverage, dependencies, or an open decision. A commit that changes only copy, styling, or tests may update the module's progress note when that helps the next contributor understand the current state.
+
+Before editing a module:
+
+1. Pull the latest `main` and inspect the module entry here.
+2. Read the matching scenario section and API guide section.
+3. Confirm the endpoint shape in `openapi.json` if the guides and existing code disagree.
+4. Preserve the shared session, request, error, revision, locale, and upload conventions below.
+5. Run the relevant tests and a production build.
+
+After editing a module:
+
+1. Update this document with what is complete, what remains, and any new backend or design dependency.
+2. Record unresolved contract questions instead of guessing silently.
+3. Commit the implementation and documentation together when both changed.
+4. Push the commit to `main` according to the repository workflow.
+
+Statuses used below are deliberately conservative:
+
+- **Foundation present** means the repository has a working implementation or preview, but the complete live API journey may still need verification.
+- **Shell present** means navigation or a planned placeholder exists without the complete workflow.
+- **Planned** means the module is described and bounded but implementation has not started.
+- **Blocked** means implementation depends on a backend contract, permission, asset, or product decision that is not available yet.
+
+## Product model and non-negotiable rules
+
+### Actors
+
+- A visitor can choose a language and browse published public opportunities without an account.
+- A worker creates an account, verifies contacts, completes a profile, applies for work, responds to invitations, and views assignments, messages, and personal history.
+- A Super Admin provisions staff and can perform the business actions allowed by its permissions.
+- Profile Review Admins review worker profiles and evidence.
+- Operations Admins manage events, jobs, applications, selection, rosters, and assignment changes according to their permissions.
+- Finance users record and report external payments according to finance permissions.
+- Policy and Compliance users manage the actions granted to their assigned role.
+- The internal Developer role is an implementation role. It remains hidden from user-facing role selectors and navigation.
+
+### State and decision boundaries
+
+- A published event and a published job are required for public discovery. The job's application window independently controls whether a worker may apply. A published job remains visible when intake is paused or closed.
+- Applying and final selection are different actions. A worker can apply with a completed profile and the exact advertised role even while profile or role approval is pending or corrections are requested. Final selection requires current approval of both, accepted proposed terms, and available capacity.
+- Accepting an invitation records interest. It does not create an application and does not finalize a booking.
+- A booking is date-specific. A worker booked for Friday and Sunday occupies one place on each date while counting as one person for event-level totals. Applicant lists, rosters, revisions, cancellations, payments, and reports must preserve this distinction.
+- A worker's profile decision and each additional role decision have separate review lifecycles. The initial registration profile and its first role are reviewed together.
+- A saved draft is not a submitted revision. Save operations update the current draft. Submission creates the reviewable revision.
+- A role viewed for discovery does not modify the worker's active profile roles. Exact-role filtering and role-based ranking are separate interactions.
+
+### Shared frontend behavior
+
+- Arabic is the default locale. Language selection is available before registration and remains changeable after sign-in.
+- Keep access and registration tokens in memory. Never put tokens, passwords, OTPs, or personal drafts in URLs or logs.
+- Send browser credentials on API calls so the HttpOnly refresh cookie works. Use one browser/API host consistently, either `localhost` or `127.0.0.1`.
+- Restore progress from `GET /onboarding/me` after login, token exchange, refresh, and page reload. Local UI state cannot determine the current server step.
+- Use the latest `row_version` for mutable records. A 409 conflict requires reloading the current record and showing the user what changed before retrying.
+- Treat 401 as a session problem and refresh an access session once through the shared client. Do not retry mutations automatically.
+- Treat field validation, permission, conflict, missing-record, rate-limit, and network errors as distinct user-facing states. Preserve entered draft values when a save fails.
+- Use paginated responses as paginated data. Do not infer capacity, totals, or report amounts from the first page.
+- Use server-provided localized labels and status values where available. Keep English and Arabic display values together when creating or editing records.
+- Display uploads using the backend's allowed MIME types and size limits. Preview files in a modal where the file type permits it, and keep private evidence behind the relevant permission.
+
+## Module map
+
+The module IDs are stable planning identifiers. A contributor can take one module without taking on the entire phase, provided its dependencies are respected.
+
+| ID | Module | Scenario area | Current state | Primary owners and dependencies |
+| --- | --- | --- | --- | --- |
+| M01 | Worker account and access | Foundation | Foundation present | Auth UI, session store, locale. Depends on `/auth` contracts and provider configuration for OAuth. |
+| M02 | Worker onboarding and profile | Foundation | Foundation present | Onboarding, profile, documents, payment UI. Depends on M01 and reference data. |
+| M03 | Staff access and permissions | Phase 1 | Foundation present | Admin shell and staff access. Depends on authenticated Admin session and permission-aware navigation. |
+| M04 | Occupational catalogue | Phase 1 | Shell present | Admin taxonomy browser/editor. Depends on M03 and taxonomy lookups. |
+| M05 | Shared reference data | Phase 2 | Planned | Admin master-data lists. Depends on M03 and seeded reference-data behavior. |
+| M06 | Profile and role reviews | Phase 3 | Planned | Admin review queue, evidence, comparison, decisions. Depends on M02, M03, and review revision contracts. |
+| M07 | Event and job publishing | Phase 4 | Planned | Admin event/job authoring and lifecycle. Depends on M04, M05, M08, and dynamic forms where attached. |
+| M08 | Public opportunity discovery | Phase 4 | Foundation present | Public jobs and details, currently using sample data in development. Depends on M04, M05, and public jobs contracts. |
+| M09 | Worker applications and invitations | Phase 5 | Planned | Worker apply, invitations, tracking, withdrawal. Depends on M02, M06, M07, M08, and forms. |
+| M10 | Applicant review and selection | Phase 5 | Planned | Admin applicant review, proposals, confirmation, selection. Depends on M06, M07, and capacity-aware assignment contracts. |
+| M11 | Assignments and event operations | Phase 6 | Planned | Worker schedule, event roster, revisions, releases, cancellations. Depends on M10 and dated occurrence rules. |
+| M12 | Private worker assessments | Phase 7 | Planned | Authorized ratings and history. Depends on M11 and rating permissions. |
+| M13 | External payment records | Phase 7 | Planned | Finance payment records, receipts, revisions, voids. Depends on M05, M11, and finance permissions. |
+| M14 | Reporting and exports | Phase 7 | Planned | Operational and financial reports and exports. Depends on the completed source modules and report permissions. |
+| M15 | Dynamic forms and reusable questions | Phase 8 | Planned | Form builder, versions, rules, worker renderer, reviewer views. Depends on M04, M07, M09, and form contracts. |
+
+## Module specifications
+
+### M01 · Worker account and access
+
+**Purpose.** Let a visitor select a language, register, verify contact details, sign in, recover access, connect a provider, resume a pending account, and reach the correct saved destination.
+
+**User and staff journeys.**
+
+- Language selection defaults to Arabic and is persisted through the locale API.
+- Email/password registration creates a pending account and an in-memory registration session.
+- Email and phone verification support correction and resend cooldowns. A sent email is not treated as verified until the code is accepted.
+- Google and Apple use browser authorization and a one-time callback-code exchange. A verified provider email satisfies email verification, but the worker still verifies a phone and completes onboarding.
+- Login can return a registration session or an access session. The next destination comes from server progress and `must_change_password`.
+- Phone-code login, password recovery, password change, sign-out, refresh, and session restoration have explicit loading, success, expired, rate-limit, and failure states.
+
+**Primary API surface.** `GET/PATCH /auth/preferred-locale`, `POST /auth/register`, `POST /auth/login`, `POST /auth/registration/contacts`, `PATCH /auth/registration/contacts`, email and phone OTP endpoints, `POST /auth/registration/exchange`, OAuth authorize/callback/exchange/link endpoints, `GET /auth/me`, `POST /auth/refresh`, `POST /auth/logout`, `POST /auth/password/forgot`, `POST /auth/password/reset`, and `POST /auth/change-password`.
+
+**Definition of done.** A refreshed browser returns to the server-selected screen. Tokens remain in memory. OAuth cancellation and missing-email cases are recoverable. Provider buttons report backend unavailability without pretending to authenticate. Protected routes and Admin routes enforce the session and permission returned by the backend.
+
+**Current repository coverage.** `src/features/auth`, `src/api/login.api.ts`, `src/api/auth.api.ts`, `src/stores/session.ts`, and the OAuth callback are present. Live provider completion still requires backend credentials and callback configuration.
+
+### M02 · Worker onboarding and profile
+
+**Purpose.** Collect the profile data and evidence needed for review, allow workers to resume and correct it, and show the resulting profile state.
+
+**Sections.** Personal details, identity, health declaration, first role and work preferences, education, languages, certifications and documents, payment preference, review, submission, confirmation, and My Profile.
+
+**Important behavior.**
+
+- Date of birth must reject dates that make the worker younger than 18. Use the project date format and a simple inline date picker.
+- Identity numbers remain editable inputs on return. Existing values are masked by the display contract, but the field does not turn into a non-editable detail row.
+- Identity, health, education, language, certification, and bank evidence retain their row versions and file associations.
+- Disability and chronic-condition reports are separate documents. Bank transfer requires a bank, account holder details, IBAN, and the IBAN certificate. Cash does not.
+- Optional education can contain one record in the current product decision. Languages can contain multiple records.
+- Submission is one complete profile review. Corrections allow any editable profile field to be updated before resubmission.
+- Files are listed with a preview action that opens a modal. Keep the upload area aligned with the surrounding fields.
+
+**Primary API surface.** `GET /onboarding/me`, worker personal/identity/health endpoints, taxonomy and reference-data lookups, education/language endpoints, document upload/download/preview/delete actions, bank/payment endpoints, `GET /onboarding/me/review`, and `POST /onboarding/me/submit`.
+
+**Definition of done.** A worker can leave and return on another device, see the server's current step, update a saved record without losing unrelated fields, preview private files, submit only when required evidence is present, and understand correction instructions in the selected language.
+
+**Current repository coverage.** The onboarding flow, profile preview/live profile, date picker, file preview modal, and responsive shell are present. Live backend validation and full evidence journeys require integration testing.
+
+### M03 · Staff access and permissions
+
+**Purpose.** Give the Super Admin a safe way to provision business Admin accounts and make every Admin workflow follow effective permissions.
+
+**Rules.** Only a Super Admin can create an Admin, including another Super Admin. The form asks for email, initial password, and a business role. It asks for no worker name and creates no worker profile. Hide the internal Developer role. Staff can change their password after sign-in.
+
+**Primary API surface.** Admin role lookup and Admin account creation endpoints in the auth/admin contract, plus `/auth/me`, refresh, logout, and change-password.
+
+**Definition of done.** Navigation hides actions the current user cannot perform, direct URL access still receives backend permission errors, validation is field-specific, duplicate email and stale session states are clear, and the created role is shown with its localized name.
+
+**Current repository coverage.** The Admin shell and Staff Access screen are present with a responsive sidebar, search, pagination, create flow, and planned states. The shell is deliberately accessible in the development preview while live permission enforcement remains a backend responsibility.
+
+### M04 · Occupational catalogue
+
+**Purpose.** Maintain the bilingual category → subcategory → role hierarchy and its searchable relationships.
+
+**Capabilities.** Browse active entries, inspect inactive entries when permitted, search English/Arabic names, aliases and codes, filter by category, subcategory, skill, tag, event type, and engagement type, edit bilingual descriptions, move entries without changing identity, manage aliases and role associations, retire/reactivate entries, and resolve duplicate or stale edits.
+
+**Primary API surface.** Taxonomy category, subcategory, role, alias, skill, tag, event-type, engagement-type, industry, credential, and role-association endpoints described in the taxonomy sections of the API guide.
+
+**Definition of done.** Search results show hierarchy context, new ordered entries append after the highest existing order, inactive values are excluded from new worker selections, existing records retain retired labels, and 409 conflicts require reload before save.
+
+### M05 · Shared reference data
+
+**Purpose.** Maintain the bilingual choices used throughout worker, Admin, job, payment, and reporting workflows.
+
+**Managed data.** Banks, currencies, languages, education levels, experience levels, identity types, upload document types, and their active/retired state. Countries, regions, and cities are seeded, searchable, and read-only in the application.
+
+**Rules.** Codes are stable. New ordered records append automatically. Retired choices remain readable on existing records but do not appear in new selections. Document types carry allowed MIME types and expiry rules. The backend owns the upload limit and currency minor-unit policy.
+
+**Definition of done.** Each list supports permitted search/filtering, localized labels, active/inactive state, safe edits, conflict recovery, and preservation of historical values.
+
+### M06 · Profile and role reviews
+
+**Purpose.** Let reviewers inspect submitted versions and evidence, compare revisions, approve, request corrections, and preserve decision history.
+
+**Rules.** The initial profile, first role, documents, and applicable bank evidence form one Profile Review. An additional role has its own Role Review. Reviewers can view the full submission or changes only. Correction requests contain a specific field key and instruction. Approved profile or role edits create a new review while older approvals remain available.
+
+**Primary API surface.** `GET /admin/reviews`, review detail/history/change views, evidence download/preview, start/approve/request-changes actions, worker review status and notifications, profile amend, additional-role draft/submit, and role resubmission endpoints.
+
+**Definition of done.** A reviewer can identify the worker, scope, status, handler, submission version, evidence, differences, and decision history. A worker can see localized instructions and resubmit any editable correction. Bank evidence respects both review and finance permissions.
+
+### M07 · Event and job publishing
+
+**Purpose.** Author, preview, publish, schedule, pause, resume, cancel, and archive events and job opportunities.
+
+**Job data.** Bilingual titles and descriptions, occupational role, skills, experience, credentials, optional gender/nationality requirements, location, full venue and directions, pay visibility, timezone, single-period or dated shifts, breaks, headcount, application window, and attached forms.
+
+**Publication rules.** Both event and job must be published for discovery. Publication can be immediate or scheduled. Intake can be automatic, paused, or closed independently. A paused or closed published job remains visible. Publishing validation must identify missing bilingual content, dates, deadlines, shifts, or staffing values.
+
+**Primary API surface.** Admin event/job CRUD, preview, publish/schedule/unschedule/cancel/archive, application-control, shift and occurrence management, history/changes, options/lookups, and form attachment endpoints.
+
+**Definition of done.** Drafts resume safely, previews reflect public visibility and compensation settings, occurrence edits preserve omitted occurrences, publishing and intake transitions are auditable, and stale edits are rejected without overwriting newer work.
+
+### M08 · Public opportunity discovery
+
+**Purpose.** Let visitors and workers discover opportunities, inspect job/event details, filter results, and understand whether applications are available.
+
+**Discovery rules.** Public results require published event and job. Full venue is public. Compensation may be hidden by the publisher. An exact-role filter narrows results. Role browsing ranks exact matches first, then the worker's other active roles, similar roles, and remaining matching jobs. A role browse does not edit the profile.
+
+**Primary API surface.** `GET /events`, `GET /events/{id}`, `GET /jobs`, `GET /jobs/{id}`, public filter lookups, and application-eligibility when the worker opens Apply.
+
+**Current repository coverage.** `src/features/jobs` has the public jobs page, detail page, filters, pagination, loading/empty/error states, signed-in and signed-out previews, and application gate. Development still uses sample jobs. Before live wiring, verify whether multi-select filters map to repeated, comma-separated, or singular query parameters, and align venue visibility with the approved public-display contract.
+
+### M09 · Worker applications and invitations
+
+**Purpose.** Let an eligible worker answer job-specific questions, apply, track applications, withdraw when allowed, and respond to invitations.
+
+**Rules.** Eligibility requires a completed profile and the exact advertised role. Pending profile or role approval and requested corrections do not prevent application. A repeat application returns the existing application, including a withdrawn one. An invitation acceptance does not submit an application.
+
+**Primary API surface.** Application eligibility, form answer save, application create/list/detail/withdraw, invitation list/respond, and worker review/status endpoints.
+
+**Definition of done.** The UI explains missing profile or role prerequisites, preserves draft answers, displays application state and dates, handles closed/paused intake, and prevents duplicate submissions while allowing a valid retry after a recoverable error.
+
+### M10 · Applicant review and selection
+
+**Purpose.** Give authorized staff the complete path from candidate discovery to final selection against dated capacity.
+
+**Rules.** Staff can invite candidates, review profile and advertised-role approvals, shortlist or reserve applicants, record internal notes, propose exact dates and pay, record acceptance/decline, and finalize only after current approvals, accepted terms, and available capacity are confirmed. Reserve positions consume zero capacity. Changing terms requires fresh acceptance.
+
+**Primary API surface.** Invitation candidates/invitations, admin applications and history, review/options, staffing availability, applicant contact, proposals, confirmations, and final selection endpoints.
+
+**Definition of done.** Capacity is shown per occurrence, selection failures identify the reason, sensitive contact and notes are permission-protected, and every decision identifies the actor, version, dates, and terms.
+
+### M11 · Assignments and event operations
+
+**Purpose.** Show worker schedules and let Operations manage rosters, confirmed bookings, revisions, releases, and cancellations.
+
+**Rules.** Match roster entries by `occurrence_id`. A single-period assignment has no occurrence ID. Date changes use the complete desired set of occurrences. A partial release cancels one date. Releasing the last date cancels the assignment. A provisional offer affected by cancellation returns to review and releases holds.
+
+**Primary API surface.** Worker assignments and updates, event roster, assignment revision proposal/response/release, occurrence/job staffing cancellation, assignment history, and existing selection/proposal APIs.
+
+**Definition of done.** Worker and staff views agree on dated commitments, capacity and holds remain correct after changes, conflicts preserve the original booking, and cancellations identify affected workers and dates.
+
+### M12 · Private worker assessments
+
+**Purpose.** Record authorized post-assignment performance and behaviour assessments and make prior assessments available during selection.
+
+**Rules.** Scores are integers from 1–5. Only the original assessor can edit an assessment. Duplicate or early assessments are rejected. Comments are private and do not appear in worker or ordinary operational exports.
+
+**Primary API surface.** Assignment rating create/update/history and worker rating history endpoints.
+
+**Definition of done.** Empty history is explicit, dated work periods are shown, permissions are enforced, corrections retain history, and selection screens can consult prior assessments without exposing private remarks to unauthorized users.
+
+### M13 · External payment records
+
+**Purpose.** Record payments made outside Matloob, link them to a worker and work, attach receipts, correct or void records, and preserve financial history.
+
+**Rules.** Amounts are positive with up to two decimal places. Currency and payment date are required. Link a payment to a job first, then optionally an assignment and shift. Corrections submit complete corrected financial values with a reason. Voiding requires the current revision and reason. Receipts belong to the payment revision.
+
+**Primary API surface.** Finance lookups, worker assignments/payment preferences, bank details with permission, payment CRUD/list/report, revisions, void, receipt upload/download/preview, and finance export endpoints.
+
+**Definition of done.** Totals exclude voided entries, rows can show voided state, revisions and receipts are traceable, currency totals remain separate, and stale revisions cannot overwrite a later financial correction.
+
+### M14 · Reporting and exports
+
+**Purpose.** Provide operational staffing and review reports plus financial totals and permission-controlled CSV/XLSX exports.
+
+**Rules.** Screen filters and export filters are identical. Operational reports use shift slots for capacity and distinct workers for people. Financial reports return totals across all matching pages. Exports exclude private ratings, bank details, and payment evidence unless the contract explicitly authorizes them.
+
+**Primary API surface.** Operational report and export endpoints, financial payment report and export endpoints, plus the lookup endpoints used by their filters.
+
+**Definition of done.** Reports display loading/empty/error states, preserve filter values across pagination, distinguish totals from page rows, expose export progress/errors, and enforce report and export permissions.
+
+### M15 · Dynamic forms and reusable questions
+
+**Purpose.** Let Admins author bilingual question banks and reusable/versioned forms, attach forms to roles or jobs, and let workers complete them in registration, additional-role, and application journeys.
+
+**Authoring.** Admins organize categories, create or reuse questions, configure answer formats, bilingual text, help, options, validation, required state, lookups, ordering, condition groups, eligibility rules, and form library membership. New items append automatically. Published edits create a new draft/version.
+
+**Rendering.** The frontend loads questions, options, and follow-up rules together. It recalculates visible branches immediately. Hidden descendants stop being required and are excluded from submission. Draft answers save to the same response. Final submission revalidates visible required answers, types, permitted options, and files server-side.
+
+**Review.** Reviewers see the exact question wording, options, answer, and file associated with the version the worker answered. Changes-only comparison identifies changed, added, removed, and replaced answers.
+
+**Primary API surface.** Form lookups, question/category CRUD and versions, definition CRUD and versions, publish/revise/retire, library settings and attachments, worker form/answer endpoints for registration, additional roles, and job applications.
+
+**Definition of done.** Draft and published versions are distinct, an in-progress worker keeps the version they started, form rules cannot publish with circular or incompatible dependencies, optional untouched forms can be skipped, and historical answers remain readable after later bank changes.
+
+## Cross-module dependency order
+
+The recommended delivery order is:
+
+1. Stabilize M01 session, locale, permissions, and error conventions.
+2. Finish live M02 onboarding, profile, documents, and payment evidence.
+3. Complete M03 staff access and permission-aware Admin navigation.
+4. Build M04 taxonomy and M05 reference data because later selectors depend on them.
+5. Build M15 form authoring and rendering before attaching forms to jobs or applications.
+6. Build M06 review workflows so submitted profiles and roles have a usable decision path.
+7. Build M07 publishing and connect M08 public discovery to live data.
+8. Build M09 applications and invitations, then M10 selection.
+9. Build M11 dated assignment operations.
+10. Build M12 assessments, M13 payments, and M14 reporting over the completed operational records.
+
+This order is a dependency guide, not a restriction on parallel work. A module can use fixtures or a contract stub while its dependency is being developed, as long as the fixture is clearly marked and the live adapter is not silently replaced by mock behavior.
+
+## Current repository entry points
+
+| Area | Main entry points |
+| --- | --- |
+| Application routing | `src/app/router.tsx` |
+| API client and auth policy | `src/api/client.ts`, `src/stores/session.ts` |
+| Worker auth and OAuth | `src/features/auth`, `src/api/auth.api.ts`, `src/api/login.api.ts` |
+| Onboarding | `src/features/onboarding`, `src/layouts/OnboardingShell.tsx` |
+| Worker profile | `src/features/profile`, `src/api/worker.api.ts` |
+| Public discovery | `src/features/jobs`, `src/types/jobs.ts` |
+| Admin shell | `src/features/admin/AdminPanel.tsx`, `src/features/admin/admin.css` |
+| Admin module registry | `src/features/admin/sections.ts` |
+| Development page directory | `src/development/PageMenu.tsx` |
+| Shared fields and controls | `src/components/ui`, `src/components/forms` |
+| Localization | `src/stores/preferences.tsx`, `src/i18n` |
+
+## Open decisions and integration checks
+
+These are concrete checks to resolve before the affected module is connected to live APIs:
+
+- Confirm the accepted query encoding for public jobs filters when the UI has multiple selected values and the API guide names singular parameters.
+- Confirm the deployed frontend return URL and provider configuration for Google and Apple OAuth.
+- Align the existing public jobs client configuration with the approved rule that the full venue is visible while compensation can be hidden.
+- Confirm which Admin roles receive each permission in the running backend, then derive navigation and action visibility from permissions rather than role labels.
+- Confirm whether the API deployment uses the same host and cookie settings in local, preview, and production environments.
+- Confirm the final copy and display policy for private review notes, worker assessments, bank details, and payment evidence.
+- Confirm which form answer formats and lookup-backed choices are enabled in the first dynamic-form release.
+
+## Commit checklist
+
+Before pushing a frontend change, the contributor should be able to answer yes to these questions:
+
+- Did I pull the latest `main` first?
+- Did I read the relevant scenario and API sections?
+- Did I keep tokens and private data out of URLs and logs?
+- Did I use the shared request, session, locale, error, upload, and revision helpers?
+- Did I handle loading, empty, validation, permission, conflict, expired-session, and network states that apply to this workflow?
+- Did I preserve historical values and exact dated records where the scenario requires it?
+- Did I update this plan if module status, scope, dependencies, or open decisions changed?
+- Did I run relevant tests and a production build?
+- Did I commit and push the implementation and documentation together?
