@@ -4619,6 +4619,40 @@ dialog p {
   animation: sidebarSlideIn 0.65s 0.15s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+.jobs-selected-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.jobs-selected-filters button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 30px;
+  padding: 4px 10px;
+  background: var(--brand-soft);
+  color: var(--primary);
+  border: 1px solid var(--lav-200);
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.jobs-selected-filters button:is(:hover, :focus-visible) {
+  border-color: var(--primary);
+}
+
+.jobs-selected-filters span {
+  overflow-wrap: anywhere;
+}
+
+.jobs-selected-filters svg {
+  flex-shrink: 0;
+}
+
 .jobs-filter-group + .jobs-filter-group {
   border-top: 1px solid var(--border);
 }

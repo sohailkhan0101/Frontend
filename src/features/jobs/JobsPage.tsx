@@ -234,7 +234,7 @@ export function JobsPage({
       .filter(([en, ar]) => normalizeArabic(en).includes(query) || normalizeArabic(ar).includes(query))
       .map(([en, ar]) => [en, locale === "ar" ? ar : en] as const)
       .sort((a, b) => a[1].localeCompare(b[1], locale));
-    return { ...filter, choices: options };
+    return { ...filter, choices: options, arabicNames: choices };
   }), [jobs, locale, filterQueries]);
 
   function toggleFilter(field: FilterField, value: string) {
@@ -327,6 +327,23 @@ export function JobsPage({
     if (activeNavCategory === "all") return null;
     return getCategoryByCode(activeNavCategory);
   }, [activeNavCategory]);
+
+  const selectedBadges = filterGroups.flatMap(({ field, label, arabicNames }) =>
+    selections[field].map(value => ({
+      key: `${field}-${value}`,
+      group: t(label),
+      name: locale === "ar" ? arabicNames.get(value) || value : value,
+      remove: () => toggleFilter(field, value),
+    }))
+  );
+  if (activeCategoryObj) {
+    selectedBadges.unshift({
+      key: "category",
+      group: t("categoriesFilterLabel"),
+      name: categoryName(activeCategoryObj, locale),
+      remove: () => handleSelectCategory("all"),
+    });
+  }
 
   const handleApply = (job: Job) => {
     setActiveJobForGate(job);
@@ -443,6 +460,22 @@ export function JobsPage({
                 </button>
               )}
             </div>
+
+            {selectedBadges.length > 0 && (
+              <div className="jobs-selected-filters" role="group" aria-label={t("selectedJobFilters")}>
+                {selectedBadges.map(badge => (
+                  <button
+                    key={badge.key}
+                    type="button"
+                    onClick={badge.remove}
+                    aria-label={`${t("remove")} · ${badge.group} · ${badge.name}`}
+                  >
+                    <span>{badge.name}</span>
+                    <X size={14} aria-hidden="true" />
+                  </button>
+                ))}
+              </div>
+            )}
 
             <details className="jobs-filter-group">
               <summary>

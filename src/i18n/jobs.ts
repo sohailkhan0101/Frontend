@@ -60,6 +60,7 @@ export const jobsMessages = {
   jobLocations: ["Locations", "المواقع"],
   jobIndustries: ["Industries", "القطاعات"],
   jobRoles: ["Roles", "الأدوار الوظيفية"],
+  selectedJobFilters: ["Selected filters", "خيارات التصفية المحددة"],
   filtersHeading: ["Filters", "خيارات التصفية"],
   cityFilterLabel: ["City", "المدينة"],
   categoriesFilterLabel: ["Categories", "الفئات"],
