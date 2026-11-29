@@ -1,3 +1,6 @@
+import nationalIdImage from "./samples/national-id.png";
+import passportImage from "./samples/passport.png";
+import ibanImage from "./samples/iban-certificate.png";
 import { ApiError } from "../../api/client";
 import {
   type AdminStore,
@@ -71,12 +74,44 @@ function seed(
               full_name_en: name[0],
               full_name_ar: name[1],
               date_of_birth: "1992-04-15",
+              gender: id === "sample-profile-two" ? "female" : "male",
+              nationality: "Saudi",
+              residence: "Riyadh",
+              height_cm: 174,
+              weight_kg: 70,
             },
-            contact: { email: "candidate@example.test" },
+            contact: {
+              email: "candidate@example.test",
+              mobile_number: "+966 50 000 0123",
+            },
             identity_document: {
               document_type: "national_id",
+              document_number_masked: "••••••4821",
               expiry_date: "2030-04-15",
               document_id: docId,
+            },
+            health_declaration: {
+              has_disability: false,
+              has_chronic_condition: false,
+            },
+            work_preferences: { preferred_work_times: ["morning", "evening"] },
+            educations: [
+              {
+                specialization: "Event management",
+                institution_name: "King Saud University",
+                completion_year: 2014,
+              },
+            ],
+            languages: [
+              { language: "Arabic", proficiency_level: "fluent_native" },
+              { language: "English", proficiency_level: "advanced" },
+            ],
+            payment: {
+              payment_method: "bank_transfer",
+              bank_name: "Al Rajhi Bank",
+              account_holder_name: name[1],
+              iban_masked: "SA•• •••• •••• •••• •••• 4821",
+              iban_certificate_document_id: "sample-iban-certificate",
             },
             role,
             forms: [form],
@@ -167,8 +202,8 @@ ahmed.changes = [
   },
   {
     path: ["identity_document", "document_id"],
-    before: { original_filename: "national-id-sample.txt" },
-    after: { original_filename: "passport-sample.txt" },
+    before: { original_filename: "national-id-sample.png" },
+    after: { original_filename: "passport-sample.png" },
   },
 ];
 seed("sample-profile-two", "profile", ["Reem Ali", "ريم علي"], "under_review");
@@ -249,14 +284,15 @@ export const previewReviews: AdminStore = {
     return structuredClone(r);
   },
   async document(_reviewId, documentId) {
-    return new Blob(
-      [
-        documentId === passportDocId
-          ? "Sample replacement passport copy for Ahmed Hassan. For preview only."
-          : "Sample submitted identity document for the Codespaces preview.",
-      ],
-      { type: "text/plain" },
-    );
+    const source =
+      documentId === passportDocId
+        ? passportImage
+        : documentId === "sample-iban-certificate"
+          ? ibanImage
+          : nationalIdImage;
+    const response = await fetch(source);
+    if (!response.ok) throw new ApiError("missing", response.status);
+    return response.blob();
   },
   async formFile() {
     return new Blob(["Sample questionnaire attachment."], {

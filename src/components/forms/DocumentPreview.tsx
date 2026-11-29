@@ -10,6 +10,8 @@ type Source = {
   name: string;
   file?: Blob;
   saved?: WorkerDocument;
+  loadFile?: () => Promise<Blob>;
+  allowDownload?: boolean;
   onError?: (error: unknown) => void;
 };
 type Content = {
@@ -61,10 +63,19 @@ async function readContent(
         return { blob, name, kind: "text", text: paragraphs.join("\n\n") };
     }
   }
+  if (mime === "text/plain")
+    return { blob, name, kind: "text", text: await blob.text() };
   return { blob, name, kind: "other" };
 }
 
-function PreviewContent({ file, saved, name, onError }: Source) {
+function PreviewContent({
+  file,
+  saved,
+  name,
+  onError,
+  loadFile,
+  allowDownload = true,
+}: Source) {
   const { t } = usePreferences();
   const [data, setData] = useState<Content>();
   const [error, setError] = useState(false);
@@ -85,7 +96,7 @@ function PreviewContent({ file, saved, name, onError }: Source) {
       if (!active) return;
       const response =
         !file && savedId ? await documentsApi.download(savedId) : undefined;
-      const blob = file ?? response?.blob;
+      const blob = file ?? response?.blob ?? (await loadFile?.());
       if (!blob || !active) return;
       const result = await readContent(
         blob,
@@ -108,13 +119,19 @@ function PreviewContent({ file, saved, name, onError }: Source) {
       active = false;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [file, savedId, version, mime, name, attempt]);
+  }, [file, savedId, version, mime, name, attempt, loadFile]);
 
   function content() {
     if (!data) return null;
     switch (data.kind) {
       case "pdf":
-        return <iframe className="preview-pdf" title={name} src={data.url} />;
+        return (
+          <iframe
+            className="preview-pdf"
+            title={name}
+            src={allowDownload ? data.url : data.url + "#toolbar=0"}
+          />
+        );
       case "image":
         return (
           <div className="preview-image">
@@ -133,7 +150,13 @@ function PreviewContent({ file, saved, name, onError }: Source) {
           </div>
         );
       default:
-        return <p>{t("unsupportedPreview")}</p>;
+        return (
+          <p>
+            {t(
+              allowDownload ? "unsupportedPreview" : "unsupportedInlinePreview",
+            )}
+          </p>
+        );
     }
   }
   const tools = data && (
@@ -160,15 +183,17 @@ function PreviewContent({ file, saved, name, onError }: Source) {
           </button>
         </>
       )}
-      <a
-        href={data.url}
-        download={data.name}
-        className="review-doc-action-btn"
-        aria-label={t("downloadDocument")}
-        title={t("downloadDocument")}
-      >
-        <Download size={16} />
-      </a>
+      {allowDownload && (
+        <a
+          href={data.url}
+          download={data.name}
+          className="review-doc-action-btn"
+          aria-label={t("downloadDocument")}
+          title={t("downloadDocument")}
+        >
+          <Download size={16} />
+        </a>
+      )}
     </>
   );
   return (
@@ -196,10 +221,12 @@ export function DocumentPreview({
   saved,
   onError,
   showName = false,
+  loadFile,
+  allowDownload,
 }: Source & { showName?: boolean }) {
   const { t } = usePreferences();
   const [open, setOpen] = useState(false);
-  if (!file && !saved) return showName ? <bdi>{name}</bdi> : null;
+  if (!file && !saved && !loadFile) return showName ? <bdi>{name}</bdi> : null;
   return (
     <div className="file-preview">
       <button
@@ -218,6 +245,8 @@ export function DocumentPreview({
             name={name}
             file={file}
             saved={saved}
+            loadFile={loadFile}
+            allowDownload={allowDownload}
             onError={onError}
           />
         )}

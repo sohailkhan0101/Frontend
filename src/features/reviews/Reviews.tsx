@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { documentsApi } from "../../api/documents.api";
+import { skillsApi } from "../../api/skills.api";
 import { authApi } from "../../api/auth.api";
 import { Select } from "../../components/ui/Select";
 import { Dialog } from "../../components/ui/primitives";
@@ -22,6 +24,7 @@ import {
 } from "./data";
 import { previewReviews } from "./preview";
 import { obj, snapshot, type Field } from "./snapshot";
+import { SubmissionChanges, SubmissionDetails } from "./SubmissionDetails";
 import "./reviews.css";
 
 const t = (ar: boolean, en: string, arabic: string) => (ar ? arabic : en);
@@ -245,7 +248,7 @@ function ReviewDetail({
   const { locale } = usePreferences(),
     ar = locale === "ar";
   const [revision, setRevision] = useState<string>(),
-    [view, setView] = useState<"full" | "changes">("full"),
+    [view, setView] = useState<"full" | "changes" | "history">("full"),
     [event, setEvent] = useState<Decision>();
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
@@ -269,15 +272,38 @@ function ReviewDetail({
     enabled: !!roleId && !preview,
     queryFn: () => taxonomyApi.detail(roleId),
   });
-  const nationality = obj(data.personal).nationality_id;
+  const person = obj(data.personal ?? data.personal_details);
+  const countryId = String(person.residence_country_id ?? "");
+  const regions = useQuery({
+    queryKey: ["review-regions", countryId],
+    enabled: !preview && !!countryId && !!person.region_id,
+    queryFn: () => referenceDataApi.regions(countryId),
+  });
+  const levels = useQuery({
+    queryKey: ["review-education-levels"],
+    enabled: !preview && !!(data.educations || data.education),
+    queryFn: skillsApi.levels,
+  });
+  const languages = useQuery({
+    queryKey: ["review-languages"],
+    enabled: !preview && !!data.languages,
+    queryFn: skillsApi.languageOptions,
+  });
+  const types = useQuery({
+    queryKey: ["review-document-types"],
+    enabled: !preview && !!data.documents,
+    queryFn: documentsApi.types,
+  });
   const countries = useQuery({
     queryKey: ["countries"],
-    enabled: !!nationality && !preview,
+    enabled: !preview && !!r && row.review_scope === "profile",
     queryFn: () => referenceDataApi.countries(),
   });
   const cities = useQuery({
     queryKey: ["city-names"],
-    enabled: !preview && Array.isArray(obj(data.work_preferences).city_ids),
+    enabled:
+      !preview &&
+      (!!person.city_id || Array.isArray(obj(data.work_preferences).city_ids)),
     queryFn: () => referenceDataApi.cities(undefined, undefined),
   });
   const names: Record<string, string> = {};
@@ -290,9 +316,17 @@ function ReviewDetail({
         roleName.data.record.name_en,
     );
   countries.data?.countries.forEach((c) => {
-    names[c.id] =
-      (ar ? c.nationality_name_ar : c.nationality_name_en) || c.name_en;
+    names[c.id] = (ar ? c.name_ar : c.name_en) || c.name_en;
+    names["nationality_id:" + c.id] = names["nationality_country_id:" + c.id] =
+      (ar ? c.nationality_name_ar : c.nationality_name_en) || names[c.id];
   });
+  for (const item of [
+    ...(regions.data?.regions ?? []),
+    ...(levels.data?.education_levels ?? []),
+    ...(languages.data?.languages ?? []),
+    ...(types.data?.document_types ?? []),
+  ])
+    names[item.id] = (ar ? item.name_ar : item.name_en) || item.name_en;
   const fields = snapshot(data, ar, names);
   const preceding =
     r?.history
@@ -300,7 +334,8 @@ function ReviewDetail({
       .filter((id): id is string => !!id) ?? [];
   const submissions = [...new Set(preceding)];
   const currentIndex = submissions.indexOf(r?.submission_id || "");
-  const previousId = currentIndex > 0 ? submissions[currentIndex - 1] : undefined;
+  const previousId =
+    currentIndex > 0 ? submissions[currentIndex - 1] : undefined;
   const older = useQuery({
     queryKey: ["previous-review", row.id, previousId],
     enabled:
@@ -320,30 +355,19 @@ function ReviewDetail({
     enabled: !preview,
     queryFn: () => authApi.me(),
   });
-  const [showBank, setShowBank] = useState(false);
+  const showBank =
+    !preview &&
+    !revision &&
+    view === "full" &&
+    r?.review_scope === "profile" &&
+    !!access.data?.permissions.includes("bank.read");
   const bank = useQuery({
     queryKey: ["current-bank", row.worker_profile_id],
-    enabled: showBank && !!access.data?.permissions.includes("bank.read"),
+    enabled: showBank,
     queryFn: () => reviewsApi.bank(row.worker_profile_id),
   });
 
   const versionTitle = (n: number) => t(ar, "Submission ", "النسخة ") + n;
-  async function download(f: Field) {
-    if (!f.file || !r) return;
-    try {
-      const blob = f.file.response
-        ? await store.formFile(f.file.response, f.file.id)
-        : await store.document(row.id, f.file.id, r.submission_id);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = f.file.response ? f.value : f.title;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    } catch (e) {
-      setError(problem(e, ar));
-    }
-  }
   async function decide(corrections?: Correction[]) {
     if (!r || !event || busy || stale || revision) return;
     setBusy(true);
@@ -413,19 +437,36 @@ function ReviewDetail({
         {error && <p role="alert">{error}</p>}
         {r && (
           <>
-            <div className="review-tools">
-              <button
-                aria-pressed={view === "full"}
-                onClick={() => setView("full")}
-              >
-                {t(ar, "Full submission", "التقديم الكامل")}
-              </button>
-              <button
-                aria-pressed={view === "changes"}
-                onClick={() => setView("changes")}
-              >
-                {t(ar, "Changes only", "التغييرات فقط")}
-              </button>
+            <div className="review-toolbar">
+              <div className="review-tabs">
+                <button
+                  aria-pressed={view === "full"}
+                  onClick={() => setView("full")}
+                >
+                  {t(ar, "Full submission", "التقديم الكامل")}
+                </button>
+                <button
+                  aria-pressed={view === "changes"}
+                  onClick={() => setView("changes")}
+                >
+                  {t(ar, "Changes only", "التغييرات فقط")}
+                </button>
+                <button
+                  aria-pressed={view === "history"}
+                  onClick={() => setView("history")}
+                >
+                  {t(ar, "Decision history", "سجل القرارات")}
+                </button>
+              </div>
+              {!revision && !stale && !full.isError && (
+                <div className="review-tools">
+                  {actions.map((a) => (
+                    <button key={a} onClick={() => setEvent(a)}>
+                      {word(a, ar)}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
             {revision && (
               <button
@@ -447,32 +488,114 @@ function ReviewDetail({
               </p>
             )}
             {view === "full" ? (
-              [...new Set(fields.map((f) => f.group))].map((group) => (
-                <section key={group}>
-                  <h2>{group}</h2>
-                  <dl className="review-fields">
-                    {fields
-                      .filter((f) => f.group === group)
-                      .map((f, i) => (
-                        <div key={f.key + i}>
-                          <dt>{f.title}</dt>
-                          <dd>
-                            {f.file ? (
-                              <button
-                                className="review-link"
-                                onClick={() => void download(f)}
-                              >
-                                {t(ar, "Download", "تنزيل")} · {f.value}
-                              </button>
-                            ) : (
-                              f.value
-                            )}
-                          </dd>
-                        </div>
+              <SubmissionDetails
+                fields={fields}
+                store={store}
+                reviewId={row.id}
+                submission={r.submission_id}
+                ar={ar}
+                bank={
+                  showBank && (
+                    <div className="review-subsection">
+                      <h3>
+                        {t(
+                          ar,
+                          "Current bank accounts",
+                          "الحسابات المصرفية الحالية",
+                        )}
+                      </h3>
+                      {bank.isError ? (
+                        <p role="alert">{problem(bank.error, ar)}</p>
+                      ) : bank.isPending ? (
+                        <p>{t(ar, "Loading…", "جارٍ التحميل…")}</p>
+                      ) : !bank.data.length ? (
+                        <p>
+                          {t(
+                            ar,
+                            "No bank accounts on record.",
+                            "لا توجد حسابات مصرفية مسجلة.",
+                          )}
+                        </p>
+                      ) : (
+                        bank.data.map((account, i) => (
+                          <dl className="review-fields" key={i}>
+                            {[
+                              ["bank_name", account.bank_name],
+                              [
+                                "account_holder_name",
+                                account.account_holder_name,
+                              ],
+                              ["iban", account.iban],
+                              [
+                                "current_account",
+                                word(account.is_current ? "yes" : "no", ar),
+                              ],
+                              ["status", word(account.review_status, ar)],
+                            ].map(([key, value]) => (
+                              <div key={key}>
+                                <dt>{word(key, ar)}</dt>
+                                <dd>
+                                  <bdi>{value}</bdi>
+                                </dd>
+                              </div>
+                            ))}
+                          </dl>
+                        ))
+                      )}
+                    </div>
+                  )
+                }
+              />
+            ) : view === "history" ? (
+              <div className="review-table-wrap">
+                <table className="review-detail-table">
+                  <caption className="sr-only">
+                    {t(ar, "Decision history", "سجل القرارات")}
+                  </caption>
+                  <thead>
+                    <tr>
+                      {[
+                        t(ar, "Decision", "القرار"),
+                        t(ar, "Status", "الحالة"),
+                        t(ar, "Date and time", "التاريخ والوقت"),
+                        t(ar, "Submission", "النسخة"),
+                      ].map((h) => (
+                        <th key={h}>{h}</th>
                       ))}
-                  </dl>
-                </section>
-              ))
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {r.history.map((h, i) => (
+                      <tr key={i}>
+                        <th scope="row">{word(h.action_type, ar)}</th>
+                        <td>{h.to_status ? word(h.to_status, ar) : "—"}</td>
+                        <td>
+                          {new Date(h.occurred_at).toLocaleString(locale)}
+                        </td>
+                        <td>
+                          {h.review_worker_submission_id &&
+                          h.review_worker_submission_id !== r.submission_id ? (
+                            <button
+                              className="review-link"
+                              onClick={() => {
+                                setRevision(h.review_worker_submission_id!);
+                                setView("full");
+                                setEvent(undefined);
+                              }}
+                            >
+                              {t(ar, "View submission", "عرض النسخة")}
+                            </button>
+                          ) : h.review_worker_submission_id ? (
+                            versionTitle(r.revision)
+                          ) : (
+                            "—"
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             ) : diff.isError ? (
               <p>{problem(diff.error, ar)}</p>
             ) : diff.isPending ? (
@@ -488,60 +611,18 @@ function ReviewDetail({
                   : t(ar, "No changes recorded.", "لا توجد تغييرات.")}
               </p>
             ) : (
-              <ul>
-                {diff.data.changes.map((d, i) => {
-                  const f = fields.find((f) =>
-                    f.changePaths.includes(d.path.join(".")),
-                  );
-                  const prior = priorFields.find((f) =>
-                    f.changePaths.includes(d.path.join(".")),
-                  );
-                  return (
-                    <li key={i}>
-                      <strong>
-                        {f?.title ||
-                          prior?.title ||
-                          t(ar, "Submitted field", "حقل مقدم")}
-                      </strong>{" "}
-                      ·{" "}
-                      {(prior ?? f)?.format(d.before) ??
-                        t(ar, "Previous value", "القيمة السابقة")}{" "}
-                      →{" "}
-                      {(f ?? prior)?.format(d.after) ??
-                        t(ar, "Updated value", "قيمة محدثة")}
-                    </li>
-                  );
-                })}
-              </ul>
+              <SubmissionChanges
+                changes={diff.data.changes}
+                fields={fields}
+                priorFields={priorFields}
+                submission={r.submission_id}
+                previous={previousId}
+                store={store}
+                reviewId={row.id}
+                ar={ar}
+              />
             )}
-            {r.review_scope === "profile" &&
-              access.data?.permissions.includes("bank.read") && (
-                <section>
-                  <button onClick={() => setShowBank(!showBank)}>
-                    {t(
-                      ar,
-                      "Current bank accounts",
-                      "الحسابات المصرفية الحالية",
-                    )}
-                  </button>
-                  {showBank &&
-                    (bank.isError ? (
-                      <p role="alert">{problem(bank.error, ar)}</p>
-                    ) : (
-                      <ul>
-                        {bank.data?.map((account, i) => (
-                          <li key={i}>
-                            {account.bank_name} · <bdi>{account.iban}</bdi> ·{" "}
-                            {account.account_holder_name} ·{" "}
-                            {word(account.review_status, ar)}{" "}
-                            {account.is_current && t(ar, "(Current)", "(حالي)")}
-                          </li>
-                        ))}
-                      </ul>
-                    ))}
-                </section>
-              )}
-            {!!r.corrections.length && (
+            {view !== "history" && !!r.corrections.length && (
               <section>
                 <h2>{t(ar, "Correction instructions", "تعليمات التعديل")}</h2>
                 <ul>
@@ -554,42 +635,6 @@ function ReviewDetail({
                   ))}
                 </ul>
               </section>
-            )}
-            <section>
-              <h2>{t(ar, "Decision history", "سجل القرارات")}</h2>
-              <ul>
-                {r.history.map((h, i) => (
-                  <li key={i}>
-                    {word(h.action_type, ar)}
-                    {h.to_status && h.to_status !== h.action_type
-                      ? " · " + word(h.to_status, ar)
-                      : ""}{" "}
-                    · {new Date(h.occurred_at).toLocaleString(locale)}{" "}
-                    {h.review_worker_submission_id &&
-                      h.review_worker_submission_id !== r.submission_id && (
-                        <button
-                          className="review-link"
-                          onClick={() => {
-                            setRevision(h.review_worker_submission_id!);
-                            setView("full");
-                            setEvent(undefined);
-                          }}
-                        >
-                          {t(ar, "View submission", "عرض النسخة")}
-                        </button>
-                      )}
-                  </li>
-                ))}
-              </ul>
-            </section>
-            {!revision && !stale && !full.isError && (
-              <div className="review-tools">
-                {actions.map((a) => (
-                  <button key={a} onClick={() => setEvent(a)}>
-                    {word(a, ar)}
-                  </button>
-                ))}
-              </div>
             )}
             {event && (
               <DecisionDialog

@@ -730,6 +730,7 @@ export const messages = {
     "Unable to load document preview.",
     "تعذر تحميل معاينة المستند.",
   ],
+  unsupportedInlinePreview: ["Preview unavailable for this file type.", "لا تتوفر معاينة لهذا النوع من الملفات."],
   unsupportedPreview: [
     "In-browser preview is not available for this file type. You can download the file to view it.",
     "المعاينة داخل المتصفح غير مدعومة لهذا النوع من الملفات. يمكنك تنزيل الملف لعرضه.",

@@ -73,11 +73,20 @@ export function snapshot(
     const isRef = /_ids?$/.test(key);
     if (
       isRef &&
+      !key.endsWith("_document_id") &&
       ![
         "document_id",
         "iban_certificate_document_id",
         "taxonomy_role_id",
         "nationality_id",
+        "nationality_country_id",
+        "residence_country_id",
+        "country_id",
+        "city_id",
+        "region_id",
+        "education_level_id",
+        "language_reference_id",
+        "document_type_id",
         "city_ids",
       ].includes(key)
     )
@@ -85,9 +94,17 @@ export function snapshot(
     const display = (v: unknown) =>
       isRef
         ? (Array.isArray(v) ? v : [v])
-            .map((x) => lookup[String(x)] || unavailable)
+            .map(
+              (x) =>
+                lookup[key + ":" + String(x)] ||
+                lookup[String(x)] ||
+                unavailable,
+            )
             .join(", ")
-        : format(v);
+        : ["payment_method", "proficiency_level"].includes(key) &&
+            typeof v === "string"
+          ? word(v, ar)
+          : format(v);
     const file =
       key.endsWith("document_id") && typeof value === "string"
         ? { id: value }
@@ -180,7 +197,13 @@ export function snapshot(
             value: String(item.original_filename || item.filename || title),
             file: { id, response: form.response_id },
             format: render,
-            changePaths: [base + ".files." + key],
+            changePaths: [
+              base + ".files." + key,
+              "forms." + fi + ".files." + key,
+              "forms." + key,
+              base + ".answers." + key,
+              "forms." + fi + ".answers." + key,
+            ],
           });
       });
     });

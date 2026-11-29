@@ -17,3 +17,21 @@
 .review-form textarea { display:block; width:100%; padding:10px; font:inherit; border:1px solid var(--border); border-radius:var(--field-radius); }
 .worker-reviews { margin:20px auto; width:min(100% - 28px,960px); padding:20px; background:var(--surface); border-radius:var(--field-radius); }
 @media(max-width:700px){.review-directory .staff-table{min-width:620px}.review-directory .staff-directory-body{overflow-x:auto}.review-directory .staff-tools{flex-wrap:wrap}}
+.review-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:18px}
+.review-tabs{display:flex;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--border)}
+.review-tabs button{font:inherit;background:transparent;color:var(--secondary);border:0;border-bottom:2px solid transparent;padding:10px 4px;cursor:pointer}
+.review-tabs button[aria-pressed=true]{color:var(--primary);border-bottom-color:currentColor;font-weight:600}
+.review-toolbar .review-tools{margin:0}
+.review-toolbar .review-tools button:last-child{background:var(--primary);color:white}
+.review-step,.review-table-wrap{border:1px solid var(--border);border-radius:var(--field-radius);background:var(--surface)}
+.review-step{padding:clamp(14px,2vw,24px)}
+.review-step h2,.review-step h3,.review-step dl{margin:0}
+.review-subsection+.review-subsection,.review-step h2+.review-subsection{margin-top:18px}
+.review-subsection h3{font-size:15px;margin-bottom:10px}
+.review-step .review-fields{grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr))}
+.review-table-wrap{overflow-x:auto}
+.review-detail-table{border-collapse:collapse;width:100%;text-align:start;font-size:.92rem}
+.review-detail-table td,.review-detail-table th{text-align:start;padding:13px 16px;vertical-align:top;overflow-wrap:anywhere}
+.review-detail-table thead{background:var(--brand-soft)}
+.review-detail-table tbody tr+tr{border-top:1px solid var(--border)}
+.review-detail-table small{display:block;font-weight:400;color:var(--secondary);margin-top:4px}
