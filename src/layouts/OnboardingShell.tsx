@@ -54,14 +54,12 @@ export function OnboardingShell({
   };
 
   const confirmation = nav.current.id === "confirmation";
-  const ribbonsBelowHeader = registration || confirmation || profileArea;
 
   return (
     <div
       className={`reg-shell-page ${auth ? "auth-layout" : ""} ${profileArea ? "profile-layout" : ""} ${registration ? "registration-layout" : ""} ${confirmation ? "confirmation-layout" : ""}`}
       dir={locale === "ar" ? "rtl" : "ltr"}
     >
-      {!ribbonsBelowHeader && <LanguageSilkStrands />}
 
       {/* Header (same on every registration screen) */}
       <header className="reg-topbar">
@@ -135,7 +133,7 @@ export function OnboardingShell({
 
       {/* Centered Main Area */}
       <div className="reg-main-column" ref={scrollPanel}>
-        {ribbonsBelowHeader && <LanguageSilkStrands />}
+        <LanguageSilkStrands />
         <div className={`reg-flow-wrap ${!auth ? "reg-flow-wrap--full" : ""}`}>
           {/* Stepper with numbered raised circles when not in auth/profile */}
           {registration && (

@@ -4390,7 +4390,7 @@ dialog p {
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   align-items: center;
   gap: clamp(28px, 5vw, 82px);
-  margin: clamp(18px, 4vw, 46px) clamp(16px, 4vw, 40px) 0;
+  margin-inline: clamp(16px, 4vw, 40px);
   padding: clamp(28px, 5vw, 76px);
   border: 1px solid var(--border);
   border-radius: clamp(22px, 3.2vw, 46px);
@@ -5975,8 +5975,7 @@ dialog p {
 
 .job-detail-header-card {
   position: relative;
-  margin-top: -76px;
-  padding-top: calc(clamp(28px, 4vw, 44px) + 76px);
+  padding-top: clamp(28px, 4vw, 44px);
   background: linear-gradient(135deg, #f4f1fd 0%, #edf3fc 65%, #f7f8fc 100%);
   border-bottom: 1px solid var(--border);
   padding-inline: clamp(16px, 4vw, 40px);
@@ -6543,6 +6542,7 @@ dialog p {
 /* Centered / Full Width Flow Layout */
 .reg-main-column,
 .reg-shell-page .reg-main-column {
+  position: relative;
   flex: 1 0 auto !important;
   width: 100% !important;
   max-width: 100% !important;
@@ -6850,7 +6850,7 @@ dialog p {
    -------------------------------------------------------------------------- */
 .brand-ribbon-background,
 .language-silk-strands {
-  position: fixed;
+  position: absolute;
   inset: 0;
   pointer-events: none;
   z-index: 0;
@@ -6865,7 +6865,7 @@ dialog p {
 }
 
 .brand-ribbon-stream--start {
-  top: clamp(80px, 12vh, 130px);
+  top: 0;
   inset-inline-start: 0;
   width: clamp(170px, 14vw, 250px);
   height: auto;

@@ -351,18 +351,6 @@
   border-bottom: 1px solid var(--registration-border) !important;
 }
 
-:is(.registration-layout, .confirmation-layout, .profile-layout) .reg-main-column {
-  position: relative;
-}
-
-:is(.registration-layout, .confirmation-layout, .profile-layout) .brand-ribbon-background {
-  position: absolute;
-}
-
-:is(.registration-layout, .confirmation-layout, .profile-layout) .brand-ribbon-stream--start {
-  top: 0;
-}
-
 .registration-steps li {
   position: relative;
 }
