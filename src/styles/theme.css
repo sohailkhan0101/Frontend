@@ -4504,7 +4504,7 @@ dialog p {
   top: var(--public-header-height, 0px);
   z-index: 35;
   background: var(--page-bg);
-  padding-block: 12px 8px;
+  padding-block: 12px 16px;
 }
 
 .jobs-top-search-bar {
