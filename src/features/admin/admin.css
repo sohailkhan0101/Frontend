@@ -87,9 +87,11 @@
 .admin-main .admin-staff { display: flex; flex-direction: column; flex: 1; min-height: 0; margin-top: 18px; padding: 0; border: 0; background: transparent; }
 .staff-tools, .staff-pagination, .staff-pagination nav, .staff-tools .admin-create { display: flex; align-items: center; gap: 8px; }
 .staff-tools, .staff-pagination { justify-content: space-between; }
-.admin-staff .staff-search { position: relative; display: flex; width: min(18rem, 60%); align-items: center; }
+.staff-tools { flex: none; gap: 12px; margin-bottom: 8px; }
+.staff-tools .admin-create { flex: none; min-height: 44px; white-space: nowrap; }
+.admin-staff .staff-search { position: relative; display: flex; flex: 0 1 18rem; min-width: 0; align-items: center; }
 .staff-search svg { position: absolute; inset-inline-start: 10px; color: var(--muted); pointer-events: none; }
-.staff-search input { width: 100%; padding-inline-start: 36px; }
+.staff-search input { height: 44px; width: 100%; padding-inline-start: 36px; }
 .admin-main .staff-source { margin-block: 16px 8px; font-size: 13px; }
 .staff-table { table-layout: fixed; width: 100%; border-collapse: collapse; text-align: start; background: var(--surface); }
 .staff-table th, .staff-table td { text-align: start; padding: 13px clamp(8px, 2vw, 20px); border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }

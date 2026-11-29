@@ -120,16 +120,16 @@ function StaffForm({ preview }: { preview: boolean }) {
   const errorNotice = status !== null && <p role="alert">{notice} {status === 401 && <Link to="/login">{ar ? "تسجيل الدخول" : "Sign in"}</Link>}</p>;
 
   return <section className="admin-staff">
+    <div className="staff-tools">
+      <label className="staff-search"><Search size={17} aria-hidden="true" />
+        <input type="search" aria-label={ar ? "بحث عن مسؤول" : "Search admins"} placeholder={ar ? "البحث بالبريد أو الدور" : "Search email or role"}
+          value={query} onChange={event => { setQuery(event.target.value); setPage(1); }} />
+      </label>
+      <button type="button" className="admin-create" disabled={!roles.length || loading} onClick={() => { setStatus(null); setSelectedRole(""); setOpen(true); }}>
+        <Plus size={16} aria-hidden="true" />{createLabel}
+      </button>
+    </div>
     <div className="staff-directory-body">
-      <div className="staff-tools">
-        <label className="staff-search"><Search size={17} aria-hidden="true" />
-          <input type="search" aria-label={ar ? "بحث عن مسؤول" : "Search admins"} placeholder={ar ? "البحث بالبريد أو الدور" : "Search email or role"}
-            value={query} onChange={event => { setQuery(event.target.value); setPage(1); }} />
-        </label>
-        <button type="button" className="admin-create" disabled={!roles.length || loading} onClick={() => { setStatus(null); setSelectedRole(""); setOpen(true); }}>
-          <Plus size={16} aria-hidden="true" />{createLabel}
-        </button>
-      </div>
       <p className="staff-source">{preview ? (ar ? "حسابات تجريبية للمعاينة" : "Sample accounts for preview")
         : (ar ? "تظهر هنا فقط الحسابات التي أنشأتها أثناء فتح هذه الصفحة." : "Showing accounts created during this visit only.")}</p>
       <table className="staff-table">
