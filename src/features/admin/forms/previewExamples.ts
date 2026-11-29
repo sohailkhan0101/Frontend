@@ -4,9 +4,11 @@ import {
   newQuestion,
   type BankDetail,
   type Blueprint,
+  type Category,
   type FormDetail,
   type Option,
   type Question,
+  type Scope,
 } from "./model";
 import type { Answers } from "./rules";
 
@@ -67,7 +69,7 @@ function example(
   return { form, answers };
 }
 
-export function createFormExamples(eveningBankQuestion: BankDetail) {
+function createFormExamples(eveningBankQuestion: BankDetail) {
   const availability = ["Availability", "التفرغ"] as const;
   const logistics = [
     "Travel home after the shift",
@@ -328,4 +330,415 @@ export function createFormExamples(eveningBankQuestion: BankDetail) {
       },
     ),
   ];
+}
+
+export function createFormsFixtures() {
+  function category(
+    name: BilingualText,
+    description: BilingualText,
+    usage_scope: Scope,
+  ): Category {
+    return {
+      id: crypto.randomUUID(),
+      name_en: name[0],
+      name_ar: name[1],
+      description_en: description[0],
+      description_ar: description[1],
+      usage_scope,
+      is_active: true,
+    };
+  }
+
+  const availability = category(
+    ["Event availability", "التفرغ للفعاليات"],
+    [
+      "Dates and shifts a worker can cover.",
+      "التواريخ والورديات التي يمكن للعامل تغطيتها.",
+    ],
+    "both",
+  );
+  const experience = category(
+    ["Role experience", "خبرة الدور"],
+    [
+      "Previous duties and experience relevant to a role.",
+      "المهام السابقة والخبرة ذات الصلة بالدور.",
+    ],
+    "role",
+  );
+  const guestServices = category(
+    ["Guest services", "خدمات الزوار"],
+    [
+      "Visitor communication and on-site assistance.",
+      "التواصل مع الزوار وتقديم المساعدة في الموقع.",
+    ],
+    "job",
+  );
+  const safety = category(
+    ["Safety and training", "السلامة والتدريب"],
+    [
+      "Training, site safety and incident reporting.",
+      "التدريب والسلامة في الموقع والإبلاغ عن الحوادث.",
+    ],
+    "both",
+  );
+  const travel = category(
+    ["Travel and check-in", "التنقل وتسجيل الحضور"],
+    [
+      "Transport, arrival and venue entry.",
+      "وسائل النقل والوصول ودخول الموقع.",
+    ],
+    "both",
+  );
+  const team = category(
+    ["Team coordination", "تنسيق الفريق"],
+    [
+      "Briefings, handovers and team leadership.",
+      "الإحاطات وتسليم المهام وقيادة الفرق.",
+    ],
+    "both",
+  );
+  const equipment = category(
+    ["Equipment setup", "إعداد المعدات"],
+    ["Equipment checks and technical setup.", "فحص المعدات والإعداد التقني."],
+    "role",
+  );
+
+  const bank: BankDetail[] = [];
+  function add(
+    text: BilingualText,
+    usage_scope: Scope,
+    categories: Category[],
+    fields: Partial<Question>,
+    status: BankDetail["status"] = "published",
+  ) {
+    const entry: BankDetail = {
+      id: crypto.randomUUID(),
+      version_id: crypto.randomUUID(),
+      usage_scope,
+      status,
+      version_number: 1,
+      row_version: 1,
+      text_en: text[0],
+      text_ar: text[1],
+      question_type: fields.question_type ?? "short_text",
+      question: {
+        ...newQuestion(),
+        ...fields,
+        text_en: text[0],
+        text_ar: text[1],
+      },
+      settings: {
+        row_version: 1,
+        category_ids: categories.map((item) => item.id),
+        is_active: true,
+      },
+    };
+    bank.push(entry);
+    return entry;
+  }
+
+  const evening = add(
+    ["Can you work evening shifts?", "هل يمكنك العمل في الورديات المسائية؟"],
+    "both",
+    [availability],
+    { question_type: "boolean" },
+  );
+  add(
+    [
+      "What should the team know about your experience?",
+      "ما الذي ينبغي للفريق معرفته عن خبرتك؟",
+    ],
+    "both",
+    [],
+    { question_type: "paragraph" },
+  );
+  const weekend = add(
+    ["Can you work on weekends?", "هل يمكنك العمل في عطلة نهاية الأسبوع؟"],
+    "both",
+    [availability],
+    { question_type: "boolean", is_required: true },
+  );
+  const firstDate = add(
+    ["What is your earliest start date?", "ما أقرب تاريخ يمكنك البدء فيه؟"],
+    "both",
+    [availability],
+    { question_type: "date", is_required: true },
+  );
+  const arrival = add(
+    [
+      "How early can you arrive before a shift?",
+      "كم دقيقة يمكنك الوصول قبل بدء الوردية؟",
+    ],
+    "both",
+    [availability, travel],
+    {
+      question_type: "integer",
+      is_required: true,
+      validation_rules: { minimum: 0, maximum: 180 },
+      help_en: "Enter the number of minutes.",
+      help_ar: "أدخل عدد الدقائق.",
+    },
+  );
+  const transport = add(
+    ["How will you get to the venue?", "كيف ستصل إلى موقع الفعالية؟"],
+    "both",
+    [travel],
+    {
+      question_type: "single_select",
+      is_required: true,
+      options: [
+        option("Own transport", "مواصلات خاصة", "own"),
+        option("Public transport", "النقل العام", "public"),
+        option("Carpool", "مشاركة السيارة", "carpool"),
+      ],
+    },
+  );
+  const area = add(
+    ["Which area will you travel from?", "من أي منطقة ستنطلق؟"],
+    "both",
+    [travel],
+    { question_type: "short_text", validation_rules: { max_length: 100 } },
+  );
+  const induction = add(
+    [
+      "Have you completed a venue safety briefing?",
+      "هل حضرت إحاطة السلامة الخاصة بالموقع؟",
+    ],
+    "both",
+    [safety],
+    { question_type: "boolean", is_required: true },
+  );
+  const emergency = add(
+    [
+      "Who would you contact if an exit was blocked?",
+      "بمن ستتصل إذا كان أحد المخارج مسدودًا؟",
+    ],
+    "both",
+    [safety, team],
+    {
+      question_type: "paragraph",
+      is_required: true,
+      validation_rules: { max_length: 300 },
+    },
+  );
+  const firstAid = add(
+    [
+      "When did you last complete first aid training?",
+      "متى أكملت آخر تدريب على الإسعافات الأولية؟",
+    ],
+    "role",
+    [safety, experience],
+    { question_type: "date" },
+  );
+  const visitors = add(
+    [
+      "Which visitor services have you provided?",
+      "ما خدمات الزوار التي سبق لك تقديمها؟",
+    ],
+    "job",
+    [guestServices],
+    {
+      question_type: "multi_select",
+      is_required: true,
+      validation_rules: { min_items: 1 },
+      options: [
+        option("Ticket checks", "التحقق من التذاكر", "tickets"),
+        option("Wayfinding", "إرشاد الزوار", "directions"),
+        option("Accessibility assistance", "دعم الوصول", "accessibility"),
+      ],
+    },
+  );
+  const accessibility = add(
+    [
+      "How would you guide a visitor to an accessible entrance?",
+      "كيف سترشد زائرًا إلى مدخل مهيأ للوصول؟",
+    ],
+    "job",
+    [guestServices, travel],
+    { question_type: "paragraph", validation_rules: { max_length: 350 } },
+  );
+  const briefed = add(
+    [
+      "Have you led a pre-shift team briefing?",
+      "هل قدت إحاطة للفريق قبل الوردية؟",
+    ],
+    "role",
+    [experience, team],
+    { question_type: "boolean", is_required: true },
+  );
+  const teamSize = add(
+    [
+      "What is the largest team you have coordinated?",
+      "ما أكبر فريق توليت تنسيقه؟",
+    ],
+    "role",
+    [team, experience],
+    {
+      question_type: "integer",
+      validation_rules: { minimum: 0, maximum: 200 },
+    },
+  );
+  const handover = add(
+    [
+      "What would you include in a shift handover?",
+      "ما المعلومات التي ستشاركها عند تسليم الوردية؟",
+    ],
+    "both",
+    [team],
+    {
+      question_type: "paragraph",
+      is_required: true,
+      validation_rules: { max_length: 400 },
+    },
+  );
+  const equipmentCheck = add(
+    [
+      "Which equipment can you test before doors open?",
+      "ما المعدات التي يمكنك فحصها قبل فتح الأبواب؟",
+    ],
+    "role",
+    [equipment],
+    {
+      question_type: "multi_select",
+      is_required: true,
+      validation_rules: { min_items: 1 },
+      options: [
+        option("Radios", "أجهزة الاتصال", "radios"),
+        option("Microphones", "الميكروفونات", "microphones"),
+        option("Playback systems", "أنظمة التشغيل الصوتي", "playback"),
+      ],
+    },
+  );
+  const cableSafety = add(
+    [
+      "How do you secure cables in a pedestrian area?",
+      "كيف تثبّت الكابلات في ممر للمشاة؟",
+    ],
+    "role",
+    [equipment, safety],
+    {
+      question_type: "paragraph",
+      is_required: true,
+      validation_rules: { max_length: 350 },
+    },
+  );
+  add(
+    [
+      "What would help you feel prepared for your first shift?",
+      "ما الذي يساعدك على الاستعداد لوردِيتك الأولى؟",
+    ],
+    "both",
+    [],
+    { question_type: "paragraph" },
+    "draft",
+  );
+
+  function fromBank(
+    name: BilingualText,
+    instructions: BilingualText,
+    fields: Pick<FormDetail, "status" | "usage_scope">,
+    entries: readonly (readonly [BankDetail, Answers[string]])[],
+  ) {
+    const questions = entries.map(([source]) => importQuestion(source));
+    const answers = Object.fromEntries(
+      questions.map((item, index) => [item.question_key, entries[index][1]]),
+    );
+    return example(name, instructions, fields, { questions }, answers);
+  }
+
+  return {
+    categories: [
+      availability,
+      experience,
+      guestServices,
+      safety,
+      travel,
+      team,
+      equipment,
+    ],
+    bank,
+    examples: [
+      ...createFormExamples(evening),
+      fromBank(
+        ["Venue arrival and check-in", "الوصول إلى الموقع وتسجيل الحضور"],
+        [
+          "Tell the event team how you plan to arrive so they can organize check-in.",
+          "أخبر فريق الفعالية بخطة وصولك ليتمكن من تنظيم تسجيل الحضور.",
+        ],
+        { status: "published", usage_scope: "job" },
+        [
+          [transport, [transport.question.options[0].option_key]],
+          [arrival, 30],
+          [area, "Al Malqa"],
+        ],
+      ),
+      fromBank(
+        ["Safety readiness", "الجاهزية للسلامة"],
+        [
+          "Share your training and how you would report an on-site hazard.",
+          "شارك معلومات تدريبك واشرح كيف ستبلغ عن خطر في الموقع.",
+        ],
+        { status: "published", usage_scope: "role" },
+        [
+          [induction, true],
+          [firstAid, "2029-10-21"],
+          [
+            emergency,
+            "I would inform the floor supervisor and direct visitors away from the exit.",
+          ],
+        ],
+      ),
+      fromBank(
+        ["Team lead briefing", "إحاطة قائد الفريق"],
+        [
+          "Describe the teams you have led and how you keep the next shift informed.",
+          "صف الفرق التي قدتها وكيف تطلع فريق الوردية التالية على المستجدات.",
+        ],
+        { status: "draft", usage_scope: "role" },
+        [
+          [briefed, true],
+          [teamSize, 12],
+          [
+            handover,
+            "I would share outstanding tasks, current incidents, and the supervisor’s contact details.",
+          ],
+        ],
+      ),
+      fromBank(
+        ["Visitor support experience", "خبرة دعم الزوار"],
+        [
+          "Tell us which visitor services you can support and when you can start.",
+          "أخبرنا بخدمات الزوار التي يمكنك دعمها ومتى يمكنك البدء.",
+        ],
+        { status: "published", usage_scope: "job" },
+        [
+          [
+            visitors,
+            visitors.question.options.slice(1).map((item) => item.option_key),
+          ],
+          [
+            accessibility,
+            "I would confirm the nearest step-free route and offer to guide the visitor there.",
+          ],
+          [firstDate, "2030-04-12"],
+        ],
+      ),
+      fromBank(
+        ["Equipment and weekend setup", "المعدات وتجهيزات عطلة نهاية الأسبوع"],
+        [
+          "Tell us what you can set up safely and whether you can work weekends.",
+          "أخبرنا بما يمكنك إعداده بأمان وما إذا كنت تستطيع العمل في عطلة نهاية الأسبوع.",
+        ],
+        { status: "published", usage_scope: "role" },
+        [
+          [equipmentCheck, [equipmentCheck.question.options[1].option_key]],
+          [
+            cableSafety,
+            "I would route them away from foot traffic or use a secured cable cover.",
+          ],
+          [weekend, true],
+        ],
+      ),
+    ],
+  };
 }

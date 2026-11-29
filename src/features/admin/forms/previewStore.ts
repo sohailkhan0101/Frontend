@@ -1,16 +1,14 @@
 import { ApiError } from "../../../api/client";
 import type { FormsStore } from "./api";
-import { createFormExamples } from "./previewExamples";
+import { createFormsFixtures } from "./previewExamples";
 import type { Answers } from "./rules";
 import { field, type Row } from "../taxonomy/catalogue";
 import { getPreviewCatalogue } from "../taxonomy/preview";
 import { previewJobTargets } from "../events/preview";
 import {
   formats,
-  newQuestion,
   type Attachment,
   type BankDetail,
-  type Category,
   type Filters,
   type FormDetail,
   type Lookups,
@@ -148,67 +146,9 @@ export function createPreviewStore(): FormsStore & {
   ) => Promise<void>;
 } {
   const uid = () => crypto.randomUUID();
-  const categories: Category[] = [
-    {
-      id: uid(),
-      name_en: "Event availability",
-      name_ar: "التفرغ للفعاليات",
-      usage_scope: "both",
-      is_active: true,
-    },
-    {
-      id: uid(),
-      name_en: "Role experience",
-      name_ar: "خبرة الدور",
-      usage_scope: "role",
-      is_active: true,
-    },
-  ];
-  const bank: BankDetail[] = [
-    {
-      id: uid(),
-      version_id: uid(),
-      usage_scope: "both",
-      version_number: 1,
-      row_version: 1,
-      status: "published",
-      text_en: "Can you work evening shifts?",
-      text_ar: "هل يمكنك العمل في الورديات المسائية؟",
-      question_type: "boolean",
-      question: {
-        ...newQuestion(),
-        question_type: "boolean",
-        text_en: "Can you work evening shifts?",
-        text_ar: "هل يمكنك العمل في الورديات المسائية؟",
-      },
-      settings: {
-        row_version: 1,
-        category_ids: [categories[0].id],
-        is_active: true,
-      },
-    },
-    {
-      id: uid(),
-      version_id: uid(),
-      usage_scope: "both",
-      version_number: 1,
-      row_version: 1,
-      status: "published",
-      text_en: "What should the team know about your experience?",
-      text_ar: "ما الذي ينبغي للفريق معرفته عن خبرتك؟",
-      question_type: "paragraph",
-      question: {
-        ...newQuestion(),
-        question_type: "paragraph",
-        text_en: "What should the team know about your experience?",
-        text_ar: "ما الذي ينبغي للفريق معرفته عن خبرتك؟",
-      },
-      settings: { row_version: 1, category_ids: [], is_active: true },
-    },
-  ];
+  const { categories, bank, examples } = createFormsFixtures();
   const getBank = (id: string) =>
     required(bank.find((row) => row.version_id === id));
-  const examples = createFormExamples(bank[0]);
   const definitions = examples.map(({ form }) => form);
   const getForm = (id: string) =>
     required(definitions.find((row) => row.version_id === id));

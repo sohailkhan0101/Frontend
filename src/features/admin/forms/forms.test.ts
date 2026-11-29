@@ -246,8 +246,26 @@ it("deletes only the selected draft revision from guest preview", async () => {
 it("supplies complete preview forms with valid rules and sample answers", async () => {
   const store = createPreviewStore();
   const lookups = await store.lookups();
-  const { items } = await store.forms({ page: 1, page_size: 20 });
-  expect(items.length).toBeGreaterThanOrEqual(3);
+  const filters = { page: 1, page_size: 20 };
+  const categories = await store.categories();
+  const questions = await store.questions(filters);
+  expect(categories.length).toBeGreaterThanOrEqual(7);
+  expect(questions.total).toBeGreaterThanOrEqual(18);
+  expect(
+    questions.items.some((question) => !question.category_ids?.length),
+  ).toBe(true);
+  for (const category of categories) {
+    const { items } = await store.questions({
+      ...filters,
+      category_id: category.id,
+    });
+    expect(items.length).toBeGreaterThanOrEqual(2);
+    expect(
+      items.every((question) => question.category_ids?.includes(category.id)),
+    ).toBe(true);
+  }
+  const { items } = await store.forms(filters);
+  expect(items.length).toBeGreaterThanOrEqual(8);
   const shift = await store.form(items[0].version_id);
   const [evening, date, travel] = shift.blueprint.questions;
   expect(date.visibility_group).toBe(travel.visibility_group);
