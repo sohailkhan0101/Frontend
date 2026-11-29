@@ -1,0 +1,55 @@
+.posting-table {
+  inline-size: 100%;
+  min-inline-size: 38rem;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.posting-table th,
+.posting-table td {
+  text-align: start;
+  padding: 0.85rem 1rem;
+  overflow-wrap: anywhere;
+  border-block-end: 1px solid var(--border);
+}
+.posting-table th {
+  color: var(--secondary);
+  background: var(--lav-100);
+  font-size: 0.85rem;
+}
+.posting-table tbody tr:last-child td {
+  border-block-end: 0;
+}
+.posting-link {
+  color: var(--primary);
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  font-weight: 650;
+  justify-self: start;
+}
+.posting-link:hover {
+  text-decoration: underline;
+}
+.posting-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 1rem;
+  margin: 0;
+}
+.posting-facts dt {
+  color: var(--secondary);
+  font-size: 0.85rem;
+}
+.posting-facts dd {
+  margin: 0.3rem 0 0;
+}
+.posting-choices {
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+  max-height: 12rem;
+  overflow-y: auto;
+}

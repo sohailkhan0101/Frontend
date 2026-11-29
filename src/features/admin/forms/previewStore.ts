@@ -2,6 +2,7 @@ import { ApiError } from "../../../api/client";
 import type { FormsStore } from "./api";
 import { field, type Row } from "../taxonomy/catalogue";
 import { getPreviewCatalogue } from "../taxonomy/preview";
+import { previewJobTargets } from "../events/preview";
 import {
   blankBlueprint,
   formats,
@@ -234,9 +235,6 @@ export function createPreviewStore(): FormsStore {
   const getForm = (id: string) =>
     required(definitions.find((row) => row.version_id === id));
   const links = new Map<string, (Attachment & { definitionId: string })[]>();
-  const jobs = [
-    { id: uid(), name_en: "Exhibition crew", name_ar: "طاقم المعرض" },
-  ];
   const referenced = (row: Row) => ({
     id: row.id,
     name_en: field(row, "name_en"),
@@ -525,7 +523,7 @@ export function createPreviewStore(): FormsStore {
       const params = { page: currentPage, page_size: 25 };
       if (scope === "job")
         return page(
-          jobs.filter((row) => matches(search, row.name_en, row.name_ar)),
+          previewJobTargets().map(row => ({...row, name_ar: row.name_ar ?? row.name_en})).filter((row) => matches(search, row.name_en, row.name_ar)),
           params,
         );
       const result = await getPreviewCatalogue().list("roles", {

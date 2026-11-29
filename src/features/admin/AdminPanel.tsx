@@ -1,6 +1,6 @@
 import { PageMenu } from "../../development/PageMenu";
 import { useEffect, useState } from "react";
-import { Link, Navigate, NavLink, useParams, useSearchParams } from "react-router-dom";
+import { Link, Navigate, NavLink, useLocation, useParams, useSearchParams } from "react-router-dom";
 import { ArrowUpRight, ChevronDown, Globe2, LayoutDashboard, Menu } from "lucide-react";
 import { usePreferences } from "../../stores/preferences";
 import { adminSections } from "./sections";
@@ -8,6 +8,7 @@ import { StaffAccess } from "./StaffAccess";
 import { Taxonomy, taxonomyUrl } from "./taxonomy/Taxonomy";
 import { collections, hierarchy, shared } from "./taxonomy/catalogue";
 import { MasterData } from "./master-data/MasterData";
+import { Publishing } from "./events/Publishing";
 import { FormsAdmin, formsView, formViews } from "./forms/FormsAdmin";
 import "./admin.css";
 
@@ -23,6 +24,7 @@ const masterDataLinks = [
 
 export function AdminPanel() {
   const { section } = useParams();
+  const location = useLocation();
   const { locale, setLocale } = usePreferences();
   const [menuOpen, setMenuOpen] = useState(false);
   const [search, setSearch] = useSearchParams();
@@ -37,6 +39,11 @@ export function AdminPanel() {
   const showForms = formsExpanded ?? inForms;
   useEffect(() => setFormsExpanded(undefined), [inForms]);
   const activeFormsView = formsView(search.get("view"));
+  const inPublishing = section === "events-jobs";
+  const publishingView = search.get("view") === "jobs" ? "jobs" : "events";
+  const [publishingExpanded, setPublishingExpanded] = useState<boolean>();
+  const showPublishing = publishingExpanded ?? inPublishing;
+  useEffect(() => setPublishingExpanded(undefined), [inPublishing]);
   const ar = locale === "ar";
   const i = ar ? 1 : 0;
   const current = adminSections.find(item => item.slug === section);
@@ -68,6 +75,16 @@ export function AdminPanel() {
                 <strong>{index ? (ar ? "المصطلحات المشتركة" : "Shared terms") : (ar ? "التسلسل المهني" : "Occupational hierarchy")}</strong>
                 {group.map(k => <Link key={k} to={taxonomyUrl(k)} aria-current={inTaxonomy && (search.get("origin") || search.get("view") || "roles") === k ? "page" : undefined} onClick={() => setMenuOpen(false)}>{collections[k][i]}</Link>)}</div>)}</div>}
             </div>
+          ) : slug === "events-jobs" ? (
+            <div key={slug} className="tax-nav">
+              <button className="tax-nav-toggle" data-active={inPublishing} aria-expanded={showPublishing}
+                onClick={() => setPublishingExpanded(!showPublishing)}><Icon size={18}/>{name[i]}<ChevronDown size={15}/></button>
+              {showPublishing && <div className="tax-nav-links"><div>
+                {(["events", "jobs"] as const).map(view => <Link key={view} to={`/admin/events-jobs?view=${view}`}
+                  aria-current={inPublishing && publishingView === view ? "page" : undefined}
+                  onClick={() => setMenuOpen(false)}>{view === "events" ? (ar ? "الفعاليات" : "Events") : (ar ? "فرص العمل" : "Job opportunities")}</Link>)}
+              </div></div>}
+            </div>
           ) : slug === "forms" ? (
             <div key={slug} className="tax-nav">
               <button className="tax-nav-toggle" data-active={inForms} aria-expanded={showForms} onClick={() => setFormsExpanded(!showForms)}>
@@ -92,12 +109,12 @@ export function AdminPanel() {
         </nav>
       </aside>
       <main className="admin-main">
-        <div key={section ?? "overview"} className={section === "staff" || inTaxonomy || inMasterData || inForms ? "admin-content admin-directory" : "admin-content"}>
-        {!inTaxonomy && !inMasterData && !inForms && <div className={section === "staff" ? "admin-staff-heading" : "admin-banner"}>
+        <div key={section ?? "overview"} className={section === "staff" || inTaxonomy || inMasterData || inForms || inPublishing ? "admin-content admin-directory" : "admin-content"}>
+        {!inTaxonomy && !inMasterData && !inForms && !inPublishing && <div className={section === "staff" ? "admin-staff-heading" : "admin-banner"}>
           <h1>{current ? current.name[i] : overview}</h1>
           <p>{current ? current.scope[i] : ar ? "مساحة إدارة مطلوب من مجموعة ليجند" : "Matloob administration by Legend Group"}</p>
         </div>}
-        {inTaxonomy ? <Taxonomy/> : inMasterData ? <MasterData /> : inForms ?
+        {inPublishing ? <Publishing key={location.key} kind={publishingView}/> : inTaxonomy ? <Taxonomy/> : inMasterData ? <MasterData /> : inForms ?
           <FormsAdmin key={activeFormsView + (search.get("category") === "uncategorized" ? ":uncategorized" : "")}
             view={activeFormsView} initiallyUncategorized={search.get("category") === "uncategorized"}
             onView={(view) => setSearch({ view, category: "uncategorized" })} /> : section === "staff" ? <StaffAccess /> : current ? (

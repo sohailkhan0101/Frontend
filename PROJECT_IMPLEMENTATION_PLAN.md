@@ -84,7 +84,7 @@ The module IDs are stable planning identifiers. A contributor can take one modul
 | M04 | Taxonomy | Phase 1 | Frontend complete · live acceptance pending | Admin taxonomy browser/editor. Depends on M03 and taxonomy lookups. |
 | M05 | Master data | Phase 2 | Navigation prepared | Admin master-data lists. Depends on M03 and seeded reference-data behavior. Locations are read-only lookup data and are outside this Admin module. |
 | M06 | Profile and role reviews | Phase 3 | Planned | Admin review queue, evidence, comparison, decisions. Depends on M02, M03, and review revision contracts. |
-| M07 | Event and job publishing | Phase 4 | Planned | Admin event/job authoring and lifecycle. Depends on M04, M05, M08, and dynamic forms where attached. |
+| M07 | Event and job publishing | Phase 4 | Draft authoring started | Event and opportunity directories, event workspace and linked drafts. Publication lifecycle remains planned. |
 | M08 | Public opportunity discovery | Phase 4 | Foundation present | Public jobs and details, currently using sample data in development. Depends on M04, M05, and public jobs contracts. |
 | M09 | Worker applications and invitations | Phase 5 | Planned | Worker apply, invitations, tracking, withdrawal. Depends on M02, M06, M07, M08, and forms. |
 | M10 | Applicant review and selection | Phase 5 | Planned | Admin applicant review, proposals, confirmation, selection. Depends on M06, M07, and capacity-aware assignment contracts. |
@@ -196,6 +196,8 @@ Countries, regions, and cities are seeded lookup data used by worker and job wor
 **Primary API surface.** Admin event/job CRUD, preview, publish/schedule/unschedule/cancel/archive, application-control, shift and occurrence management, history/changes, options/lookups, and form attachment endpoints.
 
 **Definition of done.** Drafts resume safely, previews reflect public visibility and compensation settings, occurrence edits preserve omitted occurrences, publishing and intake transitions are auditable, and stale edits are rejected without overwriting newer work.
+
+**Implemented authoring flow.** Under Events & jobs, open Events to create an event, then add and reopen jobs inside it. Job opportunities also lists jobs across events. Skills and nationalities are edited with the posting. The anonymous development preview starts with three events and six linked opportunities and keeps edits for the browser tab. Live authoring uses paginated directories, detail reads, draft creation and versioned patches. Remaining work includes the complete requirement and pay fields, shifts, publisher preview and lifecycle controls, intake, audit history, advanced filters and live acceptance.
 
 ### M08 · Public opportunity discovery
 

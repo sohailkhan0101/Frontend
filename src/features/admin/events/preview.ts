@@ -1,0 +1,194 @@
+import {
+  multi,
+  relation,
+  size,
+  type Entry,
+  type Kind,
+  type Lookup,
+  type Option,
+  type Payload,
+} from "./data";
+const named = (id: string, name_en: string, name_ar: string): Option => ({
+  id,
+  name_en,
+  name_ar,
+});
+const countries = [
+  named("sa", "Saudi Arabia", "السعودية"),
+  named("eg", "Egypt", "مصر"),
+  named("jo", "Jordan", "الأردن"),
+];
+const roles = [
+  named("host", "Guest services host", "مضيف الزوار"),
+  named("av", "AV technician", "فني صوت وصورة"),
+  named("guide", "Visitor guide", "مرشد الزوار"),
+];
+const skills = [
+  named("guests", "Guest communication", "التواصل مع الزوار"),
+  named("team", "Team coordination", "تنسيق الفريق"),
+  named("sound", "Audio setup", "تجهيز الصوت"),
+];
+const regions = [
+  named("central", "Riyadh Region", "منطقة الرياض"),
+  named("west", "Makkah Region", "منطقة مكة المكرمة"),
+].map((row) => ({ ...row, country_id: "sa" }));
+const cities = [
+  named("riyadh", "Riyadh", "الرياض"),
+  named("jeddah", "Jeddah", "جدة"),
+].map((row, i) => ({ ...row, region_id: regions[i].id }));
+const industries = [
+  named("culture", "Culture", "الثقافة"),
+  named("business", "Business events", "فعاليات الأعمال"),
+];
+const types = [
+  named("exhibition", "Exhibition", "معرض"),
+  named("festival", "Festival", "مهرجان"),
+];
+const catalog = {
+  country_id: countries,
+  nationality_ids: countries,
+  region_id: regions,
+  city_id: cities,
+  taxonomy_role_id: roles,
+  skill_ids: skills,
+  taxonomy_industry_id: industries,
+  taxonomy_event_type_id: types,
+};
+function seed() {
+  const events: Entry[] = [
+    named("expo", "Riyadh Design Exhibition", "معرض الرياض للتصميم"),
+    named("coast", "Jeddah Coast Festival", "مهرجان ساحل جدة"),
+    named("forum", "Riyadh Business Forum", "ملتقى الرياض للأعمال"),
+  ].map((row, i) => ({
+    ...row,
+    country: countries[0],
+    region: regions[i % 2],
+    city: cities[i % 2],
+    industry: industries[i === 2 ? 1 : 0],
+    event_type: types[i % 2],
+    starts_on: "2027-03-" + (12 + i * 4),
+    ends_on: "2027-03-" + (14 + i * 4),
+    row_version: 1,
+    publication_status: "draft",
+  }));
+  const jobs = events.flatMap((event, i) =>
+    [0, 1].map((j): Entry => {
+      const role = roles[(i + j) % roles.length];
+      return {
+        id: event.id + "-" + j,
+        title_en: event.name_en + " · " + role.name_en,
+        title_ar: event.name_ar + " · " + role.name_ar,
+        role,
+        country: event.country,
+        region: event.region,
+        city: event.city,
+        event_type: event.event_type,
+        event: named(event.id, event.name_en!, event.name_ar!),
+        skills: [skills[1], skills[role.id === "av" ? 2 : 0]],
+        nationalities: [countries[0], countries[1 + j]],
+        row_version: 1,
+        publication_status: "draft",
+      };
+    }),
+  );
+  return { events, jobs };
+}
+type Database = Record<Kind, Entry[]>;
+const storageKey = "matloob:m07:sample-drafts:v1";
+function read(): Database {
+  const raw =
+    typeof window !== "undefined" && window.sessionStorage.getItem(storageKey);
+  return raw ? JSON.parse(raw) : seed();
+}
+export function previewJobTargets() {
+  return read().jobs.map((job) =>
+    named(
+      job.id,
+      job.title_en || job.role?.name_en || "Untitled draft",
+      job.title_ar || job.role?.name_ar || "مسودة بلا عنوان",
+    ),
+  );
+}
+function choices(key: Lookup, parent?: string): Option[] {
+  if (key === "event_id")
+    return read().events.map((e) =>
+      named(e.id, e.name_en ?? "", e.name_ar ?? ""),
+    );
+  if (key === "region_id")
+    return regions.filter((r) => r.country_id === parent);
+  if (key === "city_id") return cities.filter((c) => c.region_id === parent);
+  return catalog[key];
+}
+export const previewStore = {
+  choices: async (key: Lookup, parent?: string) => choices(key, parent),
+  async list(kind: Kind, search: string, page: number, event?: string) {
+    const rows = read()[kind].filter(
+      (row) =>
+        (!event || row.event?.id === event) &&
+        (!search ||
+          [
+            row.name_en,
+            row.name_ar,
+            row.title_en,
+            row.title_ar,
+            row.role?.name_en,
+            row.role?.name_ar,
+          ].some((name) => name?.toLowerCase().includes(search.toLowerCase()))),
+    );
+    return {
+      items: rows.slice((page - 1) * size, page * size),
+      pagination: {
+        total_items: rows.length,
+        has_next: page * size < rows.length,
+      },
+    };
+  },
+  async detail(kind: Kind, id: string) {
+    const entry = read()[kind].find((row) => row.id === id);
+    if (!entry) throw new Error("Missing sample");
+    return entry;
+  },
+  async save(kind: Kind, body: Payload, entry?: Entry) {
+    const db = read();
+    const current = db[kind].find((r) => r.id === entry?.id);
+    if (entry && current?.row_version !== entry.row_version)
+      throw new Error("Sample draft changed");
+    const row: Entry = {
+      ...current,
+      id: entry?.id ?? crypto.randomUUID(),
+      publication_status: "draft",
+      row_version: (entry?.row_version ?? 0) + 1,
+    };
+    for (const [key, value] of Object.entries(body)) {
+      if (key in relation) {
+        const field = key as keyof typeof relation;
+        const options =
+          field === "region_id"
+            ? regions
+            : field === "city_id"
+              ? cities
+              : choices(field);
+        row[relation[field]] = options.find((o) => o.id === value) ?? null;
+      } else if (key in multi) {
+        const field = key as keyof typeof multi;
+        row[multi[field]] = choices(field).filter(
+          (o) => Array.isArray(value) && value.includes(o.id),
+        );
+      } else row[key] = value;
+    }
+    db[kind] = current
+      ? db[kind].map((r) => (r.id === row.id ? row : r))
+      : [row, ...db[kind]];
+    if (kind === "events")
+      db.jobs = db.jobs.map((job) =>
+        job.event?.id === row.id
+          ? {
+              ...job,
+              event: named(row.id, row.name_en ?? "", row.name_ar ?? ""),
+            }
+          : job,
+      );
+    window.sessionStorage.setItem(storageKey, JSON.stringify(db));
+    return row;
+  },
+};
