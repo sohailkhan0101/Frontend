@@ -3,6 +3,7 @@ import { Link, Navigate, NavLink, useParams } from "react-router-dom";
 import { ArrowUpRight, Globe2, LayoutDashboard, Menu } from "lucide-react";
 import { usePreferences } from "../../stores/preferences";
 import { adminSections } from "./sections";
+import { StaffAccess } from "./StaffAccess";
 import "./admin.css";
 
 export function AdminPanel() {
@@ -37,12 +38,12 @@ export function AdminPanel() {
           ))}
         </nav>
       </aside>
-      <main className="admin-main">
+      <main key={section ?? "overview"} className="admin-main">
         <div className="admin-banner">
           <h1>{current ? current.name[i] : overview}</h1>
           <p>{current ? current.scope[i] : ar ? "مساحة إدارة مطلوب من مجموعة ليجند" : "Matloob administration by Legend Group"}</p>
         </div>
-        {current ? (
+        {section === "staff" ? <StaffAccess /> : current ? (
           <section className="admin-planned">
             <current.icon aria-hidden="true" />
             <h2>{ar ? "قسم قيد التخطيط" : "Planned workspace"}</h2>

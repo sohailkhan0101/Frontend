@@ -38,6 +38,8 @@ export const accessSchema = z.object({
   account_status: z.string(),
 });
 export const currentUserSchema = z.object({
+  roles: z.array(z.string()),
+  permissions: z.array(z.string()),
   id: z.string(),
   email: z.string(),
   phone_e164: z.string().nullable(),

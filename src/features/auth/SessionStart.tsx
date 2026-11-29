@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { staffRole } from "../../api/admin-staff.api";
 import { authApi } from "../../api/auth.api";
 import { refreshAccess } from "../../api/client";
 import { session } from "../../stores/session";
@@ -11,6 +12,7 @@ export async function accountDestination() {
   if (state.kind === "anonymous") await refreshAccess();
   const me = await authApi.me();
   if (me.must_change_password) return "/change-password";
+  if (me.roles.some(role => staffRole.safeParse(role).success)) return "/admin";
   return progressDestination(await authApi.progress("access"));
 }
 export function SessionStart() {

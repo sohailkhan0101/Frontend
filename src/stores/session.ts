@@ -28,4 +28,4 @@ export const session = {
   },
 };
 export const useSession = () =>
-  useSyncExternalStore(session.subscribe, session.get);
+  useSyncExternalStore(session.subscribe, session.get, session.get);
