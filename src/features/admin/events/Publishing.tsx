@@ -1,7 +1,9 @@
 import { ArrowLeft, ChevronDown, ChevronRight, Search } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Details } from "./Details";
-import { ShiftPublication } from "./ShiftPublication";
+import { JobPublication } from "./JobPublication";
+import { readShift } from "./shiftPlan";
+import { apiError } from "../../../api/client";
 import { useId, useState } from "react";
 import {
   QueryClient,
@@ -18,7 +20,7 @@ import { displayDate } from "../../../utils/date-format";
 import { FormMessage, useFormsText, useName } from "../forms/fields";
 import { Pager } from "../forms/BankPicker";
 import { AttachedForms } from "../forms/Attachments";
-import { live, size, type Kind, type Entry } from "./data";
+import { draftFrom, live, size, type Kind, type Entry } from "./data";
 import { previewStore } from "./preview";
 import { DraftEditor } from "./Editor";
 import "./publishing.css";
@@ -281,6 +283,7 @@ function Workspace({
           entry={row}
           parent={screen.parent}
           preview={preview}
+          canPublish={canPublish}
           onClose={back}
           onReload={async () => {
             const res = await detail.refetch();
@@ -362,12 +365,12 @@ function Workspace({
           />
           {!event &&
             canPublish &&
-            row.schedule_mode === "shift_based" &&
             ["draft", "scheduled"].includes(row.publication_status) && (
-              <ShiftPublication
+              <DetailsPublication
+                key={row.id}
                 job={row}
                 preview={preview}
-                reload={() => void detail.refetch()}
+                reload={() => detail.refetch()}
                 saved={(updated) => {
                   cache.setQueryData(["posting", "jobs", row.id], updated);
                   void cache.invalidateQueries({ queryKey: ["directory"] });
@@ -403,6 +406,66 @@ function Workspace({
         </>
       )}
     </div>
+  );
+}
+
+function DetailsPublication({
+  job,
+  preview,
+  reload,
+  saved,
+}: {
+  job: Entry;
+  preview: boolean;
+  reload: () => Promise<{ isSuccess: boolean }>;
+  saved: (job: Entry) => void;
+}) {
+  const t = useFormsText();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function publish(at?: string) {
+    setBusy(true);
+    setError("");
+    try {
+      saved(await (preview ? previewStore : live).publishJob(job, at));
+    } catch (e) {
+      setError(
+        apiError(e).safeMessage ||
+          t(
+            "Could not publish. Reload the job to retry.",
+            "تعذر النشر. أعد تحميل الوظيفة للمحاولة مجددًا.",
+          ),
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="forms-stack forms-card">
+      <h2>{t("Publish opportunity", "نشر الفرصة")}</h2>
+      {error && (
+        <FormMessage error>
+          {error}{" "}
+          <button
+            type="button"
+            onClick={async () => {
+              if ((await reload()).isSuccess) setError("");
+            }}
+          >
+            {t("Reload", "إعادة التحميل")}
+          </button>
+        </FormMessage>
+      )}
+      <div className="forms-inline">
+        <JobPublication
+          data={draftFrom(job)}
+          groups={job.shifts?.map(readShift) ?? []}
+          preview={preview}
+          disabled={busy || !!error}
+          onPublish={publish}
+        />
+      </div>
+    </section>
   );
 }
 

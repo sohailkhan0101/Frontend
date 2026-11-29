@@ -144,7 +144,7 @@ const paged = <T extends z.ZodType>(item: T) =>
   });
 export const size = 12;
 export const live = {
-  publishShiftJob(job: Entry, publishAt?: string) {
+  publishJob(job: Entry, publishAt?: string) {
     return request(
       {
         url:

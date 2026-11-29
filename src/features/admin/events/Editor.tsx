@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Button } from "../../../components/ui/primitives";
+import { Button, Input } from "../../../components/ui/primitives";
 import { DateField } from "../../../components/forms/DateField";
 import { apiError } from "../../../api/client";
 import {
@@ -8,7 +8,6 @@ import {
   Check,
   Dropdown,
   FormMessage,
-  Text,
   useFormsText,
   useName,
 } from "../forms/fields";
@@ -20,6 +19,7 @@ import {
   type Lookup,
   type Payload,
 } from "./data";
+import { JobPublication } from "./JobPublication";
 import { JobTerms } from "./JobTerms";
 import { ShiftPlanner } from "./ShiftPlanner";
 import {
@@ -69,37 +69,53 @@ function Picker({
     );
   if (many) {
     const ids = Array.isArray(value) ? value : [];
-    const displayed = items.filter(
-      (item) =>
-        ids.includes(item.id) ||
-        [item.name_en, item.name_ar].some((n) =>
-          n?.toLowerCase().includes(search.toLowerCase()),
-        ),
+    const displayed = items.filter((item) =>
+      [item.name_en, item.name_ar].some((n) =>
+        n?.toLowerCase().includes(search.trim().toLowerCase()),
+      ),
     );
     return (
       <fieldset className="forms-card forms-stack">
         <legend>{label}</legend>
-        <Text
+        <Input
+          type="search"
           label={t("Search", "بحث") + " · " + label}
+          placeholder={
+            field === "skill_ids"
+              ? t("Type to search skills…", "اكتب للبحث عن المهارات…")
+              : t("Type to search nationalities…", "اكتب للبحث عن الجنسيات…")
+          }
           value={search}
-          onChange={setSearch}
+          onChange={(e) => setSearch(e.target.value)}
         />
-        <div className="posting-choices">
-          {displayed.map((item) => (
-            <Check
-              key={item.id}
-              label={name(item)}
-              checked={ids.includes(item.id)}
-              onChange={(checked) =>
-                change(
-                  checked
-                    ? [...ids, item.id]
-                    : ids.filter((id) => id !== item.id),
-                )
-              }
-            />
-          ))}
-        </div>
+        {query.isPending ? (
+          <p role="status">{t("Loading…", "جارٍ التحميل…")}</p>
+        ) : displayed.length === 0 ? (
+          <p role="status">
+            {t("No matching options.", "لا توجد خيارات مطابقة.")}
+          </p>
+        ) : (
+          <div className="posting-choices">
+            {Array.from({ length: Math.ceil(displayed.length / 3) }, (_, i) => (
+              <div className="posting-choice-column" key={i}>
+                {displayed.slice(i * 3, i * 3 + 3).map((item) => (
+                  <Check
+                    key={item.id}
+                    label={name(item)}
+                    checked={ids.includes(item.id)}
+                    onChange={(checked) =>
+                      change(
+                        checked
+                          ? [...ids, item.id]
+                          : ids.filter((id) => id !== item.id),
+                      )
+                    }
+                  />
+                ))}
+              </div>
+            ))}
+          </div>
+        )}
       </fieldset>
     );
   }
@@ -127,6 +143,7 @@ export function DraftEditor({
   onClose,
   onSave,
   onReload,
+  canPublish,
 }: {
   kind: Kind;
   entry?: Entry;
@@ -135,6 +152,7 @@ export function DraftEditor({
   onClose: () => void;
   onSave: (row: Entry) => void;
   onReload: () => void;
+  canPublish: boolean;
 }) {
   const t = useFormsText(),
     event = kind === "events";
@@ -227,8 +245,13 @@ export function DraftEditor({
       many={many}
     />
   );
-  async function save(e: React.FormEvent) {
-    e.preventDefault();
+  const form = useRef<HTMLFormElement>(null);
+  const publishable =
+    !event &&
+    canPublish &&
+    ["draft", "scheduled"].includes(entry?.publication_status ?? "draft");
+  async function save(publication?: { at?: string }) {
+    if (busy || conflict) return;
     if (
       !str("country_id") ||
       !str(event ? "taxonomy_industry_id" : "taxonomy_role_id")
@@ -302,6 +325,7 @@ export function DraftEditor({
       );
       return;
     }
+    let savedBeforePublication = false;
     setBusy(true);
     setError("");
     try {
@@ -309,29 +333,42 @@ export function DraftEditor({
         entry && !Object.keys(changes).length
           ? entry
           : await store.save(kind, entry ? changes : data, entry);
+      setEntry(row);
+      setChanges({});
       if (dated) {
-        setEntry(row);
-        setChanges({});
         row = await writePlan(row, groups, store, (updated, plan) => {
           setEntry(updated);
           setGroups(plan);
         });
+      }
+      if (publication) {
+        savedBeforePublication = true;
+        row = await store.publishJob(row, publication.at);
       }
       onSave(row);
     } catch (e) {
       const err = apiError(e);
       const stale =
         err.status === 409 ||
-        (dated && (!err.status || err.status >= 500)) ||
+        ((dated || publication) && (!err.status || err.status >= 500)) ||
         (e instanceof Error && e.message === "Sample draft changed");
       setConflict(stale);
       setError(
-        stale
-          ? t(
-              "This record changed. Review your edits before reloading the saved version.",
-              "تم تعديل السجل. راجع تعديلاتك قبل إعادة التحميل.",
-            )
-          : err.safeMessage ||
+        savedBeforePublication
+          ? [
+              t("Job edits were saved.", "تم حفظ تعديلات الوظيفة."),
+              err.safeMessage ||
+                t(
+                  "Check the job’s publication status before retrying.",
+                  "تحقق من حالة نشر الوظيفة قبل المحاولة مجددًا.",
+                ),
+            ].join(" ")
+          : stale
+            ? t(
+                "This record changed. Review your edits before reloading the saved version.",
+                "تم تعديل السجل. راجع تعديلاتك قبل إعادة التحميل.",
+              )
+            : err.safeMessage ||
               t(
                 "Could not save. Your edits are still here.",
                 "تعذر الحفظ. تعديلاتك محفوظة هنا.",
@@ -342,7 +379,14 @@ export function DraftEditor({
     }
   }
   return (
-    <form className="forms-workspace forms-stack" onSubmit={save}>
+    <form
+      className="forms-workspace forms-stack"
+      ref={form}
+      onSubmit={(e) => {
+        e.preventDefault();
+        void save();
+      }}
+    >
       <header className="forms-between">
         <h1>
           {event
@@ -464,18 +508,45 @@ export function DraftEditor({
         )}
       </fieldset>
       {error && <FormMessage error>{error}</FormMessage>}
-      <footer className="forms-inline">
-        <Button type="submit" disabled={busy || conflict}>
-          {t("Save", "حفظ")}
-        </Button>
+      <footer
+        className={
+          event ? "forms-inline" : "forms-inline posting-editor-actions"
+        }
+      >
+        {event && (
+          <Button type="submit" disabled={busy || conflict}>
+            {t("Save", "حفظ")}
+          </Button>
+        )}
         <Button
           type="button"
-          variant="secondary"
+          variant={event ? "secondary" : "ghost"}
           disabled={busy}
           onClick={onClose}
         >
           {t("Cancel", "إلغاء")}
         </Button>
+        {!event && (
+          <div className="forms-inline">
+            <Button
+              type="submit"
+              variant={publishable ? "secondary" : "primary"}
+              disabled={busy || conflict}
+            >
+              {t("Save", "حفظ")}
+            </Button>
+            {publishable && (
+              <JobPublication
+                data={data}
+                groups={groups}
+                preview={preview}
+                disabled={busy || conflict}
+                beforeOpen={() => form.current?.reportValidity() ?? false}
+                onPublish={(at) => void save({ at })}
+              />
+            )}
+          </div>
+        )}
         {conflict && (
           <Button
             type="button"

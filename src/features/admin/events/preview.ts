@@ -28,6 +28,18 @@ const skills = [
   named("guests", "Guest communication", "التواصل مع الزوار"),
   named("team", "Team coordination", "تنسيق الفريق"),
   named("sound", "Audio setup", "تجهيز الصوت"),
+  named("registration", "Guest registration", "تسجيل الزوار"),
+  named("ticketing", "Ticket scanning", "مسح التذاكر"),
+  named("wayfinding", "Wayfinding", "إرشاد الزوار"),
+  named("queue", "Queue management", "إدارة الطوابير"),
+  named("lighting", "Stage lighting", "إضاءة المسرح"),
+  named("photography", "Photography", "التصوير الفوتوغرافي"),
+  named("translation", "Interpretation", "الترجمة الفورية"),
+  named("logistics", "Event logistics", "لوجستيات الفعاليات"),
+  named("inventory", "Inventory tracking", "متابعة المخزون"),
+  named("setup", "Exhibit setup", "تجهيز المعارض"),
+  named("service", "Customer service", "خدمة العملاء"),
+  named("safety", "First aid", "الإسعافات الأولية"),
 ];
 const regions = [
   named("central", "Riyadh Region", "منطقة الرياض"),
@@ -53,7 +65,21 @@ const catalog = {
     named("senior", "Senior", "خبير"),
   ],
   country_id: countries,
-  nationality_ids: countries,
+  nationality_ids: [
+    ...countries,
+    named("ae", "United Arab Emirates", "الإمارات العربية المتحدة"),
+    named("bh", "Bahrain", "البحرين"),
+    named("kw", "Kuwait", "الكويت"),
+    named("om", "Oman", "عُمان"),
+    named("qa", "Qatar", "قطر"),
+    named("lb", "Lebanon", "لبنان"),
+    named("ma", "Morocco", "المغرب"),
+    named("tn", "Tunisia", "تونس"),
+    named("in", "India", "الهند"),
+    named("pk", "Pakistan", "باكستان"),
+    named("ph", "Philippines", "الفلبين"),
+    named("gb", "United Kingdom", "المملكة المتحدة"),
+  ],
   region_id: regions,
   city_id: cities,
   taxonomy_role_id: roles,
@@ -189,7 +215,7 @@ function changeShifts(job: Entry, edit: (shifts: Shift[]) => Shift[]) {
   return updated;
 }
 export const previewStore = {
-  async publishShiftJob(job: Entry, publishAt?: string) {
+  async publishJob(job: Entry, publishAt?: string) {
     const db = read(),
       current = db.jobs.find((row) => row.id === job.id);
     if (!current || current.row_version !== job.row_version)

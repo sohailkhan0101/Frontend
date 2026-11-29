@@ -99,8 +99,12 @@ dialog:has(.posting-question-picker) {
 }
 .posting-choices {
   display: grid;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, max(12rem, calc((100% - 4rem) / 5))), 1fr)
+  );
   align-content: start;
-  gap: 0.5rem;
+  gap: 1rem;
   max-height: 12rem;
   overflow-y: auto;
 }
@@ -113,6 +117,22 @@ dialog:has(.posting-question-picker) {
   gap: 0.6rem;
 }
 dialog:has(.shift-copy-dialog) {
+  inline-size: min(32rem, calc(100vw - 2rem));
+  max-block-size: 85dvh;
+  overflow: auto;
+}
+
+.posting-choice-column {
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+}
+.posting-editor-actions {
+  justify-content: space-between;
+  border-block-start: 1px solid var(--border);
+  padding-block-start: 1rem;
+}
+dialog:has(.job-publication-dialog) {
   inline-size: min(32rem, calc(100vw - 2rem));
   max-block-size: 85dvh;
   overflow: auto;
