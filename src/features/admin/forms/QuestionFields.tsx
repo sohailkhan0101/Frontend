@@ -24,11 +24,13 @@ export function QuestionFields({
   onChange,
   lookups,
   references,
+  showSectionHeading = true,
 }: {
   question: Question;
   onChange: (value: Question) => void;
   lookups: Lookups;
   references?: References;
+  showSectionHeading?: boolean;
 }) {
   const t = useFormsText();
   const set = (values: Partial<Question>) =>
@@ -90,17 +92,30 @@ export function QuestionFields({
         onEn={(help_en) => set({ help_en: help_en || null })}
         onAr={(help_ar) => set({ help_ar: help_ar || null })}
       />
-      <Bilingual
-        label={["Section heading", "عنوان القسم"]}
-        en={question.section_title_en}
-        ar={question.section_title_ar}
-        onEn={(section_title_en) =>
-          set({ section_title_en: section_title_en || null })
-        }
-        onAr={(section_title_ar) =>
-          set({ section_title_ar: section_title_ar || null })
-        }
-      />
+      {showSectionHeading && (
+        <div className="forms-stack">
+          <Bilingual
+            label={[
+              "Worker form section heading",
+              "عنوان القسم في نموذج العامل",
+            ]}
+            en={question.section_title_en}
+            ar={question.section_title_ar}
+            onEn={(section_title_en) =>
+              set({ section_title_en: section_title_en || null })
+            }
+            onAr={(section_title_ar) =>
+              set({ section_title_ar: section_title_ar || null })
+            }
+          />
+          <p className="forms-hint">
+            {t(
+              "Optional. Workers see this heading above the question. Consecutive questions with the same heading appear under it.",
+              "اختياري. يظهر هذا العنوان للعامل فوق السؤال. تظهر الأسئلة المتتالية التي تحمل نفس العنوان تحته.",
+            )}
+          </p>
+        </div>
+      )}
       <div className="forms-inline">
         <Check
           label={t("Required answer", "إجابة مطلوبة")}

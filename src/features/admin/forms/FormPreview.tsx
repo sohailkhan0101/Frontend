@@ -1,10 +1,71 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Button } from "../../../components/ui/primitives";
 import { Check, Dropdown, Text, useFormsText } from "./fields";
 import type { Blueprint, Question } from "./model";
 import { evaluate, numeric, type Answers } from "./rules";
 
-export function FormPreview({ blueprint }: { blueprint: Blueprint }) {
+export function FormPreviewScreen({
+  blueprint,
+  sampleAnswers,
+  onBack,
+}: {
+  blueprint: Blueprint;
+  sampleAnswers?: Answers;
+  onBack: () => void;
+}) {
+  const t = useFormsText();
+  return (
+    <section className="forms-workspace forms-preview-screen forms-stack">
+      <div className="forms-between">
+        <h1>{t("Form preview", "معاينة النموذج")}</h1>
+        <Button type="button" variant="secondary" onClick={onBack}>
+          {t("Back to form", "العودة إلى النموذج")}
+        </Button>
+      </div>
+      <FormPreview blueprint={blueprint} sampleAnswers={sampleAnswers} />
+    </section>
+  );
+}
+
+export function QuestionPreview({ question }: { question: Question }) {
+  const t = useFormsText();
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <section className="forms-stack">
+      <div>
+        <Button
+          type="button"
+          variant="secondary"
+          aria-expanded={open}
+          aria-controls={id}
+          onClick={() => setOpen(!open)}
+        >
+          {t("Worker Preview", "معاينة العامل")}
+        </Button>
+      </div>
+      <div id={id} hidden={!open}>
+        {open && (
+          <FormPreview
+            blueprint={{
+              questions: [{ ...question, visibility_group: null }],
+              groups: [],
+              eligibility: [],
+            }}
+          />
+        )}
+      </div>
+    </section>
+  );
+}
+
+export function FormPreview({
+  blueprint,
+  sampleAnswers,
+}: {
+  blueprint: Blueprint;
+  sampleAnswers?: Answers;
+}) {
   const t = useFormsText();
   const [locale, setLocale] = useState<"en" | "ar">(
     t("en", "ar") as "en" | "ar",
@@ -53,6 +114,15 @@ export function FormPreview({ blueprint }: { blueprint: Blueprint }) {
           >
             العربية
           </Button>
+          {sampleAnswers && (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setAnswers(structuredClone(sampleAnswers))}
+            >
+              {t("Fill sample answers", "تعبئة إجابات تجريبية")}
+            </Button>
+          )}
           <Button type="button" variant="ghost" onClick={() => setAnswers({})}>
             {t("Reset answers", "مسح الإجابات")}
           </Button>

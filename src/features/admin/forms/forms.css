@@ -229,3 +229,34 @@ ul.forms-error {
   display: inline-block;
   white-space: nowrap;
 }
+
+.forms-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 14px 22px;
+  margin: 0;
+}
+.forms-facts dt,
+.admin-main .forms-hint {
+  color: var(--secondary);
+  font-size: 13px;
+}
+.forms-facts dd {
+  margin: 3px 0 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.forms-stack[hidden] {
+  display: none;
+}
+.forms-editor-actions {
+  border-block-start: 1px solid var(--border);
+  padding-block-start: 14px;
+}
+.forms-preview-screen > .forms-card {
+  max-inline-size: 48rem;
+  inline-size: 100%;
+}
+.forms-destructive {
+  color: var(--error);
+}

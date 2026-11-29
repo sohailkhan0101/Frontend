@@ -1,10 +1,11 @@
 import { ApiError } from "../../../api/client";
 import type { FormsStore } from "./api";
+import { createFormExamples } from "./previewExamples";
+import type { Answers } from "./rules";
 import { field, type Row } from "../taxonomy/catalogue";
 import { getPreviewCatalogue } from "../taxonomy/preview";
 import { previewJobTargets } from "../events/preview";
 import {
-  blankBlueprint,
   formats,
   newQuestion,
   type Attachment,
@@ -138,7 +139,14 @@ function check(current: number, supplied: number) {
   if (current !== supplied) throw new ApiError("stale_version", 409);
 }
 
-export function createPreviewStore(): FormsStore {
+export function createPreviewStore(): FormsStore & {
+  exampleAnswers: (versionId: string) => Answers | undefined;
+  deleteDraft: (
+    kind: "question" | "form",
+    versionId: string,
+    version: number,
+  ) => Promise<void>;
+} {
   const uid = () => crypto.randomUUID();
   const categories: Category[] = [
     {
@@ -200,38 +208,8 @@ export function createPreviewStore(): FormsStore {
   ];
   const getBank = (id: string) =>
     required(bank.find((row) => row.version_id === id));
-  const definitions: FormDetail[] = [
-    {
-      id: uid(),
-      version_id: uid(),
-      usage_scope: "both",
-      version_number: 1,
-      row_version: 1,
-      status: "published",
-      name_en: "Shift availability",
-      name_ar: "التفرغ للورديات",
-      blueprint: {
-        ...blankBlueprint,
-        title_en: "Shift availability",
-        title_ar: "التفرغ للورديات",
-        questions: [
-          {
-            ...bank[0].question,
-            question_key: uid(),
-            is_required: true,
-            source_template_version_id: bank[0].version_id,
-          },
-        ],
-      },
-      settings: {
-        row_version: 1,
-        name_en: "Shift availability",
-        name_ar: "التفرغ للورديات",
-        is_reusable: true,
-        is_active: true,
-      },
-    },
-  ];
+  const examples = createFormExamples(bank[0]);
+  const definitions = examples.map(({ form }) => form);
   const getForm = (id: string) =>
     required(definitions.find((row) => row.version_id === id));
   const links = new Map<string, (Attachment & { definitionId: string })[]>();
@@ -279,6 +257,22 @@ export function createPreviewStore(): FormsStore {
     else rows.push(entry);
   }
   return {
+    exampleAnswers: (versionId) =>
+      examples.find(
+        ({ form }) => form.version_id === versionId && form.row_version === 1,
+      )?.answers,
+    deleteDraft: async (kind, versionId, version) => {
+      const rows = kind === "question" ? bank : definitions;
+      const row = required(
+        rows.find((entry) => entry.version_id === versionId),
+      );
+      check(row.row_version, version);
+      if (row.status !== "draft") throw new ApiError("immutable_version", 409);
+      rows.splice(
+        rows.findIndex((entry) => entry.version_id === versionId),
+        1,
+      );
+    },
     lookups: async () => lookups,
     categories: async (scope) =>
       structuredClone(
@@ -523,7 +517,9 @@ export function createPreviewStore(): FormsStore {
       const params = { page: currentPage, page_size: 25 };
       if (scope === "job")
         return page(
-          previewJobTargets().map(row => ({...row, name_ar: row.name_ar ?? row.name_en})).filter((row) => matches(search, row.name_en, row.name_ar)),
+          previewJobTargets()
+            .map((row) => ({ ...row, name_ar: row.name_ar ?? row.name_en }))
+            .filter((row) => matches(search, row.name_en, row.name_ar)),
           params,
         );
       const result = await getPreviewCatalogue().list("roles", {

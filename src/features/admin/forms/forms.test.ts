@@ -207,3 +207,57 @@ it("uses the documented role and job attachment methods with server pagination a
     ["delete", "/admin/jobs/job/forms/attachment", undefined],
   ]);
 });
+
+it("deletes only the selected draft revision from guest preview", async () => {
+  const store = createPreviewStore();
+  const list = { page: 1, page_size: 20 };
+  const question = (await store.questions(list)).items[0];
+  const published = await store.question(question.version_id);
+  const draft = await store.questionAction(
+    published.version_id,
+    "revise",
+    published.row_version,
+  );
+  await expect(
+    store.deleteDraft("question", draft.version_id, draft.row_version + 1),
+  ).rejects.toMatchObject({ status: 409 });
+  await expect(
+    store.deleteDraft("question", published.version_id, published.row_version),
+  ).rejects.toMatchObject({ status: 409 });
+  await store.deleteDraft("question", draft.version_id, draft.row_version);
+  await expect(store.question(draft.version_id)).rejects.toMatchObject({
+    status: 404,
+  });
+  expect((await store.question(published.version_id)).status).toBe("published");
+
+  const form = await store.form((await store.forms(list)).items[0].version_id);
+  const formDraft = await store.formAction(
+    form.version_id,
+    "revise",
+    form.row_version,
+  );
+  await store.deleteDraft("form", formDraft.version_id, formDraft.row_version);
+  await expect(store.form(formDraft.version_id)).rejects.toMatchObject({
+    status: 404,
+  });
+  expect((await store.form(form.version_id)).status).toBe("published");
+});
+
+it("supplies complete preview forms with valid rules and sample answers", async () => {
+  const store = createPreviewStore();
+  const lookups = await store.lookups();
+  const { items } = await store.forms({ page: 1, page_size: 20 });
+  expect(items.length).toBeGreaterThanOrEqual(3);
+  for (const item of items) {
+    const { version_id, blueprint } = await store.form(item.version_id);
+    const sample = store.exampleAnswers(version_id);
+    expect(blueprint.questions.length).toBeGreaterThanOrEqual(3);
+    expect(blueprint.instructions_en).toBeTruthy();
+    expect(blueprint.instructions_ar).toBeTruthy();
+    expect(ruleIssues(blueprint, lookups)).toEqual([]);
+    expect(sample).toBeDefined();
+    expect(evaluate(blueprint, sample ?? {}).visible).toHaveLength(
+      blueprint.questions.length,
+    );
+  }
+});

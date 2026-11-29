@@ -4,7 +4,7 @@ import { ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
 import { Button, Dialog } from "../../../components/ui/primitives";
 import { apiError } from "../../../api/client";
 import { BankPicker } from "./BankPicker";
-import { FormPreview } from "./FormPreview";
+import { FormPreviewScreen, QuestionPreview } from "./FormPreview";
 import { QuestionFields } from "./QuestionFields";
 import { questionLabel, RulesEditor } from "./RulesEditor";
 import {
@@ -31,7 +31,7 @@ import {
   type Target,
 } from "./model";
 import { choice, ruleIssues } from "./rules";
-import { formsStore } from "./store";
+import { draftDeletion, formsStore } from "./store";
 
 export function useFormsOperation() {
   const t = useFormsText();
@@ -113,10 +113,13 @@ function Categories({
   const name = useName();
   return (
     <fieldset className="forms-stack">
-      <legend>{t("Question categories", "فئات الأسئلة")}</legend>
-      {!selected.length && (
-        <span className="forms-badge">{t("Uncategorized", "غير مصنف")}</span>
-      )}
+      <legend>{t("Save this question in", "حفظ هذا السؤال في")}</legend>
+      <p className="forms-hint">
+        {t(
+          "Choose one or more Question Bank categories. Leave them unchecked to save it in Uncategorized.",
+          "اختر فئة واحدة أو أكثر من بنك الأسئلة. اترك الخيارات دون تحديد لحفظ السؤال ضمن غير مصنف.",
+        )}
+      </p>
       {categories
         .filter(
           (category) =>
@@ -162,23 +165,28 @@ function validQuestion(question: Question) {
 }
 
 export function QuestionEditor({
-  record,
+  record: initialRecord,
   categories,
   lookups,
   references,
   onUpdate,
   onClose,
+  onDeleted,
   defaultCategory,
+  settingsOnly = false,
 }: {
   record?: BankDetail;
   categories: Category[];
   lookups: Lookups;
   references?: References;
-  onUpdate: (value: BankDetail) => void;
+  onUpdate: (value: BankDetail, keepOpen?: boolean) => void;
   onClose: () => void;
+  onDeleted: () => void;
   defaultCategory?: string;
+  settingsOnly?: boolean;
 }) {
   const t = useFormsText();
+  const [record, setRecord] = useState(initialRecord);
   const [question, setQuestion] = useState(record?.question ?? newQuestion);
   const [scope, setScope] = useState<Scope>(record?.usage_scope ?? "both");
   const [settings, setSettings] = useState(
@@ -188,15 +196,15 @@ export function QuestionEditor({
       is_active: true,
     },
   );
-  const [preview, setPreview] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
   const [validation, setValidation] = useState("");
   const operation = useFormsOperation();
+  const disabled = operation.busy || operation.stale;
   const editable = !record || record.status === "draft";
   const dirty = editable && differs(question, record?.question);
   const settingsDirty = !!record && differs(settings, record.settings);
-  async function save() {
-    if (editable && !validQuestion(question)) {
+
+  async function save(publish: boolean) {
+    if (!validQuestion(question)) {
       setValidation(
         t(
           "Complete the question in both languages, add any required choices, and check the limits.",
@@ -207,31 +215,67 @@ export function QuestionEditor({
     }
     setValidation("");
     await operation.run(async () => {
-      if (record)
-        onUpdate(
-          await formsStore.saveQuestion(
-            record.version_id,
-            record.row_version,
-            question,
-          ),
-        );
-      else
-        onUpdate(
-          await formsStore.createQuestion({
+      const saved = record
+        ? dirty
+          ? await formsStore.saveQuestion(
+              record.version_id,
+              record.row_version,
+              question,
+            )
+          : record
+        : await formsStore.createQuestion({
             code: crypto.randomUUID(),
             usage_scope: scope,
             category_ids: settings.category_ids,
             question,
-          }),
+          });
+      if (!publish) {
+        onUpdate(saved);
+        return;
+      }
+      // Retain the saved revision if publishing fails so a retry uses the same draft.
+      setRecord(saved);
+      setQuestion(saved.question);
+      setSettings(saved.settings);
+      try {
+        onUpdate(
+          await formsStore.questionAction(
+            saved.version_id,
+            "publish",
+            saved.row_version,
+          ),
         );
+      } catch (failure) {
+        onUpdate(saved, true);
+        setValidation(
+          t(
+            "Your question was saved as a draft. You can try publishing it again.",
+            "حُفظ سؤالك كمسودة. يمكنك محاولة نشره مرة أخرى.",
+          ),
+        );
+        throw failure;
+      }
     });
   }
+  const categoryFields = (
+    <Categories
+      selected={settings.category_ids}
+      categories={categories}
+      scope={scope}
+      onChange={(category_ids) => setSettings({ ...settings, category_ids })}
+    />
+  );
   return (
     <EditorShell
       heading={
-        record
-          ? questionLabel(record.question, t)
-          : t("New bank question", "سؤال جديد في البنك")
+        settingsOnly
+          ? t("Question settings", "إعدادات السؤال")
+          : record
+            ? t("Edit question draft", "تعديل مسودة السؤال")
+            : t("New bank question", "سؤال جديد في البنك")
+      }
+      backLabel={
+        initialRecord ? t("Back to question", "العودة إلى السؤال") : undefined
       }
       onClose={onClose}
       operation={operation}
@@ -239,153 +283,153 @@ export function QuestionEditor({
         record && (() => formsStore.question(record.version_id).then(onUpdate))
       }
     >
-      {!record && (
-        <ScopeField
-          value={scope}
-          onChange={(value) => {
-            setScope(value);
-            setSettings({
-              ...settings,
-              category_ids: settings.category_ids.filter((id) => {
-                const category = categories.find((row) => row.id === id);
-                return category && scopeCompatible(category.usage_scope, value);
-              }),
-            });
-          }}
-          lookups={lookups}
-        />
-      )}
-      {record && (
-        <VersionBar
-          record={record}
-          lookups={lookups}
-          busy={operation.busy || operation.stale || dirty || settingsDirty}
-          onAction={(action) =>
-            void operation.run(async () =>
-              onUpdate(
-                await formsStore.questionAction(
-                  record.version_id,
-                  action,
-                  record.row_version,
-                ),
-              ),
-            )
-          }
-        />
-      )}
-      {editable && !settingsOpen && (
+      {settingsOnly && record ? (
         <form
-          className="forms-stack"
+          className="forms-card forms-stack"
           onSubmit={(event) => {
             event.preventDefault();
-            void save();
+            void operation.run(async () => {
+              await formsStore.questionSettings(record.id, settings);
+              onUpdate(await formsStore.question(record.version_id));
+            });
           }}
         >
-          <QuestionFields
-            question={question}
-            onChange={setQuestion}
-            lookups={lookups}
-            references={references}
-          />
-          {!record && (
-            <Categories
-              selected={settings.category_ids}
-              categories={categories}
-              scope={scope}
-              onChange={(category_ids) =>
-                setSettings({ ...settings, category_ids })
-              }
-            />
-          )}
-          {validation && <FormMessage error>{validation}</FormMessage>}
-          <div className="forms-inline">
-            <Button
-              type="submit"
-              disabled={
-                operation.busy || operation.stale || !dirty || settingsDirty
-              }
-            >
-              {t("Save draft", "حفظ المسودة")}
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => setPreview(!preview)}
-            >
-              {t("Preview", "معاينة")}
-            </Button>
-          </div>
-        </form>
-      )}
-      {(!editable || preview) && (
-        <FormPreview
-          blueprint={{
-            ...blankBlueprint,
-            questions: [{ ...question, visibility_group: null }],
-          }}
-        />
-      )}
-      {record && (
-        <div>
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={
-              dirty || settingsDirty || operation.busy || operation.stale
-            }
-            onClick={() => setSettingsOpen(!settingsOpen)}
-          >
-            {settingsOpen
-              ? t("Close bank settings", "إغلاق إعدادات البنك")
-              : t("Bank settings", "إعدادات البنك")}
-          </Button>
-        </div>
-      )}
-      {record && settingsOpen && (
-        <section className="forms-card forms-stack">
-          <h2>{t("Bank settings", "إعدادات البنك")}</h2>
-          <Categories
-            selected={settings.category_ids}
-            categories={categories}
-            scope={record.usage_scope}
-            onChange={(category_ids) =>
-              setSettings({ ...settings, category_ids })
-            }
-          />
+          {categoryFields}
           <Check
             label={t("Available in the bank", "متاح في بنك الأسئلة")}
             checked={settings.is_active}
             onChange={(is_active) => setSettings({ ...settings, is_active })}
           />
-          <div className="forms-inline">
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={!settingsDirty || operation.busy || operation.stale}
-              onClick={() =>
-                void operation.run(async () => {
-                  await formsStore.questionSettings(record.id, settings);
-                  onUpdate(await formsStore.question(record.version_id));
-                })
-              }
-            >
-              {t("Save bank settings", "حفظ إعدادات البنك")}
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => {
-                setSettings(record.settings);
-                setSettingsOpen(false);
-              }}
-              disabled={operation.busy}
-            >
-              {t("Cancel", "إلغاء")}
+          <div>
+            <Button type="submit" disabled={disabled || !settingsDirty}>
+              {t("Save settings", "حفظ الإعدادات")}
             </Button>
           </div>
-        </section>
+        </form>
+      ) : (
+        editable && (
+          <>
+            <form
+              className="forms-stack"
+              onSubmit={(event) => {
+                event.preventDefault();
+                const submitter = (event.nativeEvent as SubmitEvent).submitter;
+                void save(submitter?.getAttribute("value") === "publish");
+              }}
+            >
+              {!record && (
+                <div className="forms-card forms-stack">
+                  <ScopeField
+                    value={scope}
+                    lookups={lookups}
+                    onChange={(value) => {
+                      setScope(value);
+                      setSettings({
+                        ...settings,
+                        category_ids: settings.category_ids.filter((id) => {
+                          const category = categories.find(
+                            (row) => row.id === id,
+                          );
+                          return (
+                            category &&
+                            scopeCompatible(category.usage_scope, value)
+                          );
+                        }),
+                      });
+                    }}
+                  />
+                  {categoryFields}
+                </div>
+              )}
+              <QuestionFields
+                question={question}
+                onChange={setQuestion}
+                lookups={lookups}
+                references={references}
+                showSectionHeading={false}
+              />
+              {validation && <FormMessage>{validation}</FormMessage>}
+              <p className="forms-hint">
+                {t(
+                  "Save and publish makes this version available in the Question Bank. Save draft keeps it available for editing.",
+                  "الحفظ والنشر يتيح هذه النسخة في بنك الأسئلة. حفظ المسودة يبقيها قابلة للتعديل.",
+                )}
+              </p>
+              <div className="forms-inline">
+                <Button
+                  type="submit"
+                  variant="secondary"
+                  disabled={disabled || !dirty}
+                >
+                  {t("Save draft", "حفظ المسودة")}
+                </Button>
+                <Button type="submit" value="publish" disabled={disabled}>
+                  {t("Save and publish", "حفظ ونشر")}
+                </Button>
+              </div>
+            </form>
+            {record && (
+              <DeleteDraftButton
+                kind="question"
+                record={record}
+                busy={disabled}
+                onDelete={(remove) =>
+                  void operation.run(async () => {
+                    await remove();
+                    onDeleted();
+                  })
+                }
+              />
+            )}
+            <QuestionPreview question={question} />
+          </>
+        )
       )}
     </EditorShell>
+  );
+}
+
+export function DeleteDraftButton({
+  kind,
+  record,
+  busy,
+  onDelete,
+}: {
+  kind: "question" | "form";
+  record: BankDetail | FormDetail;
+  busy: boolean;
+  onDelete: (action: () => Promise<void>) => void;
+}) {
+  const t = useFormsText();
+  if (record.status !== "draft") return null;
+  const available = !!draftDeletion();
+  const unsupported = t(
+    "Draft deletion is available in guest preview. The live API does not support it yet.",
+    "حذف المسودة متاح في معاينة الضيف. واجهة الخادم لا تدعمه بعد.",
+  );
+  return (
+    <div className="forms-inline">
+      <Button
+        type="button"
+        variant="ghost"
+        disabled={busy || !available}
+        className="forms-destructive"
+        onClick={() => {
+          if (
+            !window.confirm(t("Delete this draft?", "هل تريد حذف هذه المسودة؟"))
+          )
+            return;
+          const deleteDraft = draftDeletion();
+          if (deleteDraft)
+            onDelete(() =>
+              deleteDraft(kind, record.version_id, record.row_version),
+            );
+        }}
+      >
+        {t("Delete draft", "حذف المسودة")}
+      </Button>
+      {!available && <span className="forms-hint">{unsupported}</span>}
+    </div>
   );
 }
 
@@ -401,6 +445,7 @@ export function DefinitionEditor({
   references,
   onUpdate,
   onClose,
+  onDeleted = onClose,
 }: {
   record?: FormDetail;
   start?: FormEditorStart;
@@ -410,6 +455,7 @@ export function DefinitionEditor({
   references?: References;
   onUpdate: (value: FormDetail, attached?: boolean) => void;
   onClose: () => void;
+  onDeleted?: () => void;
 }) {
   const t = useFormsText();
   const name = useName();
@@ -436,6 +482,9 @@ export function DefinitionEditor({
     },
   );
   const [preview, setPreview] = useState(false);
+  const [tab, setTab] = useState<"details" | "questions" | "rules">(
+    start ? "questions" : "details",
+  );
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [picker, setPicker] = useState(start?.kind === "bank");
   const [openQuestion, setOpenQuestion] = useState(
@@ -512,10 +561,12 @@ export function DefinitionEditor({
       );
       return;
     }
-    if (
-      blueprint.questions.some((question) => !validQuestion(question)) ||
-      issues.length
-    ) {
+    const invalidQuestion = blueprint.questions.find(
+      (question) => !validQuestion(question),
+    );
+    if (invalidQuestion || issues.length) {
+      setTab(invalidQuestion ? "questions" : "rules");
+      if (invalidQuestion) setOpenQuestion(invalidQuestion.question_key);
       setValidation(
         t(
           "Review the questions, choices, and rules before saving.",
@@ -589,6 +640,13 @@ export function DefinitionEditor({
       });
     });
   }
+  if (preview)
+    return (
+      <FormPreviewScreen
+        blueprint={blueprint}
+        onBack={() => setPreview(false)}
+      />
+    );
   return (
     <EditorShell
       heading={
@@ -652,6 +710,20 @@ export function DefinitionEditor({
           }
         />
       )}
+      {record && (
+        <DeleteDraftButton
+          kind="form"
+          record={record}
+          busy={operation.busy || operation.stale}
+          onDelete={(remove) =>
+            void operation.run(async () => {
+              await remove();
+              await client.invalidateQueries({ queryKey: ["dynamic-forms"] });
+              onDeleted();
+            })
+          }
+        />
+      )}
       {context && record?.status === "draft" && (
         <Check
           label={t("Required form", "نموذج إلزامي")}
@@ -660,278 +732,319 @@ export function DefinitionEditor({
           onChange={setRequired}
         />
       )}
-      {!record && (
-        <>
-          <ScopeField
-            value={scope}
-            onChange={setScope}
-            lookups={lookups}
-            context={context}
-          />
-          {!context && (
-            <LibrarySettings settings={settings} onChange={setSettings} />
-          )}
-        </>
-      )}
       {editable && !settingsOpen && (
         <form
           className="forms-stack"
+          noValidate
           onSubmit={(event) => {
             event.preventDefault();
             void save();
           }}
         >
-          <Bilingual
-            label={["Form title", "عنوان النموذج"]}
-            en={blueprint.title_en}
-            ar={blueprint.title_ar}
-            onEn={(title_en) => set({ title_en })}
-            onAr={(title_ar) => set({ title_ar })}
-          />
-          <Bilingual
-            label={["Instructions", "التعليمات"]}
-            en={blueprint.instructions_en}
-            ar={blueprint.instructions_ar}
-            multiline
-            onEn={(instructions_en) => set({ instructions_en })}
-            onAr={(instructions_ar) => set({ instructions_ar })}
-          />
-          <section className="forms-stack">
-            <div className="forms-between">
-              <h2>{t("Questions", "الأسئلة")}</h2>
-              <div className="forms-inline">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={() => {
-                    const question = newQuestion();
-                    set({ questions: [...blueprint.questions, question] });
-                    setOpenQuestion(question.question_key);
-                  }}
-                >
-                  <Plus size={16} />
-                  {t("Add question", "إضافة سؤال")}
-                </Button>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={() => setPicker(!picker)}
-                >
-                  {context?.scope === "job"
-                    ? t("Select questions", "اختيار الأسئلة")
-                    : t("Add from Question Bank", "إضافة من بنك الأسئلة")}
-                </Button>
-              </div>
-            </div>
-            {picker && (
-              <Dialog
-                open
-                title={t("Select questions", "اختيار الأسئلة")}
-                onClose={() => setPicker(false)}
-              >
-                <div className="posting-question-picker" ref={bankPanel}>
-                  <BankPicker
-                    tabbed
-                    scope={scope}
-                    categories={compatibleCategories}
-                    onClose={() => setPicker(false)}
-                    onAdd={(rows) => {
-                      const next = rows.map((source) => importQuestion(source));
-                      set({ questions: [...blueprint.questions, ...next] });
-                      setOpenQuestion(next[0]?.question_key ?? "");
-                      setPicker(false);
-                    }}
-                  />
-                </div>
-              </Dialog>
+          <div
+            className="forms-tabs"
+            aria-label={t("Form editor", "محرر النموذج")}
+          >
+            <button
+              type="button"
+              aria-pressed={tab === "details"}
+              onClick={() => setTab("details")}
+            >
+              {t("Details", "التفاصيل")}
+            </button>
+            <button
+              type="button"
+              aria-pressed={tab === "questions"}
+              onClick={() => setTab("questions")}
+            >
+              {t("Questions", "الأسئلة")} · {blueprint.questions.length}
+            </button>
+            <button
+              type="button"
+              aria-pressed={tab === "rules"}
+              onClick={() => setTab("rules")}
+            >
+              {t("Rules", "القواعد")}
+            </button>
+          </div>
+          <div className="forms-stack" hidden={tab !== "details"}>
+            {!record && (
+              <>
+                <ScopeField
+                  value={scope}
+                  onChange={setScope}
+                  lookups={lookups}
+                  context={context}
+                />
+                {!context && (
+                  <LibrarySettings settings={settings} onChange={setSettings} />
+                )}
+              </>
             )}
-            {blueprint.questions.map((question, index) => (
-              <article
-                key={question.question_key}
-                ref={
-                  openQuestion === question.question_key
-                    ? editedQuestion
-                    : undefined
-                }
-                className="forms-card forms-stack"
-              >
-                <div className="forms-between">
-                  <button
+            <Bilingual
+              label={["Form title", "عنوان النموذج"]}
+              en={blueprint.title_en}
+              ar={blueprint.title_ar}
+              onEn={(title_en) => set({ title_en })}
+              onAr={(title_ar) => set({ title_ar })}
+            />
+            <Bilingual
+              label={["Instructions", "التعليمات"]}
+              en={blueprint.instructions_en}
+              ar={blueprint.instructions_ar}
+              multiline
+              onEn={(instructions_en) => set({ instructions_en })}
+              onAr={(instructions_ar) => set({ instructions_ar })}
+            />
+          </div>
+          <div className="forms-stack" hidden={tab !== "questions"}>
+            <section className="forms-stack">
+              <div className="forms-between">
+                <h2>{t("Questions", "الأسئلة")}</h2>
+                <div className="forms-inline">
+                  <Button
                     type="button"
-                    className="forms-disclosure"
-                    aria-expanded={openQuestion === question.question_key}
-                    onClick={() =>
-                      setOpenQuestion(
-                        openQuestion === question.question_key
-                          ? ""
-                          : question.question_key,
-                      )
-                    }
+                    variant="secondary"
+                    onClick={() => {
+                      const question = newQuestion();
+                      set({ questions: [...blueprint.questions, question] });
+                      setOpenQuestion(question.question_key);
+                    }}
                   >
-                    <ChevronDown size={16} />
-                    {questionLabel(question, t)}
-                  </button>
-                  <div className="forms-inline">
-                    <Button
+                    <Plus size={16} />
+                    {t("Add question", "إضافة سؤال")}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => setPicker(!picker)}
+                  >
+                    {context?.scope === "job"
+                      ? t("Select questions", "اختيار الأسئلة")
+                      : t("Add from Question Bank", "إضافة من بنك الأسئلة")}
+                  </Button>
+                </div>
+              </div>
+              {picker && (
+                <Dialog
+                  open
+                  title={t("Select questions", "اختيار الأسئلة")}
+                  onClose={() => setPicker(false)}
+                >
+                  <div className="posting-question-picker" ref={bankPanel}>
+                    <BankPicker
+                      tabbed
+                      scope={scope}
+                      categories={compatibleCategories}
+                      onClose={() => setPicker(false)}
+                      onAdd={(rows) => {
+                        const next = rows.map((source) =>
+                          importQuestion(source),
+                        );
+                        set({ questions: [...blueprint.questions, ...next] });
+                        setOpenQuestion(next[0]?.question_key ?? "");
+                        setPicker(false);
+                      }}
+                    />
+                  </div>
+                </Dialog>
+              )}
+              {blueprint.questions.map((question, index) => (
+                <article
+                  key={question.question_key}
+                  ref={
+                    openQuestion === question.question_key
+                      ? editedQuestion
+                      : undefined
+                  }
+                  className="forms-card forms-stack"
+                >
+                  <div className="forms-between">
+                    <button
                       type="button"
-                      variant="ghost"
-                      disabled={!index}
-                      onClick={() => move(index, index - 1)}
-                      aria-label={t("Move question up", "نقل السؤال لأعلى")}
-                    >
-                      <ChevronUp size={16} />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      disabled={index === blueprint.questions.length - 1}
-                      onClick={() => move(index, index + 1)}
-                      aria-label={t("Move question down", "نقل السؤال لأسفل")}
-                    >
-                      <ChevronDown size={16} />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      aria-label={t("Remove question", "إزالة السؤال")}
+                      className="forms-disclosure"
+                      aria-expanded={openQuestion === question.question_key}
                       onClick={() =>
-                        set({
-                          questions: blueprint.questions.filter(
-                            (item) =>
-                              item.question_key !== question.question_key,
-                          ),
-                        })
+                        setOpenQuestion(
+                          openQuestion === question.question_key
+                            ? ""
+                            : question.question_key,
+                        )
                       }
                     >
-                      <Trash2 size={16} />
-                    </Button>
-                  </div>
-                </div>
-                {openQuestion === question.question_key && (
-                  <>
-                    <QuestionFields
-                      question={question}
-                      onChange={updateQuestion}
-                      lookups={lookups}
-                      references={references}
-                    />
+                      <ChevronDown size={16} />
+                      {questionLabel(question, t)}
+                    </button>
                     <div className="forms-inline">
-                      {question.source_template_version_id && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        disabled={!index}
+                        onClick={() => move(index, index - 1)}
+                        aria-label={t("Move question up", "نقل السؤال لأعلى")}
+                      >
+                        <ChevronUp size={16} />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        disabled={index === blueprint.questions.length - 1}
+                        onClick={() => move(index, index + 1)}
+                        aria-label={t("Move question down", "نقل السؤال لأسفل")}
+                      >
+                        <ChevronDown size={16} />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        aria-label={t("Remove question", "إزالة السؤال")}
+                        onClick={() =>
+                          set({
+                            questions: blueprint.questions.filter(
+                              (item) =>
+                                item.question_key !== question.question_key,
+                            ),
+                          })
+                        }
+                      >
+                        <Trash2 size={16} />
+                      </Button>
+                    </div>
+                  </div>
+                  {openQuestion === question.question_key && (
+                    <>
+                      <QuestionFields
+                        question={question}
+                        onChange={updateQuestion}
+                        lookups={lookups}
+                        references={references}
+                      />
+                      <div className="forms-inline">
+                        {question.source_template_version_id && (
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            disabled={operation.busy || operation.stale}
+                            onClick={() => void bankUpdate(question)}
+                          >
+                            {t("Update from bank", "تحديث من البنك")}
+                          </Button>
+                        )}
                         <Button
                           type="button"
                           variant="secondary"
-                          disabled={operation.busy || operation.stale}
-                          onClick={() => void bankUpdate(question)}
+                          onClick={() => {
+                            setBankSave(question);
+                            setBankScope(scope);
+                            setBankCategories([]);
+                          }}
                         >
-                          {t("Update from bank", "تحديث من البنك")}
+                          {t(
+                            "Save as new bank question",
+                            "حفظ كسؤال جديد في البنك",
+                          )}
                         </Button>
-                      )}
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        onClick={() => {
-                          setBankSave(question);
-                          setBankScope(scope);
-                          setBankCategories([]);
-                        }}
-                      >
-                        {t(
-                          "Save as new bank question",
-                          "حفظ كسؤال جديد في البنك",
-                        )}
-                      </Button>
-                    </div>
-                  </>
-                )}
-              </article>
-            ))}
-          </section>
-          {bankSave && (
-            <section className="forms-card forms-stack">
-              <h3>
-                {t("Save as new bank question", "حفظ كسؤال جديد في البنك")}
-              </h3>
-              <p>{questionLabel(bankSave, t)}</p>
-              <ScopeField
-                value={bankScope}
-                lookups={lookups}
-                onChange={(value) => {
-                  setBankScope(value);
-                  setBankCategories([]);
-                }}
-              />
-              <Categories
-                selected={bankCategories}
-                categories={categories}
-                scope={bankScope}
-                onChange={setBankCategories}
-              />
-              <div className="forms-inline">
-                <Button
-                  type="button"
-                  disabled={
-                    operation.busy ||
-                    operation.stale ||
-                    !validQuestion(bankSave)
-                  }
-                  onClick={() =>
-                    void operation.run(async () => {
-                      const question = {
-                        ...bankSave,
-                        question_key: crypto.randomUUID(),
-                        source_template_version_id: null,
-                        visibility_group: null,
-                      };
-                      await formsStore.createQuestion({
-                        code: crypto.randomUUID(),
-                        usage_scope: bankScope,
-                        category_ids: bankCategories,
-                        question,
-                      });
-                      await client.invalidateQueries({
-                        queryKey: ["dynamic-forms"],
-                      });
-                      setBankSave(undefined);
-                      setValidation(
-                        t(
-                          "Question saved as a new bank draft.",
-                          "تم حفظ السؤال كمسودة جديدة في البنك.",
-                        ),
-                      );
-                    })
-                  }
-                >
-                  {t("Save bank draft", "حفظ مسودة في البنك")}
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={() => setBankSave(undefined)}
-                >
-                  {t("Cancel", "إلغاء")}
-                </Button>
-              </div>
-            </section>
-          )}
-          <RulesEditor
-            blueprint={blueprint}
-            lookups={lookups}
-            onChange={setBlueprint}
-          />
-          {issues.length > 0 && (
-            <ul className="forms-error" aria-live="polite">
-              {issues.map((issue, index) => (
-                <li key={index}>
-                  {issue.question
-                    ? questionLabel(issue.question, t) + " · "
-                    : ""}
-                  {reason[issue.reason]}
-                </li>
+                      </div>
+                    </>
+                  )}
+                </article>
               ))}
-            </ul>
-          )}
+            </section>
+            {bankSave && (
+              <section className="forms-card forms-stack">
+                <h3>
+                  {t("Save as new bank question", "حفظ كسؤال جديد في البنك")}
+                </h3>
+                <p>{questionLabel(bankSave, t)}</p>
+                <ScopeField
+                  value={bankScope}
+                  lookups={lookups}
+                  onChange={(value) => {
+                    setBankScope(value);
+                    setBankCategories([]);
+                  }}
+                />
+                <Categories
+                  selected={bankCategories}
+                  categories={categories}
+                  scope={bankScope}
+                  onChange={setBankCategories}
+                />
+                <div className="forms-inline">
+                  <Button
+                    type="button"
+                    disabled={
+                      operation.busy ||
+                      operation.stale ||
+                      !validQuestion(bankSave)
+                    }
+                    onClick={() =>
+                      void operation.run(async () => {
+                        const question = {
+                          ...bankSave,
+                          question_key: crypto.randomUUID(),
+                          source_template_version_id: null,
+                          visibility_group: null,
+                        };
+                        await formsStore.createQuestion({
+                          code: crypto.randomUUID(),
+                          usage_scope: bankScope,
+                          category_ids: bankCategories,
+                          question,
+                        });
+                        await client.invalidateQueries({
+                          queryKey: ["dynamic-forms"],
+                        });
+                        setBankSave(undefined);
+                        setValidation(
+                          t(
+                            "Question saved as a new bank draft.",
+                            "تم حفظ السؤال كمسودة جديدة في البنك.",
+                          ),
+                        );
+                      })
+                    }
+                  >
+                    {t("Save bank draft", "حفظ مسودة في البنك")}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => setBankSave(undefined)}
+                  >
+                    {t("Cancel", "إلغاء")}
+                  </Button>
+                </div>
+              </section>
+            )}
+          </div>
+          <div className="forms-stack" hidden={tab !== "rules"}>
+            <RulesEditor
+              blueprint={blueprint}
+              lookups={lookups}
+              onChange={setBlueprint}
+            />
+            {issues.length > 0 && (
+              <ul className="forms-error" aria-live="polite">
+                {issues.map((issue, index) => (
+                  <li key={index}>
+                    {issue.question
+                      ? questionLabel(issue.question, t) + " · "
+                      : ""}
+                    {reason[issue.reason]}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
           {validation && <FormMessage>{validation}</FormMessage>}
-          <div className="forms-inline">
+          <p className="forms-hint">
+            {t(
+              "Save your changes to this draft. Publish it when it is ready to use.",
+              "احفظ تغييراتك في هذه المسودة. انشرها عندما تصبح جاهزة للاستخدام.",
+            )}
+          </p>
+          <div className="forms-inline forms-editor-actions">
             <Button
               type="submit"
               disabled={
@@ -941,19 +1054,29 @@ export function DefinitionEditor({
                 (!!record && !contentDirty)
               }
             >
-              {t("Save draft", "حفظ المسودة")}
+              {t("Save form", "حفظ النموذج")}
             </Button>
             <Button
               type="button"
               variant="secondary"
-              onClick={() => setPreview(!preview)}
+              onClick={() => setPreview(true)}
             >
-              {t("Preview", "معاينة")}
+              {t("Preview form", "معاينة النموذج")}
             </Button>
           </div>
         </form>
       )}
-      {(!editable || preview) && <FormPreview blueprint={blueprint} />}
+      {!editable && (
+        <div>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => setPreview(true)}
+          >
+            {t("Preview form", "معاينة النموذج")}
+          </Button>
+        </div>
+      )}
       {record && !context && (
         <div>
           <Button

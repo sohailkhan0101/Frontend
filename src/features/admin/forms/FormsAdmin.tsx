@@ -7,13 +7,15 @@ import { findQuestions, Pager, uncategorized } from "./BankPicker";
 import { CategoryEditor, CategoryQuestionsPicker } from "./CategoryEditor";
 import {
   DefinitionEditor,
+  DeleteDraftButton,
   QuestionEditor,
   useEditorResources,
   useFormsOperation,
   VersionBar,
   type FormEditorStart,
 } from "./Editors";
-import { FormPreview } from "./FormPreview";
+import { FormPreviewScreen, QuestionPreview } from "./FormPreview";
+import { QuestionDetails, QuestionFacts } from "./QuestionDetails";
 import { questionLabel } from "./RulesEditor";
 import { Dropdown, FormMessage, useFormsText, useName } from "./fields";
 import type {
@@ -22,10 +24,11 @@ import type {
   Filters,
   FormDetail,
   Lookups,
+  Question,
   Scope,
 } from "./model";
 import { ruleIssues } from "./rules";
-import { formsStore } from "./store";
+import { formsStore, previewAnswers } from "./store";
 import "./forms.css";
 
 export const formViews = [
@@ -40,7 +43,7 @@ export function formsView(value: string | null): View {
 }
 type Editor =
   | { kind: "form"; start?: FormEditorStart }
-  | { kind: "question"; record?: BankDetail }
+  | { kind: "question"; settingsOnly?: boolean }
   | { kind: "category"; record?: Category }
   | { kind: "attachments" };
 
@@ -56,6 +59,7 @@ export function FormsAdmin({
   const client = useQueryClient();
   const [editor, setEditor] = useState<Editor>();
   const [form, setForm] = useState<FormDetail>();
+  const [question, setQuestion] = useState<BankDetail>();
   const [category, setCategory] = useState(
     initiallyUncategorized ? uncategorized : "",
   );
@@ -65,7 +69,6 @@ export function FormsAdmin({
   const [status, setStatus] = useState<Filters["status"]>();
   const [library, setLibrary] = useState(false);
   const [page, setPage] = useState(1);
-  const [editorRevision, setEditorRevision] = useState(0);
   const operation = useFormsOperation();
   const resources = useEditorResources(
     editor?.kind === "form" || editor?.kind === "question",
@@ -89,7 +92,7 @@ export function FormsAdmin({
       formsStore.forms({ ...filters, ...(library && { library: true }) }),
   });
   const questions = useQuery({
-    enabled: isCategory && !editor,
+    enabled: isCategory && !editor && !question,
     queryKey: ["dynamic-forms", "questions", filters, category],
     queryFn: () => findQuestions(filters, category),
   });
@@ -108,6 +111,11 @@ export function FormsAdmin({
   function addInCategory(category: Category) {
     openCategory(category.id);
     setEditor({ kind: "question" });
+  }
+  function deleteForm() {
+    setForm(undefined);
+    closeEditor();
+    invalidate();
   }
   function updateForm(record: FormDetail) {
     setForm(record);
@@ -159,25 +167,41 @@ export function FormsAdmin({
         }}
       />
     );
+  function updateQuestion(record: BankDetail, keepOpen = false) {
+    setQuestion(record);
+    if (!keepOpen) closeEditor();
+    invalidate();
+  }
+  function deleteQuestion() {
+    setQuestion(undefined);
+    closeEditor();
+    invalidate();
+  }
   if (editor?.kind === "question" && lookups)
     return (
       <QuestionEditor
-        key={
-          editor.record
-            ? editor.record.version_id + ":" + editorRevision
-            : "new"
-        }
-        record={editor.record}
+        record={question}
+        settingsOnly={editor.settingsOnly}
         categories={categories}
         lookups={lookups}
         references={resources.references.data}
         defaultCategory={selectedCategory?.id}
         onClose={closeEditor}
-        onUpdate={(record) => {
-          setEditor({ kind: "question", record });
-          setEditorRevision((revision) => revision + 1);
-          invalidate();
-        }}
+        onUpdate={updateQuestion}
+        onDeleted={deleteQuestion}
+      />
+    );
+  if (question && lookups)
+    return (
+      <QuestionDetails
+        key={question.version_id}
+        record={question}
+        categories={categories}
+        lookups={lookups}
+        onBack={() => setQuestion(undefined)}
+        onEdit={(settingsOnly) => setEditor({ kind: "question", settingsOnly })}
+        onUpdate={updateQuestion}
+        onDeleted={deleteQuestion}
       />
     );
   if (editor?.kind === "form" && lookups)
@@ -190,6 +214,7 @@ export function FormsAdmin({
         references={resources.references.data}
         onClose={closeEditor}
         onUpdate={updateForm}
+        onDeleted={deleteForm}
       />
     );
   if (form && lookups)
@@ -201,6 +226,7 @@ export function FormsAdmin({
         onBack={() => setForm(undefined)}
         onEdit={(start) => setEditor({ kind: "form", start })}
         onUpdate={updateForm}
+        onDeleted={deleteForm}
       />
     );
 
@@ -473,10 +499,9 @@ export function FormsAdmin({
                       secondary={t(row.text_ar, row.text_en)}
                       onClick={() =>
                         void operation.run(async () =>
-                          setEditor({
-                            kind: "question",
-                            record: await formsStore.question(row.version_id),
-                          }),
+                          setQuestion(
+                            await formsStore.question(row.version_id),
+                          ),
                         )
                       }
                     >
@@ -572,17 +597,20 @@ function FormDetailScreen({
   onBack,
   onEdit,
   onUpdate,
+  onDeleted,
 }: {
   form: FormDetail;
   lookups: Lookups;
   onBack: () => void;
   onEdit: (start?: FormEditorStart) => void;
   onUpdate: (updated: FormDetail) => void;
+  onDeleted: () => void;
 }) {
   const t = useFormsText();
   const name = useName();
   const operation = useFormsOperation();
   const [preview, setPreview] = useState(false);
+  const [selectedQuestion, setSelectedQuestion] = useState<Question>();
   const title =
     name({
       ...form,
@@ -595,8 +623,44 @@ function FormDetailScreen({
     form.blueprint.instructions_ar ?? "",
   );
   const questions = form.blueprint.questions;
+  const usage = lookups.usage_scopes.find(
+    (option) => option.code === form.usage_scope,
+  );
   const draft = form.status === "draft";
   const disabled = operation.busy || operation.stale;
+  if (preview)
+    return (
+      <FormPreviewScreen
+        blueprint={form.blueprint}
+        sampleAnswers={previewAnswers(form.version_id)}
+        onBack={() => setPreview(false)}
+      />
+    );
+  if (selectedQuestion)
+    return (
+      <section className="forms-workspace forms-stack">
+        <Breadcrumb
+          root={title}
+          current={questionLabel(selectedQuestion, t)}
+          onBack={() => setSelectedQuestion(undefined)}
+        />
+        <div className="forms-between">
+          <h1>{questionLabel(selectedQuestion, t)}</h1>
+          {draft && (
+            <Button
+              type="button"
+              onClick={() =>
+                onEdit({ kind: "question", key: selectedQuestion.question_key })
+              }
+            >
+              {t("Edit question", "تعديل السؤال")}
+            </Button>
+          )}
+        </div>
+        <QuestionFacts question={selectedQuestion} lookups={lookups} />
+        <QuestionPreview question={selectedQuestion} />
+      </section>
+    );
   return (
     <section className="forms-workspace forms-stack">
       <Breadcrumb
@@ -610,10 +674,9 @@ function FormDetailScreen({
           <Button
             type="button"
             variant="secondary"
-            aria-expanded={preview}
-            onClick={() => setPreview(!preview)}
+            onClick={() => setPreview(true)}
           >
-            {t("Preview", "معاينة")}
+            {t("Preview form", "معاينة النموذج")}
           </Button>
           <Button
             type="button"
@@ -646,6 +709,17 @@ function FormDetailScreen({
           )
         }
       />
+      <DeleteDraftButton
+        kind="form"
+        record={form}
+        busy={disabled}
+        onDelete={(remove) =>
+          void operation.run(async () => {
+            await remove();
+            onDeleted();
+          })
+        }
+      />
       {operation.error && <FormMessage error>{operation.error}</FormMessage>}
       {operation.stale && (
         <div>
@@ -664,7 +738,33 @@ function FormDetailScreen({
           </Button>
         </div>
       )}
-      {instructions && <p>{instructions}</p>}
+      <section className="forms-card forms-stack">
+        <h2>{t("Form details", "تفاصيل النموذج")}</h2>
+        <dl className="forms-facts">
+          {usage && (
+            <div>
+              <dt>{t("Usage", "الاستخدام")}</dt>
+              <dd>{name(usage)}</dd>
+            </div>
+          )}
+          <div>
+            <dt>{t("Form Library", "مكتبة النماذج")}</dt>
+            <dd>
+              {form.settings.is_reusable
+                ? t("Reusable", "قابل لإعادة الاستخدام")
+                : t("One-off", "خاص")}
+            </dd>
+          </div>
+          {instructions && (
+            <div>
+              <dt>{t("Instructions for workers", "تعليمات للعاملين")}</dt>
+              <dd>
+                <bdi>{instructions}</bdi>
+              </dd>
+            </div>
+          )}
+        </dl>
+      </section>
       <div className="forms-between">
         <h2>{t("Questions", "الأسئلة")}</h2>
         {draft && (
@@ -703,24 +803,12 @@ function FormDetailScreen({
             return (
               <tr key={question.question_key}>
                 <td>
-                  {draft ? (
-                    <DirectoryLink
-                      disabled={disabled}
-                      secondary={t(question.text_ar, question.text_en)}
-                      onClick={() =>
-                        onEdit({ kind: "question", key: question.question_key })
-                      }
-                    >
-                      {questionLabel(question, t)}
-                    </DirectoryLink>
-                  ) : (
-                    <>
-                      <strong>{questionLabel(question, t)}</strong>
-                      <p lang={t("ar", "en")}>
-                        {t(question.text_ar, question.text_en)}
-                      </p>
-                    </>
-                  )}
+                  <DirectoryLink
+                    secondary={t(question.text_ar, question.text_en)}
+                    onClick={() => setSelectedQuestion(question)}
+                  >
+                    {questionLabel(question, t)}
+                  </DirectoryLink>
                 </td>
                 <td>{format && name(format)}</td>
                 <td>
@@ -740,7 +828,6 @@ function FormDetailScreen({
           )}
         </FormMessage>
       )}
-      {preview && <FormPreview blueprint={form.blueprint} />}
     </section>
   );
 }
