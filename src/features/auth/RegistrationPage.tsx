@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { ProviderButtons } from "./OAuth";
+import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { CheckCircle2, Mail, MailCheck } from "lucide-react";
 import { usePreferences } from "../../stores/preferences";
 import { PageHeading } from "../../components/common/PageHeading";
-import { Alert, Button, Dialog } from "../../components/ui/primitives";
+import { Alert, Button } from "../../components/ui/primitives";
 import { RegistrationForm } from "./RegistrationForm";
 import { RegistrationContacts } from "./RegistrationContacts";
 import { RegistrationError } from "./RegistrationError";
@@ -13,7 +14,6 @@ export function RegistrationPage() {
   const navigate = useNavigate();
   const openSignIn = () => navigate("/login");
   const { t } = usePreferences();
-  const [unavailable, setUnavailable] = useState(false);
   const content = useRef<HTMLDivElement>(null);
   const phase = flow.expired
     ? "expired"
@@ -113,31 +113,7 @@ export function RegistrationPage() {
           <div className="divider">
             <span>{t("or")}</span>
           </div>
-          <div className="social-buttons">
-            <Button
-              variant="secondary"
-              disabled={flow.busy}
-              onClick={() => setUnavailable(true)}
-            >
-              G&nbsp; {t("google")}
-            </Button>
-            <Button
-              variant="secondary"
-              disabled={flow.busy}
-              onClick={() => setUnavailable(true)}
-            >
-              <svg
-                width="17"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="currentColor"
-                aria-hidden="true"
-              >
-                <path d="M17.1 12.4c0-2 1.6-3 1.7-3.1-1-1.5-2.6-1.7-3.2-1.7-1.4-.2-2.7.8-3.4.8-.7 0-1.8-.8-2.9-.8-1.5 0-2.9.9-3.7 2.2-1.6 2.7-.4 6.7 1.1 8.9.8 1.1 1.6 2.3 2.8 2.2 1.1 0 1.6-.7 3-.7s1.8.7 3 .7c1.2 0 2-1.1 2.7-2.1.9-1.3 1.3-2.6 1.3-2.7-.1 0-2.4-.9-2.4-3.7M14.8 6.2c.6-.8 1.1-1.9 1-3-.9 0-2.1.6-2.8 1.4-.6.7-1.2 1.8-1 2.9 1 0 2.1-.6 2.8-1.3" />
-              </svg>
-              {t("apple")}
-            </Button>
-          </div>
+          <ProviderButtons disabled={flow.busy} />
           <p className="auth-switch">
             {t("haveAccount")}{" "}
             <button
@@ -150,14 +126,6 @@ export function RegistrationPage() {
           </p>
         </>
       )}
-      <Dialog
-        open={unavailable}
-        onClose={() => setUnavailable(false)}
-        title={t("app")}
-      >
-        <Alert>{t("featureNotAvailable")}</Alert>
-        <Button onClick={() => setUnavailable(false)}>{t("close")}</Button>
-      </Dialog>
     </div>
   );
 }

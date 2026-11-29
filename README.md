@@ -11,9 +11,9 @@ npm run dev
 
 ### Browse in Codespaces
 
-Run `npm ci` and `npm run dev -- --host 0.0.0.0`, then open forwarded port **5173** from the Codespaces Ports panel. Development starts in guest preview mode. Use **Explore onboarding** or **My profile** on the jobs page to open the sample screens. Preview forms stay in the current browser session in memory and do not send API requests.
+Run `npm ci` and `npm run dev -- --host 0.0.0.0`, then open forwarded port **5173** from the Codespaces Ports panel. Open `/jobs` for the live worker account header. The development previews at `/preview/jobs-signed-out` and `/preview/jobs-signed-in` show both header states without credentials. Sample onboarding and profile screens are available at `/preview/personal` and `/preview/profile`.
 
-Set `VITE_GUEST_PREVIEW=false` in `.env.local` and restart Vite to test live authentication and onboarding. Production builds always use the live API routes.
+For Google and Apple, set `VITE_API_BASE_URL` to the browser-accessible API base (including `/api/v1`). Configure the provider credentials and provider callbacks on the backend. Set the backend’s frontend return URL to `/oauth/callback` on the frontend origin. The browser must be able to send the API’s HttpOnly exchange and refresh cookies. The callback accepts the one-time `code` in the query or fragment.
 
 Open http://127.0.0.1:5173. `/language` selects `preferred_locale` (`en`/`ar`); `/register` handles account creation and inline verification. `/login`, `/phone-login`, `/forgot-password` and `/change-password` use the corresponding backend contracts. `/start` restores an access session and follows server progress.
 

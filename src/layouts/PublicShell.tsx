@@ -1,18 +1,21 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Link, useNavigate, useLocation } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { Globe2, HelpCircle } from "lucide-react";
 import { usePreferences } from "../stores/preferences";
 import { useSession } from "../stores/session";
 import { Button, Dialog } from "../components/ui/primitives";
 import { JOBS_HOME } from "../features/onboarding/routing";
 import { getSafeNext } from "../lib/safeNext";
-import { guestPreview } from "../app/guestPreview";
+import { AccountMenu } from "./AccountMenu";
+import { refreshAccess } from "../api/client";
+import { session as sessionStore } from "../stores/session";
 
 export interface PublicShellProps {
   children: ReactNode;
+  preview?: "signed-in" | "signed-out";
 }
 
-export function PublicShell({ children }: PublicShellProps) {
+export function PublicShell({ children, preview }: PublicShellProps) {
   const { t, locale, setLocale } = usePreferences();
   const session = useSession();
   const navigate = useNavigate();
@@ -51,10 +54,9 @@ export function PublicShell({ children }: PublicShellProps) {
     navigate(`/register${nextQuery}`);
   };
 
-  const handleSessionAction = () => {
-    // If access token is present, go to profile or continue registration
-    navigate("/profile");
-  };
+  useEffect(() => {
+    if (!preview && sessionStore.get().kind === "anonymous") void refreshAccess().catch(() => {});
+  }, [preview]);
 
   return (
     <div className="public-shell">
@@ -91,19 +93,8 @@ export function PublicShell({ children }: PublicShellProps) {
             <span>{locale === "en" ? "العربية" : "English"}</span>
           </button>
 
-          {guestPreview ? (
-            <>
-              <Link className="public-signin-btn" to="/preview/profile">
-                {t("myProfile")}
-              </Link>
-              <Link className="public-create-btn" to="/preview/personal">
-                {t("exploreOnboarding")}
-              </Link>
-            </>
-          ) : session.kind === "access" ? (
-            <Button variant="primary" onClick={handleSessionAction}>
-              {t("myProfile")}
-            </Button>
+          {(preview ? preview === "signed-in" : session.kind === "access") ? (
+            <AccountMenu preview={!!preview} />
           ) : (
             <>
               <button
@@ -118,7 +109,7 @@ export function PublicShell({ children }: PublicShellProps) {
                 className="public-create-btn"
                 onClick={handleCreateAccount}
               >
-                {t("createAccount")}
+                {t("signUpAction")}
               </button>
             </>
           )}

@@ -27,7 +27,7 @@ import { BannerSilkRibbons } from "./SilkRibbons";
 import { ApplyGateDialog } from "./ApplyGateDialog";
 import { JobCard } from "./JobCard";
 import { CLIENT_CONFIG } from "./clientConfig";
-import { guestPreview } from "../../app/guestPreview";
+
 import { SAMPLE_JOBS } from "../../development/fixtures/jobs";
 import { JOBS_HOME } from "../onboarding/routing";
 import { getCategoryByCode, categoryName } from "./jobCategories";
@@ -143,11 +143,9 @@ export function JobDetailPage({
         return next;
       });
     }
-    if (!guestPreview) {
-      setActiveJobForGate(jobToSave);
-      setGateVariant("save");
-      setGateOpen(true);
-    }
+    setActiveJobForGate(jobToSave);
+    setGateVariant("save");
+    setGateOpen(true);
   };
 
   const handleCardApply = (cardJob: Job) => {
@@ -650,7 +648,7 @@ export function JobDetailPage({
 
             {/* Trust Note */}
             <p className="job-side-trust-note">
-              {t(guestPreview ? "guestPreviewBody" : "sideCardNote")}
+              {t("sideCardNote")}
             </p>
           </div>
         </aside>

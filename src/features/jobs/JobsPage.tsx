@@ -19,7 +19,7 @@ import {
   Skeleton,
   Alert,
 } from "../../components/ui/primitives";
-import { guestPreview } from "../../app/guestPreview";
+import { useSession } from "../../stores/session";
 import { JobCard } from "./JobCard";
 import { ApplyGateDialog } from "./ApplyGateDialog";
 import { AllCategoriesDialog } from "./AllCategoriesDialog";
@@ -56,6 +56,7 @@ const emptySelections: Record<FilterField, string[]> = { cityEn: [], industryEn:
 export interface JobsPageProps {
   /** Optional custom jobs dataset (defaults to sample fixtures in Stage 1) */
   jobs?: Job[];
+  signedInPreview?: boolean;
   /** Optional visual state override (e.g. for preview testing) */
   visualState?: "default" | "loading" | "empty" | "error";
   /** Optional onRetry handler for error state */
@@ -66,6 +67,7 @@ export interface JobsPageProps {
 
 export function JobsPage({
   jobs = SAMPLE_JOBS,
+  signedInPreview,
   visualState = "default",
   onRetry,
   initialLanguageModalOpen = false,
@@ -92,8 +94,10 @@ export function JobsPage({
   }, []);
 
   const searchInput = useRef<HTMLInputElement>(null);
-  const onboardingPath = guestPreview ? "/preview/personal" : "/register";
-  const onboardingLabel = t(guestPreview ? "exploreOnboarding" : "createAccount");
+  const session = useSession();
+  const signedIn = signedInPreview ?? (session.kind === "access");
+  const onboardingPath = signedInPreview ? "/preview/profile" : signedIn ? "/profile" : "/register";
+  const onboardingLabel = t(signedIn ? "myProfile" : "signUpAction");
 
   // Language Selection Pop-up Modal State
   const [languageModalOpen, setLanguageModalOpen] = useState<boolean>(() => {
@@ -358,7 +362,7 @@ export function JobsPage({
         next.delete(job.id);
       } else {
         next.add(job.id);
-        if (!guestPreview) {
+        if (!signedIn) {
           setActiveJobForGate(job);
           setGateVariant("save");
           setGateOpen(true);
@@ -733,7 +737,7 @@ export function JobsPage({
       <div className="jobs-content-wrap">
 
         {/* Three-step "How it works" */}
-        {!guestPreview && (
+        {!signedIn && (
           <section
             className="how-it-works-section"
             aria-label={t("howItWorksTitle")}
@@ -759,9 +763,9 @@ export function JobsPage({
         )}
 
         {/* Closing Call-to-action Band */}
-        <section className="jobs-cta-band" aria-labelledby="jobs-cta-title">
-          <h2 id="jobs-cta-title">{t(guestPreview ? "guestPreviewTitle" : "ctaTitle")}</h2>
-          <p>{t(guestPreview ? "guestPreviewBody" : "ctaBody")}</p>
+        {!signedIn && <section className="jobs-cta-band" aria-labelledby="jobs-cta-title">
+          <h2 id="jobs-cta-title">{t("ctaTitle")}</h2>
+          <p>{t("ctaBody")}</p>
           <Button
             variant="primary"
             style={{ minWidth: 180, height: 46, fontSize: 15 }}
@@ -769,7 +773,7 @@ export function JobsPage({
           >
             {onboardingLabel}
           </Button>
-        </section>
+        </section>}
       </div>
 
       {/* Apply Gate Dialog */}
@@ -778,6 +782,7 @@ export function JobsPage({
         onClose={() => setGateOpen(false)}
         job={activeJobForGate}
         variant={gateVariant}
+        signedInPreview={signedInPreview}
       />
 
       {/* All Categories Grid Dialog / Bottom Sheet */}

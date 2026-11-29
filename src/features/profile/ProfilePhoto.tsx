@@ -6,6 +6,9 @@ import type { MessageKey } from "../../i18n/messages";
 
 export type ProfilePhoto = { value: string; save: (value: string) => void };
 
+// Sample photo lives only in this tab, independently of authenticated accounts.
+export const previewPhoto = { value: "" };
+
 export function Portrait({ value }: { value: string }) {
   return (
     <span className="candidate-portrait">

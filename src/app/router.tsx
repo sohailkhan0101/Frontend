@@ -6,14 +6,13 @@ import { LoginPage } from "../features/auth/LoginPage";
 import { SessionStart } from "../features/auth/SessionStart";
 import { WorkPreferencesPage } from "../features/onboarding/work-role/WorkPreferencesPage";
 import { AboutYouPage } from "../features/onboarding/personal-details/AboutYouPage";
-import { lazy, Suspense, type ReactElement } from "react";
+import { lazy, Suspense } from "react";
 import {
   BrowserRouter,
   Navigate,
   Outlet,
   Route,
   Routes,
-  useLocation,
 } from "react-router-dom";
 import { AccountShell } from "../layouts/Header";
 import { LanguageSelection } from "../features/auth/LanguageSelection";
@@ -23,20 +22,11 @@ import { PublicShell } from "../layouts/PublicShell";
 import { JobsPage } from "../features/jobs/JobsPage";
 import { JobDetailPage } from "../features/jobs/JobDetailPage";
 import { JOBS_HOME } from "../features/onboarding/routing";
-import { guestPreview } from "./guestPreview";
+import { OAuthCallback } from "../features/auth/OAuth";
 
 const PendingPages = import.meta.env.DEV
   ? lazy(() => import("../development/PreviewApp"))
   : null;
-
-function GuestRedirect({ screen }: { screen: string }) {
-  const { search, hash } = useLocation();
-  return <Navigate to={`/preview/${screen}${search}${hash}`} replace />;
-}
-
-function accountPage(live: ReactElement, screen = "personal") {
-  return guestPreview ? <GuestRedirect screen={screen} /> : live;
-}
 
 export function AppRouter() {
   return (
@@ -44,6 +34,11 @@ export function AppRouter() {
       <Routes>
         {/* Public Routes outside AccountShell */}
         <Route path="/admin/:section?" element={<AdminPanel />} />
+        {import.meta.env.DEV && (["signed-out", "signed-in"] as const).map(state => (
+          <Route key={state} path={`/preview/jobs-${state}`} element={
+            <PublicShell preview={state}><JobsPage signedInPreview={state === "signed-in"} /></PublicShell>
+          } />
+        ))}
         <Route path="/" element={<SplashScreen />} />
         <Route path="/language" element={<LanguageSelection />} />
         <Route
@@ -70,17 +65,18 @@ export function AppRouter() {
             </AccountShell>
           }
         >
+          <Route path="/oauth/callback" element={<OAuthCallback />} />
           <Route
             path="/login"
-            element={accountPage(<LoginPage key="login" mode="login" />)}
+            element={<LoginPage key="login" mode="login" />}
           />
           <Route
             path="/phone-login"
-            element={accountPage(<LoginPage key="phone" mode="phone" />)}
+            element={<LoginPage key="phone" mode="phone" />}
           />
           <Route
             path="/forgot-password"
-            element={accountPage(<LoginPage key="forgot" mode="forgot" />)}
+            element={<LoginPage key="forgot" mode="forgot" />}
           />
           <Route
             path="/reset-password"
@@ -88,22 +84,22 @@ export function AppRouter() {
           />
           <Route
             path="/change-password"
-            element={accountPage(<LoginPage key="change" mode="change" />)}
+            element={<LoginPage key="change" mode="change" />}
           />
-          <Route path="/start" element={accountPage(<SessionStart />)} />
-          <Route path="/register" element={accountPage(<RegistrationPage />)} />
+          <Route path="/start" element={<SessionStart />} />
+          <Route path="/register" element={<RegistrationPage />} />
         </Route>
         <Route
           path="/onboarding/work"
-          element={accountPage(<WorkPreferencesPage />, "work")}
+          element={<WorkPreferencesPage />}
         />
         <Route
           path="/onboarding/payment"
-          element={accountPage(<PaymentPage />, "payment")}
+          element={<PaymentPage />}
         />
         <Route
           path="/onboarding/review"
-          element={accountPage(<ReviewPage />, "review")}
+          element={<ReviewPage />}
         />
         <Route
           path="/status"
@@ -111,15 +107,15 @@ export function AppRouter() {
         />
         <Route
           path="/profile"
-          element={accountPage(<ProfilePage view="profile" />, "profile")}
+          element={<ProfilePage view="profile" />}
         />
         <Route
           path="/confirmation"
-          element={accountPage(<ProfilePage view="confirmation" />, "confirmation")}
+          element={<ProfilePage view="confirmation" />}
         />
         <Route
           path="/onboarding/personal"
-          element={accountPage(<AboutYouPage />, "personal")}
+          element={<AboutYouPage />}
         />
         {PendingPages && (
           <Route

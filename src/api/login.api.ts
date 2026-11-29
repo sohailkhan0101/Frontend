@@ -22,6 +22,22 @@ const loginSchema = z.union([
 ]);
 const recoverySchema = z.object({ message: z.string() });
 export const loginApi = {
+  exchangeOAuth: (code: string, email?: string) =>
+    request(
+      { url: "/auth/oauth/exchange", method: "POST", data: { code, email } },
+      loginSchema,
+      "public",
+    ),
+  linkOAuth: (provider: "google" | "apple", preferred_locale: string) =>
+    request(
+      {
+        url: `/auth/oauth/${provider}/link`,
+        method: "POST",
+        data: { preferred_locale },
+      },
+      z.object({ authorization_url: z.url() }),
+      "access",
+    ),
   login: (email: string, password: string) =>
     request(
       { url: "/auth/login", method: "POST", data: { email, password } },

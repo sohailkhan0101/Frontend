@@ -1,3 +1,4 @@
+import { previewPhoto } from "./ProfilePhoto";
 import { usePreferences } from "../../stores/preferences";
 import { usePreview } from "../../development/PreviewContext";
 import { usePreviewNavigation } from "../../development/usePreviewNavigation";
@@ -13,8 +14,11 @@ export function MyProfile({
   const { values, set } = usePreview();
   const nav = usePreviewNavigation();
   const photo = {
-    value: values.profilePhoto || "",
-    save: (value: string) => set("profilePhoto", value),
+    value: values.profilePhoto ?? previewPhoto.value,
+    save: (value: string) => {
+      previewPhoto.value = value;
+      set("profilePhoto", value);
+    },
   };
   if (confirmation)
     return (
