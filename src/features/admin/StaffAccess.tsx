@@ -130,8 +130,6 @@ function StaffForm({ preview }: { preview: boolean }) {
       </button>
     </div>
     <div className="staff-directory-body">
-      <p className="staff-source">{preview ? (ar ? "حسابات تجريبية للمعاينة" : "Sample accounts for preview")
-        : (ar ? "تظهر هنا فقط الحسابات التي أنشأتها أثناء فتح هذه الصفحة." : "Showing accounts created during this visit only.")}</p>
       <table className="staff-table">
         <thead><tr><th scope="col">{ar ? "البريد الإلكتروني" : "Staff email"}</th><th scope="col">{ar ? "الدور الإداري" : "Business role"}</th></tr></thead>
         <tbody>{matches.slice(start, start + size).map(account => <tr key={account.id}>
@@ -140,6 +138,7 @@ function StaffForm({ preview }: { preview: boolean }) {
         {!matches.length && <tr><td colSpan={2}>{term ? (ar ? "لا توجد نتائج مطابقة." : "No matching accounts.")
           : (ar ? "لا توجد حسابات لعرضها." : "No accounts to display.")}</td></tr>}</tbody>
       </table>
+      {!preview && <p className="staff-source">{ar ? "تظهر هنا فقط الحسابات التي أنشأتها أثناء فتح هذه الصفحة." : "Showing accounts created during this visit only."}</p>}
 
       {loading && <p role="status">{ar ? "جارٍ تحميل الأدوار…" : "Loading available roles…"}</p>}
       {!open && errorNotice}
