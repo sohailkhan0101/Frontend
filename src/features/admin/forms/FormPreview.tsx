@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { Button } from "../../../components/ui/primitives";
 import { Check, Dropdown, Text, useFormsText } from "./fields";
+import { questionOutline, type OutlineRow } from "./placements";
 import { FollowUp } from "./FollowUp";
 import type { Blueprint, Lookups, Question } from "./model";
 import { evaluate, numeric, type Answers } from "./rules";
@@ -96,12 +97,15 @@ export function FormPreview({
     arabic: string | null | undefined,
   ) => (ar ? arabic : en) || (ar ? en : arabic) || "";
   const { visible, feedback } = evaluate(blueprint, answers);
-  const sections: { heading: string; questions: Question[] }[] = [];
-  for (const question of visible) {
+  const shownKeys = new Set(visible.map((q) => q.question_key));
+  const sections: { heading: string; rows: OutlineRow[] }[] = [];
+  for (const row of questionOutline(blueprint)) {
+    const question = row.question;
+    if (!shownKeys.has(question.question_key)) continue;
     const heading = label(question.section_title_en, question.section_title_ar);
     const previous = sections.at(-1);
-    if (previous?.heading === heading) previous.questions.push(question);
-    else sections.push({ heading, questions: [question] });
+    if (previous?.heading === heading) previous.rows.push(row);
+    else sections.push({ heading, rows: [row] });
   }
   const title = label(blueprint.title_en, blueprint.title_ar);
   const instructions = label(
@@ -180,13 +184,13 @@ export function FormPreview({
             {instructions && <p>{instructions}</p>}
           </header>
         )}
-        {sections.map(({ heading, questions }) => (
+        {sections.map(({ heading, rows }) => (
           <section
-            key={questions[0].question_key}
+            key={rows[0].question.question_key}
             className="forms-preview-section"
           >
             {heading && <h3>{heading}</h3>}
-            {questions.map((question) => (
+            {rows.map(({ question, number }) => (
               <div key={question.question_key} className="forms-preview-answer">
                 {lookups && (
                   <FollowUp
@@ -198,6 +202,7 @@ export function FormPreview({
                 )}
                 <AnswerField
                   question={question}
+                  number={lookups ? number : undefined}
                   answer={answers[question.question_key]}
                   label={label}
                   ar={ar}
@@ -211,10 +216,7 @@ export function FormPreview({
           <p>{ar ? "لا توجد أسئلة ظاهرة." : "No visible questions."}</p>
         )}
         {feedback.map((rule) => (
-          <p
-            className={rule.is_strict ? "forms-error" : "forms-message"}
-            key={rule.group}
-          >
+          <p className="forms-message" key={rule.group}>
             {label(rule.failure_message_en, rule.failure_message_ar)}
           </p>
         ))}
@@ -224,12 +226,14 @@ export function FormPreview({
 }
 export function AnswerField({
   question,
+  number,
   answer,
   label,
   ar,
   onChange,
 }: {
   question: Question;
+  number?: string;
   answer: Answers[string] | undefined;
   ar: boolean;
   label: (en?: string | null, ar?: string | null) => string;
@@ -238,7 +242,10 @@ export function AnswerField({
   const title =
     label(question.text_en, question.text_ar) ||
     (ar ? "سؤال بلا عنوان" : "Untitled question");
-  const marker = question.is_required ? title + " *" : title;
+  const marker =
+    (number ? "\u2066" + number + "\u2069 · " : "") +
+    title +
+    (question.is_required ? " *" : "");
   const help = label(question.help_en, question.help_ar);
   const helpId = useId();
   const multiple = Array.isArray(answer) ? answer : [];

@@ -12,209 +12,215 @@ export const questionLabel = (
     question.text_ar || question.text_en || "سؤال بلا عنوان",
   );
 
-export function RulesEditor({
+export function PreferenceEditor({
   blueprint,
   lookups,
   onChange,
 }: {
   blueprint: Blueprint;
   lookups: Lookups;
-  onChange: (value: Blueprint) => void;
+  onChange: (blueprint: Blueprint) => void;
 }) {
   const t = useFormsText();
-  const { groups, questions, eligibility } = blueprint;
-  function addEligibility() {
-    const key = crypto.randomUUID();
-    onChange({
-      ...blueprint,
-      groups: [...groups, { key, match_mode: "all", conditions: [] }],
-      eligibility: [
-        ...eligibility,
-        {
-          group: key,
-          is_strict: false,
-          failure_message_en: "",
-          failure_message_ar: "",
-        },
-      ],
-    });
-  }
-  function remove(key: string) {
-    onChange({
-      ...blueprint,
-      groups: groups.filter((group) => group.key !== key),
-      questions: questions.map((question) =>
-        question.visibility_group === key
-          ? { ...question, visibility_group: null }
-          : question,
-      ),
-      eligibility: eligibility.filter((rule) => rule.group !== key),
-    });
-  }
-  function update(group: Group) {
-    onChange({
-      ...blueprint,
-      groups: groups.map((entry) => (entry.key === group.key ? group : entry)),
-    });
-  }
   return (
-    <section className="forms-stack">
-      <div className="forms-between">
-        <h2>
-          {t("Follow-up rules and eligibility", "قواعد المتابعة والأهلية")}
-        </h2>
-        <div className="forms-inline">
+    <details className="forms-card forms-preferences">
+      <summary>{t("Answer preferences", "تفضيلات الإجابات")}</summary>
+      <div className="forms-stack">
+        {blueprint.eligibility.map((rule, index) => {
+          const group = blueprint.groups.find((g) => g.key === rule.group);
+          function updateMessage(values: Partial<typeof rule>) {
+            onChange({
+              ...blueprint,
+              eligibility: blueprint.eligibility.map((item, i) =>
+                i === index ? { ...item, ...values, is_strict: false } : item,
+              ),
+            });
+          }
+          return (
+            <section className="forms-card forms-stack" key={rule.group}>
+              {group && (
+                <ConditionGroupFields
+                  group={group}
+                  questions={blueprint.questions}
+                  lookups={lookups}
+                  onChange={(next) => {
+                    const shared = blueprint.questions.some(
+                      (q) => q.visibility_group === group.key,
+                    );
+                    if (!shared)
+                      onChange({
+                        ...blueprint,
+                        groups: blueprint.groups.map((g) =>
+                          g.key === group.key ? next : g,
+                        ),
+                      });
+                    else {
+                      const key = crypto.randomUUID();
+                      onChange({
+                        ...blueprint,
+                        groups: [...blueprint.groups, { ...next, key }],
+                        eligibility: blueprint.eligibility.map((item, i) =>
+                          i === index ? { ...item, group: key } : item,
+                        ),
+                      });
+                    }
+                  }}
+                />
+              )}
+              <Bilingual
+                label={[
+                  "Message when preference is unmet",
+                  "رسالة عدم استيفاء التفضيل",
+                ]}
+                en={rule.failure_message_en}
+                ar={rule.failure_message_ar}
+                onEn={(failure_message_en) =>
+                  updateMessage({ failure_message_en })
+                }
+                onAr={(failure_message_ar) =>
+                  updateMessage({ failure_message_ar })
+                }
+              />
+              <div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => {
+                    const eligibility = blueprint.eligibility.filter(
+                      (_, i) => i !== index,
+                    );
+                    const used =
+                      blueprint.questions.some(
+                        (q) => q.visibility_group === rule.group,
+                      ) || eligibility.some((r) => r.group === rule.group);
+                    onChange({
+                      ...blueprint,
+                      eligibility,
+                      groups: used
+                        ? blueprint.groups
+                        : blueprint.groups.filter((g) => g.key !== rule.group),
+                    });
+                  }}
+                >
+                  {t("Remove preference", "إزالة التفضيل")}
+                </Button>
+              </div>
+            </section>
+          );
+        })}
+        <div>
           <Button
             type="button"
             variant="secondary"
-            disabled={!questions.length}
-            onClick={() => addEligibility()}
+            disabled={!blueprint.questions.length}
+            onClick={() => {
+              const key = crypto.randomUUID();
+              onChange({
+                ...blueprint,
+                groups: [
+                  ...blueprint.groups,
+                  { key, match_mode: "all", conditions: [] },
+                ],
+                eligibility: [
+                  ...blueprint.eligibility,
+                  {
+                    group: key,
+                    is_strict: false,
+                    failure_message_en: "",
+                    failure_message_ar: "",
+                  },
+                ],
+              });
+            }}
           >
-            {t("Add eligibility rule", "إضافة قاعدة أهلية")}
+            {t("Add preference", "إضافة تفضيل")}
           </Button>
         </div>
       </div>
-      {groups.map((group) => {
-        const rule = eligibility.find((item) => item.group === group.key);
-        const reveals = questions.filter(
-          (question) => question.visibility_group === group.key,
-        );
-        const choiceOnly = !rule || reveals.length > 0;
-        function updateRule(values: Partial<NonNullable<typeof rule>>) {
-          onChange({
-            ...blueprint,
-            eligibility: eligibility.map((item) =>
-              item.group === group.key ? { ...item, ...values } : item,
-            ),
-          });
-        }
-        return (
-          <section className="forms-card forms-stack" key={group.key}>
-            <div className="forms-between">
-              <h3 id={"form-rule-" + group.key} tabIndex={-1}>
-                {rule
-                  ? t("Eligibility rule", "قاعدة أهلية")
-                  : t("Follow-up rule", "قاعدة متابعة")}
-              </h3>
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => remove(group.key)}
-              >
-                {t("Remove rule", "إزالة القاعدة")}
-              </Button>
-            </div>
-            {reveals.length > 0 && (
-              <p>
-                {t("Shows", "يُظهر")} ·{" "}
-                {reveals.map((q) => questionLabel(q, t)).join(t(", ", "، "))}
-              </p>
-            )}
-            <Dropdown
-              label={t("Match", "المطابقة")}
-              value={group.match_mode}
-              onChange={(match_mode) => {
-                if (match_mode === "all" || match_mode === "any")
-                  update({ ...group, match_mode });
-              }}
-              items={lookups.match_modes.map((item) => ({
-                value: item.code,
-                label: t(item.name_en, item.name_ar),
-              }))}
-            />
-            {group.conditions.map((condition, index) => (
-              <div key={index} className="forms-card forms-stack">
-                <ConditionFields
-                  condition={condition}
-                  questions={questions}
-                  choiceOnly={choiceOnly}
-                  lookups={lookups}
-                  onChange={(next) =>
-                    update({
-                      ...group,
-                      conditions: group.conditions.map((item, current) =>
-                        current === index ? next : item,
-                      ),
-                    })
-                  }
-                />
-                <div>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    onClick={() =>
-                      update({
-                        ...group,
-                        conditions: group.conditions.filter(
-                          (_, current) => current !== index,
-                        ),
-                      })
-                    }
-                  >
-                    {t("Remove condition", "إزالة الشرط")}
-                  </Button>
-                </div>
-              </div>
-            ))}
-            <div>
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() =>
-                  update({
-                    ...group,
-                    conditions: [
-                      ...group.conditions,
-                      { source_key: "", operator: "", comparison_value: null },
-                    ],
-                  })
-                }
-              >
-                {t("Add condition", "إضافة شرط")}
-              </Button>
-            </div>
-            {rule ? (
-              <>
-                <Dropdown
-                  label={t("Eligibility mode", "نوع الأهلية")}
-                  value={
-                    lookups.eligibility_modes.find(
-                      (item) =>
-                        (item.code === "strict" || item.code === "required") ===
-                        rule.is_strict,
-                    )?.code ?? ""
-                  }
-                  items={lookups.eligibility_modes.map((item) => ({
-                    value: item.code,
-                    label: t(item.name_en, item.name_ar),
-                  }))}
-                  onChange={(value) =>
-                    value &&
-                    updateRule({
-                      is_strict: value === "strict" || value === "required",
-                    })
-                  }
-                />
-                <Bilingual
-                  label={[
-                    "Message when conditions are unmet",
-                    "رسالة عدم استيفاء الشروط",
-                  ]}
-                  en={rule.failure_message_en}
-                  ar={rule.failure_message_ar}
-                  onEn={(failure_message_en) =>
-                    updateRule({ failure_message_en })
-                  }
-                  onAr={(failure_message_ar) =>
-                    updateRule({ failure_message_ar })
-                  }
-                />
-              </>
-            ) : null}
-          </section>
-        );
-      })}
-    </section>
+    </details>
+  );
+}
+
+export function ConditionGroupFields({
+  group,
+  questions,
+  lookups,
+  choiceOnly = false,
+  onChange,
+}: {
+  group: Group;
+  questions: Question[];
+  lookups: Lookups;
+  choiceOnly?: boolean;
+  onChange: (group: Group) => void;
+}) {
+  const t = useFormsText();
+  return (
+    <div className="forms-stack">
+      <Dropdown
+        label={t("Match", "المطابقة")}
+        value={group.match_mode}
+        onChange={(match_mode) => {
+          if (match_mode === "all" || match_mode === "any")
+            onChange({ ...group, match_mode });
+        }}
+        items={lookups.match_modes.map((item) => ({
+          value: item.code,
+          label: t(item.name_en, item.name_ar),
+        }))}
+      />
+      {group.conditions.map((condition, index) => (
+        <div key={index} className="forms-card forms-stack">
+          <ConditionFields
+            condition={condition}
+            questions={questions}
+            choiceOnly={choiceOnly}
+            lookups={lookups}
+            onChange={(next) =>
+              onChange({
+                ...group,
+                conditions: group.conditions.map((item, current) =>
+                  current === index ? next : item,
+                ),
+              })
+            }
+          />
+          <div>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() =>
+                onChange({
+                  ...group,
+                  conditions: group.conditions.filter(
+                    (_, current) => current !== index,
+                  ),
+                })
+              }
+            >
+              {t("Remove condition", "إزالة الشرط")}
+            </Button>
+          </div>
+        </div>
+      ))}
+      <div>
+        <Button
+          type="button"
+          variant="secondary"
+          onClick={() =>
+            onChange({
+              ...group,
+              conditions: [
+                ...group.conditions,
+                { source_key: "", operator: "", comparison_value: null },
+              ],
+            })
+          }
+        >
+          {t("Add condition", "إضافة شرط")}
+        </Button>
+      </div>
+    </div>
   );
 }
 function ConditionFields({

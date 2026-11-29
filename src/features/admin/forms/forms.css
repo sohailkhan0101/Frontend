@@ -489,3 +489,68 @@ dialog:has(.forms-question-dialog) .dialog-heading {
 dialog:has(.forms-question-dialog) .dialog-heading h2 {
   flex: 1 1 10rem;
 }
+
+.forms-question-card {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 6px 12px;
+}
+.forms-question-card > .forms-between {
+  flex: 1 1 18rem;
+  gap: 4px;
+}
+.forms-question-card .forms-disclosure {
+  flex: 1 1 12rem;
+  min-inline-size: 0;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.forms-question-card .forms-disclosure svg {
+  flex-shrink: 0;
+}
+.forms-question-card > .forms-between .forms-inline {
+  gap: 2px;
+}
+.forms-question-card > .forms-between .forms-inline button {
+  padding: 4px;
+  min-inline-size: 32px;
+  min-block-size: 32px;
+}
+.forms-question-card.is-open {
+  display: grid;
+  align-items: stretch;
+  gap: 16px;
+  padding: clamp(12px, 2vw, 20px);
+}
+.forms-question-card.is-nested {
+  border-inline-start: 3px solid var(--border);
+}
+.forms-question-number {
+  direction: ltr;
+  font-variant-numeric: tabular-nums;
+  color: var(--primary);
+  font-weight: 650;
+}
+.forms-question-footer button {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+.forms-question-footer button:disabled {
+  opacity: 0.55;
+}
+.forms-question-card.is-open .forms-question-footer {
+  padding-block-start: 10px;
+  border-block-start: 1px solid var(--border);
+}
+.forms-trigger-editor summary,
+.forms-preferences summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.forms-trigger-editor[open] > summary,
+.forms-preferences[open] > summary {
+  margin-block-end: 12px;
+}

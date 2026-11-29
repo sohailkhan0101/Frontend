@@ -6,6 +6,104 @@ import {
 } from "./model";
 import { choice } from "./rules";
 
+export function supportsFollowUps(question: Question) {
+  return choice(question.question_type) || question.question_type === "boolean";
+}
+
+export type OutlineRow = {
+  question: Question;
+  number: string;
+  depth: number;
+  siblings: Question[];
+  index: number;
+};
+
+export function questionOutline(blueprint: Blueprint): OutlineRow[] {
+  const groups = new Map(blueprint.groups.map((group) => [group.key, group]));
+  const keys = new Set(blueprint.questions.map((q) => q.question_key));
+  const children = new Map<string | undefined, Question[]>();
+  for (const q of blueprint.questions) {
+    // A compound rule has one display parent. All its conditions still determine visibility.
+    const parent = groups
+      .get(q.visibility_group ?? "")
+      ?.conditions.find(
+        (c) => c.source_key !== q.question_key && keys.has(c.source_key),
+      )?.source_key;
+    const siblings = children.get(parent) ?? [];
+    siblings.push(q);
+    children.set(parent, siblings);
+  }
+  const rows: OutlineRow[] = [];
+  const seen = new Set<string>();
+  function visit(siblings: Question[], prefix: string, depth: number) {
+    siblings.forEach((question, index) => {
+      if (seen.has(question.question_key)) return;
+      seen.add(question.question_key);
+      const number = prefix + (index + 1);
+      rows.push({ question, number, depth, siblings, index });
+      visit(children.get(question.question_key) ?? [], number + ".", depth + 1);
+    });
+  }
+  const roots = [...(children.get(undefined) ?? [])];
+  visit(roots, "", 0);
+  // Keep cyclic or partially edited rules reachable for correction.
+  for (const q of blueprint.questions) {
+    if (!seen.has(q.question_key)) {
+      roots.push(q);
+      visit(roots, "", 0);
+    }
+  }
+  return rows;
+}
+
+export function orderedBlueprint(blueprint: Blueprint): Blueprint {
+  return {
+    ...blueprint,
+    questions: questionOutline(blueprint).map((row) => row.question),
+  };
+}
+
+export function moveSibling(
+  blueprint: Blueprint,
+  row: OutlineRow,
+  offset: number,
+) {
+  const other = row.siblings[row.index + offset];
+  if (!other) return blueprint;
+  const questions = blueprint.questions.map((q) =>
+    q === other ? row.question : q === row.question ? other : q,
+  );
+  return orderedBlueprint({ ...blueprint, questions });
+}
+
+export function updateTrigger(
+  blueprint: Blueprint,
+  question: Question,
+  group: Blueprint["groups"][number],
+): Blueprint {
+  const shared =
+    blueprint.questions.some(
+      (q) =>
+        q.question_key !== question.question_key &&
+        q.visibility_group === group.key,
+    ) || blueprint.eligibility.some((rule) => rule.group === group.key);
+  if (!shared)
+    return {
+      ...blueprint,
+      groups: blueprint.groups.map((g) => (g.key === group.key ? group : g)),
+    };
+  const key = crypto.randomUUID();
+  return {
+    ...blueprint,
+    groups: [...blueprint.groups, { ...group, key }],
+    questions: blueprint.questions.map((q) =>
+      q.question_key === question.question_key
+        ? { ...q, visibility_group: key }
+        : q,
+    ),
+  };
+}
+
 export function addFollowUp(
   blueprint: Blueprint,
   parent: Question,
@@ -40,15 +138,13 @@ export function addFollowUp(
     conditions: [condition],
   };
   const child = { ...newQuestion(), visibility_group: group.key };
-  const questions = [...blueprint.questions];
-  questions.splice(index + 1, 0, child);
   return {
     child,
-    blueprint: {
+    blueprint: orderedBlueprint({
       ...blueprint,
-      questions,
+      questions: [...blueprint.questions, child],
       groups: [...blueprint.groups, group],
-    },
+    }),
   };
 }
 

@@ -11,6 +11,7 @@ import {
   lookupsSchema,
   referenceSchema,
   questionSchema,
+  preferencesOnly,
   scopeSchema,
   type Action,
   type Attach,
@@ -219,12 +220,15 @@ export const formsApi = {
     ),
   forms: (params: Filters) => get(formPath, formPage(params), params),
   createForm: (data: FormCreate) =>
-    write(formPath, "POST", formDetailResponse, data),
+    write(formPath, "POST", formDetailResponse, {
+      ...data,
+      blueprint: preferencesOnly(data.blueprint),
+    }),
   form: (id: string) => get(versionPath(formPath, id), formDetailResponse),
   saveForm: (id: string, row_version: number, blueprint: Blueprint) =>
     write(versionPath(formPath, id), "PATCH", formDetailResponse, {
       row_version,
-      blueprint,
+      blueprint: preferencesOnly(blueprint),
     }),
   formSettings: (id: string, data: FormDetail["settings"]) =>
     write(formPath + "/" + key(id) + "/settings", "PATCH", z.unknown(), data),

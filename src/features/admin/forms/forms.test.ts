@@ -2,7 +2,13 @@ import { afterEach, expect, it } from "vitest";
 import { http } from "../../../api/client";
 import { formsApi } from "./api";
 import { blankBlueprint, newQuestion } from "./model";
-import { addFollowUp, changePlacement } from "./placements";
+import {
+  addFollowUp,
+  changePlacement,
+  questionOutline,
+  moveSibling,
+  updateTrigger,
+} from "./placements";
 import { latestRecords } from "./directories";
 import { createPreviewStore } from "./previewStore";
 import { evaluate, ruleIssues } from "./rules";
@@ -364,6 +370,14 @@ it("uses the version ID and latest version lock to save and publish a complete b
   const blueprint = {
     ...blankBlueprint,
     title_en: "Travel",
+    eligibility: [
+      {
+        group: "preference",
+        is_strict: true,
+        failure_message_en: "Evenings preferred",
+        failure_message_ar: "يفضل المساء",
+      },
+    ],
     questions: [newQuestion()],
   };
   const settings = {
@@ -411,7 +425,13 @@ it("uses the version ID and latest version lock to save and publish a complete b
     [
       "patch",
       "/admin/forms/definitions/versions/version",
-      { row_version: 1, blueprint },
+      {
+        row_version: 1,
+        blueprint: {
+          ...blueprint,
+          eligibility: [{ ...blueprint.eligibility[0], is_strict: false }],
+        },
+      },
     ],
     [
       "post",
@@ -419,4 +439,74 @@ it("uses the version ID and latest version lock to save and publish a complete b
       { row_version: 2 },
     ],
   ]);
+});
+
+it("numbers nested children, appends siblings and moves a whole branch with its parent", () => {
+  const parent = { ...newQuestion(), question_type: "boolean" as const };
+  const other = newQuestion();
+  const first = addFollowUp(
+    { ...blankBlueprint, questions: [parent, other] },
+    parent,
+    true,
+  )!;
+  const branch = { ...first.child, question_type: "boolean" as const };
+  const nested = addFollowUp(
+    changePlacement(first.blueprint, first.child, branch),
+    branch,
+    false,
+  )!;
+  const second = addFollowUp(nested.blueprint, parent, false)!;
+  const outline = questionOutline(second.blueprint);
+  expect(outline.map((r) => [r.number, r.question.question_key])).toEqual([
+    ["1", parent.question_key],
+    ["1.1", branch.question_key],
+    ["1.1.1", nested.child.question_key],
+    ["1.2", second.child.question_key],
+    ["2", other.question_key],
+  ]);
+  const moved = moveSibling(second.blueprint, outline[0], 1);
+  expect(moved.questions.map((q) => q.question_key)).toEqual(
+    [other, parent, branch, nested.child, second.child].map(
+      (q) => q.question_key,
+    ),
+  );
+  expect(questionOutline(moved).map((r) => r.number)).toEqual([
+    "1",
+    "2",
+    "2.1",
+    "2.1.1",
+    "2.2",
+  ]);
+});
+
+it("edits a single follow-up independently when siblings use the same trigger", () => {
+  const parent = { ...newQuestion(), question_type: "boolean" as const };
+  const first = addFollowUp(
+    { ...blankBlueprint, questions: [parent] },
+    parent,
+    true,
+  )!;
+  const sibling = {
+    ...newQuestion(),
+    visibility_group: first.child.visibility_group,
+  };
+  const group = first.blueprint.groups[0];
+  const changed = updateTrigger(
+    { ...first.blueprint, questions: [...first.blueprint.questions, sibling] },
+    sibling,
+    {
+      ...group,
+      conditions: [{ ...group.conditions[0], comparison_value: false }],
+    },
+  );
+  expect(
+    evaluate(changed, { [parent.question_key]: true }).visible.map(
+      (q) => q.question_key,
+    ),
+  ).toEqual([parent.question_key, first.child.question_key]);
+  expect(
+    evaluate(changed, { [parent.question_key]: false }).visible.map(
+      (q) => q.question_key,
+    ),
+  ).toEqual([parent.question_key, sibling.question_key]);
 });

@@ -214,6 +214,15 @@ export type Page<T> = {
   page: number;
   page_size: number;
 };
+export function preferencesOnly(blueprint: Blueprint): Blueprint {
+  return {
+    ...blueprint,
+    eligibility: blueprint.eligibility.map((rule) => ({
+      ...rule,
+      is_strict: false,
+    })),
+  };
+}
 export const blankBlueprint: Blueprint = {
   questions: [],
   groups: [],

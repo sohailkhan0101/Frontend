@@ -35,6 +35,8 @@ import type {
   Question,
   Scope,
 } from "./model";
+import { preferencesOnly } from "./model";
+import { questionOutline, supportsFollowUps } from "./placements";
 import { ruleIssues } from "./rules";
 import { formsStore, previewAnswers } from "./store";
 import "./forms.css";
@@ -714,6 +716,29 @@ function FormDetailScreen({
         {operation.error && <FormMessage error>{operation.error}</FormMessage>}
         <QuestionFacts question={selectedQuestion} lookups={lookups} />
         <QuestionPreview question={selectedQuestion} />
+        {(draft || form.status === "published") &&
+          supportsFollowUps(selectedQuestion) && (
+            <div>
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={
+                  disabled ||
+                  (selectedQuestion.question_type !== "boolean" &&
+                    !selectedQuestion.options.length)
+                }
+                onClick={() =>
+                  editForm({
+                    kind: "follow-up",
+                    key: selectedQuestion.question_key,
+                  })
+                }
+              >
+                <Plus size={16} />
+                {t("Add follow-up question", "إضافة سؤال متابعة")}
+              </Button>
+            </div>
+          )}
       </section>
     );
   return (
@@ -774,15 +799,29 @@ function FormDetailScreen({
                   }
                   onAction={(action) => {
                     dismissActions();
-                    void operation.run(async () =>
+                    void operation.run(async () => {
+                      let saved = form;
+                      if (
+                        action === "publish" &&
+                        form.blueprint.eligibility.some(
+                          (rule) => rule.is_strict,
+                        )
+                      ) {
+                        saved = await formsStore.saveForm(
+                          form.version_id,
+                          form.row_version,
+                          preferencesOnly(form.blueprint),
+                        );
+                        onUpdate(saved);
+                      }
                       onUpdate(
                         await formsStore.formAction(
-                          form.version_id,
+                          saved.version_id,
                           action,
-                          form.row_version,
+                          saved.row_version,
                         ),
-                      ),
-                    );
+                      );
+                    });
                   }}
                 />
                 <DeleteDraftButton
@@ -878,7 +917,7 @@ function FormDetailScreen({
             t("Required", "مطلوب"),
           ]}
         >
-          {questions.map((question) => {
+          {questionOutline(form.blueprint).map(({ question, number }) => {
             const format = lookups.answer_formats.find(
               (item) => item.code === question.question_type,
             );
@@ -889,6 +928,7 @@ function FormDetailScreen({
                     secondary={t(question.text_ar, question.text_en)}
                     onClick={() => setSelectedQuestion(question)}
                   >
+                    <bdi className="forms-question-number">{number}</bdi>{" "}
                     {questionLabel(question, t)}
                   </DirectoryLink>
                   <FollowUp

@@ -25,14 +25,12 @@ export function QuestionFields({
   lookups,
   references,
   showSectionHeading = true,
-  onFollowUp,
 }: {
   question: Question;
   onChange: (value: Question) => void;
   lookups: Lookups;
   references?: References;
   showSectionHeading?: boolean;
-  onFollowUp?: (answer: string | boolean) => void;
 }) {
   const t = useFormsText();
   const set = (values: Partial<Question>) =>
@@ -158,23 +156,6 @@ export function QuestionFields({
           ))}
         </div>
       )}
-      {format === "boolean" && onFollowUp && (
-        <fieldset className="forms-stack">
-          <legend>{t("Answer choices", "خيارات الإجابة")}</legend>
-          {[true, false].map((answer) => (
-            <div className="forms-between" key={String(answer)}>
-              <strong>{answer ? t("Yes", "نعم") : t("No", "لا")}</strong>
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => onFollowUp(answer)}
-              >
-                {t("Add follow-up", "إضافة سؤال متابعة")}
-              </Button>
-            </div>
-          ))}
-        </fieldset>
-      )}
       {choice(format) && (
         <fieldset className="forms-stack">
           <legend>{t("Answer choices", "خيارات الإجابة")}</legend>
@@ -190,15 +171,6 @@ export function QuestionFields({
                     : t("New choice", "خيار جديد")}
                 </strong>
                 <div className="forms-inline">
-                  {onFollowUp && (
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      onClick={() => onFollowUp(option.option_key)}
-                    >
-                      {t("Add follow-up", "إضافة سؤال متابعة")}
-                    </Button>
-                  )}
                   <Button
                     type="button"
                     variant="ghost"

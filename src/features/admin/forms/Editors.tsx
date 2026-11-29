@@ -5,10 +5,22 @@ import { Button, Dialog } from "../../../components/ui/primitives";
 import { apiError } from "../../../api/client";
 import { BankPicker } from "./BankPicker";
 import { FormPreviewScreen, useQuestionPreview } from "./FormPreview";
-import { addFollowUp, changePlacement } from "./placements";
+import {
+  addFollowUp,
+  changePlacement,
+  moveSibling,
+  supportsFollowUps,
+  orderedBlueprint,
+  questionOutline,
+  updateTrigger,
+} from "./placements";
 import { FollowUp } from "./FollowUp";
 import { QuestionFields } from "./QuestionFields";
-import { questionLabel, RulesEditor } from "./RulesEditor";
+import {
+  questionLabel,
+  ConditionGroupFields,
+  PreferenceEditor,
+} from "./RulesEditor";
 import {
   Bilingual,
   Check,
@@ -24,6 +36,7 @@ import {
   newQuestion,
   type BankDetail,
   type Blueprint,
+  preferencesOnly,
   type Category,
   type FormDetail,
   type Lookups,
@@ -505,7 +518,8 @@ export function DeleteDraftButton({
 }
 
 export type FormEditorStart =
-  { kind: "new-question" | "bank" } | { kind: "question"; key: string };
+  | { kind: "new-question" | "bank" }
+  | { kind: "question" | "follow-up"; key: string };
 
 export function DefinitionEditor({
   record: sourceRecord,
@@ -537,7 +551,7 @@ export function DefinitionEditor({
     start?.kind === "new-question" ? newQuestion() : undefined,
   );
   const [blueprint, setBlueprint] = useState(() => {
-    const saved = record?.blueprint ?? blankBlueprint;
+    const saved = preferencesOnly(record?.blueprint ?? blankBlueprint);
     return newEntry
       ? { ...saved, questions: [...saved.questions, newEntry] }
       : saved;
@@ -555,7 +569,7 @@ export function DefinitionEditor({
     },
   );
   const [preview, setPreview] = useState(false);
-  const [tab, setTab] = useState<"details" | "questions" | "rules">(
+  const [tab, setTab] = useState<"details" | "questions">(
     start ? "questions" : "details",
   );
   const [settingsOpen, setSettingsOpen] = useState(
@@ -563,7 +577,9 @@ export function DefinitionEditor({
   );
   const [picker, setPicker] = useState(start?.kind === "bank");
   const [openQuestion, setOpenQuestion] = useState(
-    start?.kind === "question" ? start.key : (newEntry?.question_key ?? ""),
+    start?.kind === "question" || start?.kind === "follow-up"
+      ? start.key
+      : (newEntry?.question_key ?? ""),
   );
   const bankPanel = useRef<HTMLDivElement>(null);
   const editedQuestion = useRef<HTMLElement>(null);
@@ -582,7 +598,28 @@ export function DefinitionEditor({
   const editable = !record || record.status === "draft" || reviseOnSave;
   const contentDirty = !!record && differs(blueprint, record.blueprint);
   const settingsDirty = !!record && differs(settings, record.settings);
-  const strict = blueprint.eligibility.some((rule) => rule.is_strict);
+  const outline = questionOutline(blueprint);
+  const [followUpParent, setFollowUpParent] = useState<Question | undefined>(
+    () =>
+      start?.kind === "follow-up"
+        ? blueprint.questions.find(
+            (q) =>
+              q.question_key === start.key &&
+              supportsFollowUps(q) &&
+              (q.question_type === "boolean" || q.options.length > 0),
+          )
+        : undefined,
+  );
+  const focusNewQuestion = useRef(false);
+  useEffect(() => {
+    if (focusNewQuestion.current && editedQuestion.current) {
+      editedQuestion.current
+        .querySelector<HTMLButtonElement>(".forms-disclosure")
+        ?.focus();
+      editedQuestion.current.scrollIntoView({ block: "start" });
+      focusNewQuestion.current = false;
+    }
+  }, [openQuestion]);
   const issues = ruleIssues(blueprint, lookups);
   const compatibleCategories = categories.filter((category) =>
     scopeCompatible(category.usage_scope, scope),
@@ -621,11 +658,6 @@ export function DefinitionEditor({
   function removeQuestion(question: Question) {
     setBlueprint(changePlacement(blueprint, question));
   }
-  function move(from: number, to: number) {
-    const questions = [...blueprint.questions];
-    [questions[from], questions[to]] = [questions[to], questions[from]];
-    set({ questions });
-  }
   async function save() {
     if (
       settings.is_reusable &&
@@ -643,7 +675,7 @@ export function DefinitionEditor({
       (question) => !validQuestion(question),
     );
     if (invalidQuestion || issues.length) {
-      setTab(invalidQuestion ? "questions" : "rules");
+      setTab("questions");
       if (invalidQuestion) setOpenQuestion(invalidQuestion.question_key);
       setValidation(
         t(
@@ -672,7 +704,7 @@ export function DefinitionEditor({
           await formsStore.saveForm(
             draft.version_id,
             draft.row_version,
-            blueprint,
+            orderedBlueprint(blueprint),
           ),
         );
       } else
@@ -682,7 +714,7 @@ export function DefinitionEditor({
             name_ar: settings.name_ar || null,
             usage_scope: scope,
             is_reusable: settings.is_reusable,
-            blueprint,
+            blueprint: orderedBlueprint(blueprint),
           }),
         );
     });
@@ -780,7 +812,7 @@ export function DefinitionEditor({
                         {
                           scope: context.scope,
                           target_id: context.id,
-                          is_required: strict || isRequired,
+                          is_required: isRequired,
                         },
                       ),
                       true,
@@ -818,8 +850,7 @@ export function DefinitionEditor({
       {context && record?.status === "draft" && (
         <Check
           label={t("Required form", "نموذج إلزامي")}
-          checked={strict || isRequired}
-          disabled={strict}
+          checked={isRequired}
           onChange={setRequired}
         />
       )}
@@ -849,13 +880,6 @@ export function DefinitionEditor({
               onClick={() => setTab("questions")}
             >
               {t("Questions", "الأسئلة")} · {blueprint.questions.length}
-            </button>
-            <button
-              type="button"
-              aria-pressed={tab === "rules"}
-              onClick={() => setTab("rules")}
-            >
-              {t("Rules", "القواعد")}
             </button>
           </div>
           <div className="forms-stack" hidden={tab !== "details"}>
@@ -899,6 +923,7 @@ export function DefinitionEditor({
                     onClick={() => {
                       const question = newQuestion();
                       set({ questions: [...blueprint.questions, question] });
+                      focusNewQuestion.current = true;
                       setOpenQuestion(question.question_key);
                     }}
                   >
@@ -940,104 +965,176 @@ export function DefinitionEditor({
                   </div>
                 </Dialog>
               )}
-              {blueprint.questions.map((question, index) => (
-                <article
-                  key={question.question_key}
-                  ref={
-                    openQuestion === question.question_key
-                      ? editedQuestion
-                      : undefined
-                  }
-                  className="forms-card forms-stack"
+              {followUpParent && (
+                <Dialog
+                  open
+                  title={t("Add follow-up question", "إضافة سؤال متابعة")}
+                  onClose={() => setFollowUpParent(undefined)}
                 >
-                  <div className="forms-between">
-                    <button
-                      type="button"
-                      className="forms-disclosure"
-                      aria-expanded={openQuestion === question.question_key}
-                      onClick={() =>
-                        setOpenQuestion(
-                          openQuestion === question.question_key
-                            ? ""
-                            : question.question_key,
-                        )
-                      }
-                    >
-                      <ChevronDown size={16} />
-                      {questionLabel(question, t)}
-                    </button>
+                  <fieldset className="forms-stack">
+                    <legend>
+                      {t(
+                        "Which answer should show the follow-up?",
+                        "أي إجابة تُظهر سؤال المتابعة؟",
+                      )}
+                    </legend>
+                    <p>{questionLabel(followUpParent, t)}</p>
                     <div className="forms-inline">
-                      <Button
+                      {(followUpParent.question_type === "boolean"
+                        ? [
+                            { value: true, label: t("Yes", "نعم") },
+                            { value: false, label: t("No", "لا") },
+                          ]
+                        : followUpParent.options.map((opt, i) => ({
+                            value: opt.option_key,
+                            label:
+                              t(opt.label_en, opt.label_ar) ||
+                              t("Choice", "الخيار") + " " + (i + 1),
+                          }))
+                      ).map((answer) => (
+                        <Button
+                          key={String(answer.value)}
+                          type="button"
+                          variant="secondary"
+                          onClick={() => {
+                            const result = addFollowUp(
+                              blueprint,
+                              followUpParent,
+                              answer.value,
+                            );
+                            if (!result) return;
+                            setBlueprint(result.blueprint);
+                            setFollowUpParent(undefined);
+                            focusNewQuestion.current = true;
+                            setOpenQuestion(result.child.question_key);
+                          }}
+                        >
+                          {answer.label}
+                        </Button>
+                      ))}
+                    </div>
+                  </fieldset>
+                </Dialog>
+              )}
+              {outline.map((row) => {
+                const { question, number, depth, siblings, index } = row;
+                const open = openQuestion === question.question_key;
+                const group = blueprint.groups.find(
+                  (g) => g.key === question.visibility_group,
+                );
+                return (
+                  <article
+                    key={question.question_key}
+                    ref={
+                      openQuestion === question.question_key
+                        ? editedQuestion
+                        : undefined
+                    }
+                    className={
+                      "forms-card forms-question-card" +
+                      (open ? " is-open" : "") +
+                      (depth ? " is-nested" : "")
+                    }
+                    style={{
+                      marginInlineStart: `min(${Math.min(depth, 4) * 1.2}rem, ${Math.min(depth, 4) * 3}%)`,
+                    }}
+                  >
+                    <div className="forms-between">
+                      <button
                         type="button"
-                        variant="ghost"
-                        disabled={!index}
-                        onClick={() => move(index, index - 1)}
-                        aria-label={t("Move question up", "نقل السؤال لأعلى")}
-                      >
-                        <ChevronUp size={16} />
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        disabled={index === blueprint.questions.length - 1}
-                        onClick={() => move(index, index + 1)}
-                        aria-label={t("Move question down", "نقل السؤال لأسفل")}
+                        className="forms-disclosure"
+                        aria-expanded={openQuestion === question.question_key}
+                        onClick={() =>
+                          setOpenQuestion(
+                            openQuestion === question.question_key
+                              ? ""
+                              : question.question_key,
+                          )
+                        }
                       >
                         <ChevronDown size={16} />
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        aria-label={t("Remove question", "إزالة السؤال")}
-                        onClick={() => removeQuestion(question)}
-                      >
-                        <Trash2 size={16} />
-                      </Button>
-                    </div>
-                  </div>
-                  <FollowUp
-                    blueprint={blueprint}
-                    lookups={lookups}
-                    question={question}
-                  />
-                  {openQuestion === question.question_key && (
-                    <>
-                      <QuestionFields
-                        question={question}
-                        onChange={updateQuestion}
-                        onFollowUp={(answer) => {
-                          const result = addFollowUp(
-                            blueprint,
-                            question,
-                            answer,
-                          );
-                          if (result) {
-                            setBlueprint(result.blueprint);
-                            setOpenQuestion(result.child.question_key);
-                          }
-                        }}
-                        lookups={lookups}
-                        references={references}
-                      />
+                        <bdi className="forms-question-number">{number}</bdi>
+                        {questionLabel(question, t)}
+                      </button>
                       <div className="forms-inline">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          disabled={!index}
+                          onClick={() =>
+                            setBlueprint(moveSibling(blueprint, row, -1))
+                          }
+                          aria-label={t("Move question up", "نقل السؤال لأعلى")}
+                        >
+                          <ChevronUp size={16} />
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          disabled={index === siblings.length - 1}
+                          onClick={() =>
+                            setBlueprint(moveSibling(blueprint, row, 1))
+                          }
+                          aria-label={t(
+                            "Move question down",
+                            "نقل السؤال لأسفل",
+                          )}
+                        >
+                          <ChevronDown size={16} />
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          aria-label={t("Remove question", "إزالة السؤال")}
+                          onClick={() => removeQuestion(question)}
+                        >
+                          <Trash2 size={16} />
+                        </Button>
+                      </div>
+                    </div>
+                    {open && (
+                      <>
                         {question.visibility_group && (
-                          <>
-                            <Button
-                              type="button"
-                              variant="secondary"
-                              onClick={() => {
-                                setTab("rules");
-                                requestAnimationFrame(() =>
-                                  document
-                                    .getElementById(
-                                      "form-rule-" + question.visibility_group,
+                          <section className="forms-stack">
+                            <FollowUp
+                              blueprint={blueprint}
+                              question={question}
+                              lookups={lookups}
+                            />
+                            {group && (
+                              <details className="forms-trigger-editor">
+                                <summary>
+                                  {t("Edit trigger", "تعديل شرط الظهور")}
+                                </summary>
+                                <ConditionGroupFields
+                                  group={group}
+                                  lookups={lookups}
+                                  choiceOnly
+                                  questions={outline
+                                    .filter(
+                                      (r) =>
+                                        r.number !== number &&
+                                        !r.number.startsWith(number + "."),
                                     )
-                                    ?.focus(),
-                                );
-                              }}
-                            >
-                              {t("Edit trigger", "تعديل شرط الظهور")}
-                            </Button>
+                                    .map((r) => r.question)}
+                                  onChange={(next) =>
+                                    setBlueprint(
+                                      updateTrigger(blueprint, question, next),
+                                    )
+                                  }
+                                />
+                              </details>
+                            )}
+                          </section>
+                        )}
+                        <QuestionFields
+                          question={question}
+                          onChange={updateQuestion}
+                          lookups={lookups}
+                          references={references}
+                        />
+                        <div className="forms-inline">
+                          {question.visibility_group && (
                             <Button
                               type="button"
                               variant="secondary"
@@ -1050,37 +1147,53 @@ export function DefinitionEditor({
                             >
                               {t("Make always visible", "إظهار السؤال دائمًا")}
                             </Button>
-                          </>
-                        )}
-                        {question.source_template_version_id && (
+                          )}
+                          {question.source_template_version_id && (
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              disabled={operation.busy || operation.stale}
+                              onClick={() => void bankUpdate(question)}
+                            >
+                              {t("Update from bank", "تحديث من البنك")}
+                            </Button>
+                          )}
                           <Button
                             type="button"
                             variant="secondary"
-                            disabled={operation.busy || operation.stale}
-                            onClick={() => void bankUpdate(question)}
+                            onClick={() => {
+                              setBankSave(question);
+                              setBankScope(scope);
+                              setBankCategories([]);
+                            }}
                           >
-                            {t("Update from bank", "تحديث من البنك")}
+                            {t(
+                              "Save as new bank question",
+                              "حفظ كسؤال جديد في البنك",
+                            )}
                           </Button>
-                        )}
-                        <Button
+                        </div>
+                      </>
+                    )}
+                    {supportsFollowUps(question) && (
+                      <div className="forms-question-footer">
+                        <button
                           type="button"
-                          variant="secondary"
-                          onClick={() => {
-                            setBankSave(question);
-                            setBankScope(scope);
-                            setBankCategories([]);
-                          }}
+                          className="forms-link"
+                          disabled={
+                            choice(question.question_type) &&
+                            !question.options.length
+                          }
+                          onClick={() => setFollowUpParent(question)}
                         >
-                          {t(
-                            "Save as new bank question",
-                            "حفظ كسؤال جديد في البنك",
-                          )}
-                        </Button>
+                          <Plus size={14} />
+                          {t("Add follow-up question", "إضافة سؤال متابعة")}
+                        </button>
                       </div>
-                    </>
-                  )}
-                </article>
-              ))}
+                    )}
+                  </article>
+                );
+              })}
             </section>
             {bankSave && (
               <section className="forms-card forms-stack">
@@ -1149,9 +1262,7 @@ export function DefinitionEditor({
                 </div>
               </section>
             )}
-          </div>
-          <div className="forms-stack" hidden={tab !== "rules"}>
-            <RulesEditor
+            <PreferenceEditor
               blueprint={blueprint}
               lookups={lookups}
               onChange={setBlueprint}
