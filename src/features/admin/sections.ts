@@ -10,6 +10,6 @@ export const adminSections = [
   { slug: "assessments", name: ["Worker assessments", "تقييمات العاملين"], icon: Star, scope: ["Post-assignment performance and behaviour reviews", "مراجعات الأداء والسلوك بعد التكليف"] },
   { slug: "payments", name: ["Payment records", "سجلات المدفوعات"], icon: Wallet, scope: ["External payments, revisions and receipts", "المدفوعات الخارجية والتعديلات والإيصالات"] },
   { slug: "reports", name: ["Reports", "التقارير"], icon: ChartColumn, scope: ["Financial and operational reports and exports", "التقارير المالية والتشغيلية وتصديرها"] },
-  { slug: "forms", name: ["Forms & question bank", "النماذج وبنك الأسئلة"], icon: ListChecks, scope: ["Role and job forms, branching and reusable questions", "نماذج الأدوار والوظائف والأسئلة الشرطية والقابلة لإعادة الاستخدام"] },
   { slug: "master-data", name: ["Master data", "البيانات المرجعية"], icon: Database, scope: ["Shared choices, banks and document rules", "الخيارات المشتركة والبنوك وقواعد المستندات"] },
+  { slug: "forms", name: ["Forms & question bank", "النماذج وبنك الأسئلة"], icon: ListChecks, scope: ["Role and job forms, branching and reusable questions", "نماذج الأدوار والوظائف والأسئلة الشرطية والقابلة لإعادة الاستخدام"] },
 ] as const;

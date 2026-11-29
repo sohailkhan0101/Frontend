@@ -167,7 +167,7 @@ The module IDs are stable planning identifiers. A contributor can take one modul
 
 **Managed data.** Banks, currencies, languages, education levels, experience levels, identity types, upload document types, and their active/retired state.
 
-**Navigation.** Master data appears below Forms & question bank in the Admin sidebar and expands using the same nested navigation pattern as Taxonomy. Its child entries are Languages, Education levels, Experience levels, Banks, Currencies, Identity document types, and Upload document types. Location data is not an Admin-managed M05 screen.
+**Navigation.** Master data appears above Forms & question bank in the Admin sidebar and expands using the same nested navigation pattern as Taxonomy. Its child entries are Languages, Education levels, Experience levels, Banks, Currencies, Identity document types, and Upload document types. Location data is not an Admin-managed M05 screen.
 
 Countries, regions, and cities are seeded lookup data used by worker and job workflows. They are outside the Master data management navigation and have no create, edit, retire, or delete controls for Admins.
 
@@ -283,7 +283,7 @@ Countries, regions, and cities are seeded lookup data used by worker and job wor
 
 **Definition of done.** Draft and published versions are distinct, an in-progress worker keeps the version they started, form rules cannot publish with circular or incompatible dependencies, optional untouched forms can be skipped, and historical answers remain readable after later bank changes.
 
-**Current repository coverage.** The expandable **Forms & question bank** menu opens Forms, Question Bank, and Question Categories. Uncategorized is a built-in category view for records with no category assignment. Admins can build and preview bilingual questions and form versions, set follow-up and eligibility rules, and manage role and job attachments from Forms. An attachment panel also appears on occupational role details. The existing guest-preview mode uses in-memory data for the full Admin workflow.
+**Current repository coverage.** The expandable **Forms & question bank** menu opens Question Bank and Forms. Question Bank lists categories first, including Uncategorized for records without an assignment. Selecting a category opens its question list. Forms opens a directory, and selecting a form shows its questions and draft editing actions. Admins can build and preview bilingual questions and form versions, set follow-up and eligibility rules, and manage role and job attachments from Forms. An attachment panel also appears on occupational role details. The existing guest-preview mode uses in-memory data for the full Admin workflow.
 
 **Remaining integration.** Verify the Admin API adapter against a deployment with authentication disabled, especially response shapes for untyped lists and version actions and the supported operator payloads. Worker rendering, answer saves, submissions, and historical views for Profile Review, Role Review, and job applications are a later step.
 

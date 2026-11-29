@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
 import { Button } from "../../../components/ui/primitives";
@@ -389,8 +389,12 @@ export function QuestionEditor({
   );
 }
 
+export type FormEditorStart =
+  { kind: "new-question" | "bank" } | { kind: "question"; key: string };
+
 export function DefinitionEditor({
   record,
+  start,
   context,
   categories,
   lookups,
@@ -399,6 +403,7 @@ export function DefinitionEditor({
   onClose,
 }: {
   record?: FormDetail;
+  start?: FormEditorStart;
   context?: Target;
   categories: Category[];
   lookups: Lookups;
@@ -409,9 +414,15 @@ export function DefinitionEditor({
   const t = useFormsText();
   const name = useName();
   const client = useQueryClient();
-  const [blueprint, setBlueprint] = useState(
-    record?.blueprint ?? blankBlueprint,
+  const [newEntry] = useState(() =>
+    start?.kind === "new-question" ? newQuestion() : undefined,
   );
+  const [blueprint, setBlueprint] = useState(() => {
+    const saved = record?.blueprint ?? blankBlueprint;
+    return newEntry
+      ? { ...saved, questions: [...saved.questions, newEntry] }
+      : saved;
+  });
   const [scope, setScope] = useState<Scope>(
     record?.usage_scope ?? context?.scope ?? "both",
   );
@@ -426,8 +437,17 @@ export function DefinitionEditor({
   );
   const [preview, setPreview] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [picker, setPicker] = useState(false);
-  const [openQuestion, setOpenQuestion] = useState("");
+  const [picker, setPicker] = useState(start?.kind === "bank");
+  const [openQuestion, setOpenQuestion] = useState(
+    start?.kind === "question" ? start.key : (newEntry?.question_key ?? ""),
+  );
+  const bankPanel = useRef<HTMLDivElement>(null);
+  const editedQuestion = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!start) return;
+    const target = picker ? bankPanel.current : editedQuestion.current;
+    target?.scrollIntoView({ block: "nearest" });
+  }, [start, picker, openQuestion]);
   const [isRequired, setRequired] = useState(true);
   const [validation, setValidation] = useState("");
   const [bankSave, setBankSave] = useState<Question>();
@@ -582,6 +602,9 @@ export function DefinitionEditor({
           : t("New form", "نموذج جديد")
       }
       onClose={onClose}
+      backLabel={
+        record && !context ? t("Back to form", "العودة إلى النموذج") : undefined
+      }
       operation={operation}
       reload={
         record && (() => formsStore.form(record.version_id).then(onUpdate))
@@ -699,21 +722,28 @@ export function DefinitionEditor({
               </div>
             </div>
             {picker && (
-              <BankPicker
-                scope={scope}
-                categories={compatibleCategories}
-                onClose={() => setPicker(false)}
-                onAdd={(rows) => {
-                  const next = rows.map((source) => importQuestion(source));
-                  set({ questions: [...blueprint.questions, ...next] });
-                  setOpenQuestion(next[0]?.question_key ?? "");
-                  setPicker(false);
-                }}
-              />
+              <div ref={bankPanel}>
+                <BankPicker
+                  scope={scope}
+                  categories={compatibleCategories}
+                  onClose={() => setPicker(false)}
+                  onAdd={(rows) => {
+                    const next = rows.map((source) => importQuestion(source));
+                    set({ questions: [...blueprint.questions, ...next] });
+                    setOpenQuestion(next[0]?.question_key ?? "");
+                    setPicker(false);
+                  }}
+                />
+              </div>
             )}
             {blueprint.questions.map((question, index) => (
               <article
                 key={question.question_key}
+                ref={
+                  openQuestion === question.question_key
+                    ? editedQuestion
+                    : undefined
+                }
                 className="forms-card forms-stack"
               >
                 <div className="forms-between">
@@ -1007,7 +1037,7 @@ function LibrarySettings({
     </>
   );
 }
-function VersionBar({
+export function VersionBar({
   record,
   lookups,
   busy,
@@ -1080,12 +1110,14 @@ function VersionBar({
 }
 function EditorShell({
   heading,
+  backLabel,
   onClose,
   children,
   operation,
   reload,
 }: {
   heading: string;
+  backLabel?: string;
   onClose: () => void;
   children: ReactNode;
   operation: ReturnType<typeof useFormsOperation>;
@@ -1102,7 +1134,7 @@ function EditorShell({
           disabled={operation.busy}
           onClick={onClose}
         >
-          {t("Back to list", "العودة إلى القائمة")}
+          {backLabel ?? t("Back to list", "العودة إلى القائمة")}
         </Button>
       </div>
       {operation.error && <FormMessage error>{operation.error}</FormMessage>}

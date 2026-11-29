@@ -124,13 +124,22 @@ export const formsApi = {
   lookups: () => get(root + "/lookups", lookupsSchema),
   categories: (scope?: "role" | "job") =>
     get(categoryPath, categoryList, { scope }),
-  saveCategory: (data: CategoryFields, id?: string) =>
-    write(
-      id ? categoryPath + "/" + key(id) : categoryPath,
-      id ? "PATCH" : "POST",
-      z.unknown(),
+  saveCategory: async (
+    data: CategoryFields,
+    id?: string,
+  ): Promise<Category> => {
+    if (id) {
+      await write(categoryPath + "/" + key(id), "PATCH", z.unknown(), data);
+      return { ...data, id };
+    }
+    const created = await write(
+      categoryPath,
+      "POST",
+      categorySchema.pick({ id: true }),
       data,
-    ),
+    );
+    return { ...data, id: created.id };
+  },
   questions: (params: Filters) => get(questionPath, bankPage(params), params),
   createQuestion: (data: BankCreate) =>
     write(questionPath, "POST", bankDetailSchema, data),

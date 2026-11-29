@@ -1,82 +1,80 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Search } from "lucide-react";
+import { ArrowLeft, Plus, Search } from "lucide-react";
 import { Button } from "../../../components/ui/primitives";
 import { AttachmentWorkspace } from "./Attachments";
-import {
-  CategoryFilter,
-  findQuestions,
-  Pager,
-  uncategorized,
-} from "./BankPicker";
+import { findQuestions, Pager, uncategorized } from "./BankPicker";
+import { CategoryEditor, CategoryQuestionsPicker } from "./CategoryEditor";
 import {
   DefinitionEditor,
   QuestionEditor,
   useEditorResources,
   useFormsOperation,
+  VersionBar,
+  type FormEditorStart,
 } from "./Editors";
-import {
-  Bilingual,
-  Check,
-  Dropdown,
-  FormMessage,
-  useFormsText,
-  useName,
-} from "./fields";
+import { FormPreview } from "./FormPreview";
+import { questionLabel } from "./RulesEditor";
+import { Dropdown, FormMessage, useFormsText, useName } from "./fields";
 import type {
   BankDetail,
-  BankRow,
   Category,
   Filters,
   FormDetail,
+  Lookups,
   Scope,
 } from "./model";
+import { ruleIssues } from "./rules";
 import { formsStore } from "./store";
 import "./forms.css";
 
 export const formViews = [
-  ["forms", ["Forms", "النماذج"]],
   ["questions", ["Question Bank", "بنك الأسئلة"]],
-  ["categories", ["Question Categories", "فئات الأسئلة"]],
+  ["forms", ["Forms", "النماذج"]],
 ] as const;
 type View = (typeof formViews)[number][0];
 export function formsView(value: string | null): View {
-  return formViews.find(([key]) => key === value)?.[0] ?? "forms";
+  return value === "questions" || value === "categories"
+    ? "questions"
+    : "forms";
 }
 type Editor =
-  | { kind: "form"; record?: FormDetail }
+  | { kind: "form"; start?: FormEditorStart }
   | { kind: "question"; record?: BankDetail }
   | { kind: "category"; record?: Category }
   | { kind: "attachments" };
 
 export function FormsAdmin({
   view,
-  onView,
   initiallyUncategorized,
 }: {
   view: View;
-  onView: (view: View) => void;
   initiallyUncategorized: boolean;
 }) {
   const t = useFormsText();
   const name = useName();
   const client = useQueryClient();
   const [editor, setEditor] = useState<Editor>();
-  const [q, setSearch] = useState("");
-  const [scope, setScope] = useState<Scope | "">("");
-  const [status, setStatus] = useState<Filters["status"]>();
+  const [form, setForm] = useState<FormDetail>();
   const [category, setCategory] = useState(
     initiallyUncategorized ? uncategorized : "",
   );
+  const [adding, setAdding] = useState(false);
+  const [q, setSearch] = useState("");
+  const [scope, setScope] = useState<Scope | "">("");
+  const [status, setStatus] = useState<Filters["status"]>();
   const [library, setLibrary] = useState(false);
   const [page, setPage] = useState(1);
-  const [reload, setReload] = useState(0);
+  const [editorRevision, setEditorRevision] = useState(0);
   const operation = useFormsOperation();
   const resources = useEditorResources(
     editor?.kind === "form" || editor?.kind === "question",
   );
   const lookups = resources.lookups.data;
   const categories = resources.categories.data ?? [];
+  const selectedCategory = categories.find((item) => item.id === category);
+  const isBank = view === "questions";
+  const isCategory = isBank && !!category;
   const filters: Filters = {
     q: q.trim() || undefined,
     scope: scope || undefined,
@@ -85,38 +83,51 @@ export function FormsAdmin({
     page_size: 12,
   };
   const forms = useQuery({
-    enabled: view === "forms" && !editor,
+    enabled: !isBank && !form && !editor,
     queryKey: ["dynamic-forms", "forms", filters, library],
     queryFn: () =>
       formsStore.forms({ ...filters, ...(library && { library: true }) }),
   });
   const questions = useQuery({
-    enabled: view === "questions" && !editor,
+    enabled: isCategory && !editor,
     queryKey: ["dynamic-forms", "questions", filters, category],
     queryFn: () => findQuestions(filters, category),
   });
-  const close = () => setEditor(undefined);
+  const closeEditor = () => setEditor(undefined);
   const invalidate = () =>
     void client.invalidateQueries({ queryKey: ["dynamic-forms"] });
-  const editorKey =
-    editor && "record" in editor && editor.record
-      ? ("version_id" in editor.record
-          ? editor.record.version_id +
-            ":" +
-            editor.record.row_version +
-            ":" +
-            editor.record.settings.row_version
-          : editor.record.id) +
-        ":" +
-        reload
-      : "new";
+
+  function openCategory(id: string) {
+    setCategory(id);
+    setSearch("");
+    setScope("");
+    setStatus(undefined);
+    setPage(1);
+    setAdding(false);
+  }
+  function addInCategory(category: Category) {
+    openCategory(category.id);
+    setEditor({ kind: "question" });
+  }
+  function updateForm(record: FormDetail) {
+    setForm(record);
+    closeEditor();
+    invalidate();
+  }
   if (editor?.kind === "attachments")
-    return <AttachmentWorkspace onClose={close} />;
+    return <AttachmentWorkspace onClose={closeEditor} />;
   if (editor && (resources.lookups.isError || resources.categories.isError))
     return (
-      <FormMessage error>
-        {t("Unable to load editor settings.", "تعذّر تحميل إعدادات المحرر.")}
-      </FormMessage>
+      <section className="forms-workspace forms-stack">
+        <FormMessage error>
+          {t("Unable to load editor settings.", "تعذّر تحميل إعدادات المحرر.")}
+        </FormMessage>
+        <div>
+          <Button type="button" variant="secondary" onClick={closeEditor}>
+            {t("Back", "رجوع")}
+          </Button>
+        </div>
+      </section>
     );
   if (editor && (!lookups || !resources.categories.data))
     return (
@@ -129,28 +140,42 @@ export function FormsAdmin({
       <CategoryEditor
         record={editor.record}
         lookups={lookups}
-        onClose={close}
-        onSaved={() => {
+        categories={categories}
+        onClose={closeEditor}
+        onNewQuestion={addInCategory}
+        onSaved={(record, continueAdding) => {
+          client.setQueryData<Category[]>(
+            ["dynamic-forms", "categories"],
+            (previous = []) =>
+              previous.some((item) => item.id === record.id)
+                ? previous.map((item) =>
+                    item.id === record.id ? record : item,
+                  )
+                : [...previous, record],
+          );
           invalidate();
-          close();
+          openCategory(record.id);
+          if (!continueAdding) closeEditor();
         }}
       />
     );
   if (editor?.kind === "question" && lookups)
     return (
       <QuestionEditor
-        key={editorKey}
+        key={
+          editor.record
+            ? editor.record.version_id + ":" + editorRevision
+            : "new"
+        }
         record={editor.record}
         categories={categories}
         lookups={lookups}
         references={resources.references.data}
-        defaultCategory={
-          category && category !== uncategorized ? category : undefined
-        }
-        onClose={close}
+        defaultCategory={selectedCategory?.id}
+        onClose={closeEditor}
         onUpdate={(record) => {
           setEditor({ kind: "question", record });
-          setReload(reload + 1);
+          setEditorRevision((revision) => revision + 1);
           invalidate();
         }}
       />
@@ -158,84 +183,141 @@ export function FormsAdmin({
   if (editor?.kind === "form" && lookups)
     return (
       <DefinitionEditor
-        key={editorKey}
-        record={editor.record}
+        record={form}
+        start={editor.start}
         categories={categories}
         lookups={lookups}
         references={resources.references.data}
-        onClose={close}
-        onUpdate={(record) => {
-          setEditor({ kind: "form", record });
-          setReload(reload + 1);
-          invalidate();
-        }}
+        onClose={closeEditor}
+        onUpdate={updateForm}
       />
     );
-  const title = formViews.find(([key]) => key === view)?.[1] ?? formViews[0][1];
-  const scopeName = (value: Scope) => {
-    const label = lookups?.usage_scopes.find((item) => item.code === value);
-    return label ? name(label) : "";
-  };
-  const statusName = (value: string) => {
-    const label = lookups?.version_statuses.find((item) => item.code === value);
-    return label && name(label);
-  };
-  const formatName = (value: string) => {
-    const label = lookups?.answer_formats.find((item) => item.code === value);
-    return label && name(label);
-  };
-  const categoryRows = categories.filter(
-    (entry) =>
-      !q.trim() ||
-      [entry.name_en, entry.name_ar].some((label) =>
-        label.toLocaleLowerCase().includes(q.trim().toLocaleLowerCase()),
-      ),
-  );
-  function openQuestion(row: BankRow) {
-    void operation.run(async () =>
-      setEditor({
-        kind: "question",
-        record: await formsStore.question(row.version_id),
-      }),
+  if (form && lookups)
+    return (
+      <FormDetailScreen
+        key={form.version_id}
+        form={form}
+        lookups={lookups}
+        onBack={() => setForm(undefined)}
+        onEdit={(start) => setEditor({ kind: "form", start })}
+        onUpdate={updateForm}
+      />
     );
-  }
+
+  const categoryName =
+    category === uncategorized
+      ? t("Uncategorized", "غير مصنف")
+      : selectedCategory
+        ? name(selectedCategory)
+        : "";
+  const categoryRows = categories.filter((row) =>
+    matches(q, row.name_en, row.name_ar),
+  );
+  const labelFor = (
+    choices: Lookups[keyof Lookups] | undefined,
+    code: string,
+  ) => {
+    const item = choices?.find((choice) => choice.code === code);
+    return item ? name(item) : "";
+  };
+  const showUncategorized = matches(q, "Uncategorized", "غير مصنف");
   return (
     <section className="forms-workspace forms-stack">
+      {isCategory && (
+        <Breadcrumb
+          root={t("Question Bank", "بنك الأسئلة")}
+          current={categoryName}
+          onBack={() => openCategory("")}
+        />
+      )}
       <div className="forms-between">
-        <h1>{t(title[0], title[1])}</h1>
+        <h1>
+          {isCategory
+            ? categoryName
+            : isBank
+              ? t("Question Bank", "بنك الأسئلة")
+              : t("Forms", "النماذج")}
+        </h1>
         <div className="forms-inline">
-          {view === "forms" && (
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => setEditor({ kind: "attachments" })}
-            >
-              {t("Manage attachments", "إدارة الإرفاقات")}
-            </Button>
+          {isBank ? (
+            <>
+              {!isCategory && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => setEditor({ kind: "category" })}
+                >
+                  {t("Add category", "إضافة فئة")}
+                </Button>
+              )}
+              {selectedCategory && (
+                <>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() =>
+                      setEditor({ kind: "category", record: selectedCategory })
+                    }
+                  >
+                    {t("Edit category", "تعديل الفئة")}
+                  </Button>
+                  {selectedCategory.is_active && (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => setAdding(!adding)}
+                      aria-expanded={adding}
+                    >
+                      {t("Add existing questions", "إضافة أسئلة موجودة")}
+                    </Button>
+                  )}
+                </>
+              )}
+              <Button
+                type="button"
+                onClick={() => setEditor({ kind: "question" })}
+              >
+                <Plus size={16} />
+                {t("New question", "سؤال جديد")}
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => setEditor({ kind: "attachments" })}
+              >
+                {t("Manage attachments", "إدارة الإرفاقات")}
+              </Button>
+              <Button type="button" onClick={() => setEditor({ kind: "form" })}>
+                <Plus size={16} />
+                {t("New form", "نموذج جديد")}
+              </Button>
+            </>
           )}
-          <Button
-            type="button"
-            onClick={() =>
-              setEditor({
-                kind:
-                  view === "forms"
-                    ? "form"
-                    : view === "questions"
-                      ? "question"
-                      : "category",
-              })
-            }
-          >
-            <Plus size={16} />
-            {view === "forms"
-              ? t("New form", "نموذج جديد")
-              : view === "questions"
-                ? t("New question", "سؤال جديد")
-                : t("New category", "فئة جديدة")}
-          </Button>
         </div>
       </div>
-      {view === "forms" && (
+      {selectedCategory &&
+        t(
+          selectedCategory.description_en ?? "",
+          selectedCategory.description_ar ?? "",
+        ) && (
+          <p>
+            {t(
+              selectedCategory.description_en ?? "",
+              selectedCategory.description_ar ?? "",
+            )}
+          </p>
+        )}
+      {adding && selectedCategory && (
+        <CategoryQuestionsPicker
+          category={selectedCategory}
+          categories={categories}
+          onClose={() => setAdding(false)}
+        />
+      )}
+      {!isBank && (
         <div
           className="forms-tabs"
           aria-label={t("Form list", "قائمة النماذج")}
@@ -264,7 +346,11 @@ export function FormsAdmin({
       )}
       <div className="forms-filters">
         <label className="forms-field">
-          <span>{t("Search", "بحث")}</span>
+          <span>
+            {isBank && !isCategory
+              ? t("Search categories", "بحث في الفئات")
+              : t("Search", "بحث")}
+          </span>
           <div className="forms-search">
             <Search size={16} />
             <input
@@ -277,7 +363,7 @@ export function FormsAdmin({
             />
           </div>
         </label>
-        {view !== "categories" && (
+        {(!isBank || isCategory) && (
           <>
             <Dropdown
               label={t("Usage", "الاستخدام")}
@@ -307,16 +393,6 @@ export function FormsAdmin({
             />
           </>
         )}
-        {view === "questions" && (
-          <CategoryFilter
-            categories={categories}
-            value={category}
-            onChange={(value) => {
-              setCategory(value);
-              setPage(1);
-            }}
-          />
-        )}
       </div>
       {operation.error && <FormMessage error>{operation.error}</FormMessage>}
       {resources.lookups.isError && (
@@ -324,7 +400,114 @@ export function FormsAdmin({
           {t("Unable to load form lookups.", "تعذّر تحميل خيارات النماذج.")}
         </FormMessage>
       )}
-      {view === "forms" && (
+      {isBank && !isCategory && (
+        <>
+          <DirectoryStatus
+            pending={resources.categories.isPending}
+            error={resources.categories.isError}
+            empty={!showUncategorized && !categoryRows.length}
+          />
+          {(categoryRows.length > 0 || showUncategorized) && (
+            <DirectoryTable
+              headers={[
+                t("Category", "الفئة"),
+                t("Usage", "الاستخدام"),
+                t("Status", "الحالة"),
+              ]}
+            >
+              {categoryRows.map((row) => (
+                <tr key={row.id}>
+                  <td>
+                    <DirectoryLink
+                      onClick={() => openCategory(row.id)}
+                      secondary={t(row.name_ar, row.name_en)}
+                    >
+                      {name(row)}
+                    </DirectoryLink>
+                  </td>
+                  <td>{labelFor(lookups?.usage_scopes, row.usage_scope)}</td>
+                  <td>
+                    {row.is_active
+                      ? t("Active", "نشطة")
+                      : t("Inactive", "غير نشطة")}
+                  </td>
+                </tr>
+              ))}
+              {showUncategorized && (
+                <tr>
+                  <td>
+                    <DirectoryLink onClick={() => openCategory(uncategorized)}>
+                      {t("Uncategorized", "غير مصنف")}
+                    </DirectoryLink>
+                  </td>
+                  <td>{t("Roles and jobs", "الأدوار والوظائف")}</td>
+                  <td>{t("Built-in", "افتراضية")}</td>
+                </tr>
+              )}
+            </DirectoryTable>
+          )}
+        </>
+      )}
+      {isCategory && (
+        <>
+          <DirectoryStatus
+            pending={questions.isPending}
+            error={questions.isError}
+            empty={questions.data?.items.length === 0}
+          />
+          {!!questions.data?.items.length && (
+            <DirectoryTable
+              headers={[
+                t("Question", "السؤال"),
+                t("Answer format", "نوع الإجابة"),
+                t("Usage", "الاستخدام"),
+                t("Version", "النسخة"),
+                t("Status", "الحالة"),
+              ]}
+            >
+              {questions.data.items.map((row) => (
+                <tr key={row.version_id}>
+                  <td>
+                    <DirectoryLink
+                      disabled={operation.busy}
+                      secondary={t(row.text_ar, row.text_en)}
+                      onClick={() =>
+                        void operation.run(async () =>
+                          setEditor({
+                            kind: "question",
+                            record: await formsStore.question(row.version_id),
+                          }),
+                        )
+                      }
+                    >
+                      {t(row.text_en, row.text_ar)}
+                    </DirectoryLink>
+                  </td>
+                  <td>
+                    {labelFor(lookups?.answer_formats, row.question_type)}
+                  </td>
+                  <td>{labelFor(lookups?.usage_scopes, row.usage_scope)}</td>
+                  <td>{row.version_number}</td>
+                  <td>
+                    <span className="forms-badge">
+                      {labelFor(lookups?.version_statuses, row.status)}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </DirectoryTable>
+          )}
+          {questions.data && (
+            <Pager
+              page={page}
+              size={questions.data.page_size}
+              total={questions.data.total}
+              onChange={setPage}
+            />
+          )}
+        </>
+      )}
+      {!isBank && (
         <>
           <DirectoryStatus
             pending={forms.isPending}
@@ -332,53 +515,42 @@ export function FormsAdmin({
             empty={forms.data?.items.length === 0}
           />
           {!!forms.data?.items.length && (
-            <div className="forms-table-wrap">
-              <table className="staff-table">
-                <thead>
-                  <tr>
-                    <th>{t("Form", "النموذج")}</th>
-                    <th>{t("Usage", "الاستخدام")}</th>
-                    <th>{t("Version", "النسخة")}</th>
-                    <th>{t("Status", "الحالة")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {forms.data.items.map((row) => (
-                    <tr key={row.version_id}>
-                      <td>
-                        <button
-                          className="forms-link"
-                          type="button"
-                          disabled={operation.busy}
-                          onClick={() =>
-                            void operation.run(async () =>
-                              setEditor({
-                                kind: "form",
-                                record: await formsStore.form(row.version_id),
-                              }),
-                            )
-                          }
-                        >
-                          {name(row) || t("Untitled form", "نموذج بلا عنوان")}
-                        </button>
-                        {row.name_en && row.name_ar && (
-                          <p lang={t("ar", "en")}>
-                            {t(row.name_ar, row.name_en)}
-                          </p>
-                        )}
-                      </td>
-                      <td>{scopeName(row.usage_scope)}</td>
-                      <td>{row.version_number}</td>
-                      <td>
-                        <span className="forms-badge">
-                          {statusName(row.status)}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <DirectoryTable
+              headers={[
+                t("Form", "النموذج"),
+                t("Usage", "الاستخدام"),
+                t("Version", "النسخة"),
+                t("Status", "الحالة"),
+              ]}
+            >
+              {forms.data.items.map((row) => (
+                <tr key={row.version_id}>
+                  <td>
+                    <DirectoryLink
+                      disabled={operation.busy}
+                      secondary={t(
+                        row.name_ar ?? row.title_ar ?? "",
+                        row.name_en ?? row.title_en ?? "",
+                      )}
+                      onClick={() =>
+                        void operation.run(async () =>
+                          setForm(await formsStore.form(row.version_id)),
+                        )
+                      }
+                    >
+                      {name(row) || t("Untitled form", "نموذج بلا عنوان")}
+                    </DirectoryLink>
+                  </td>
+                  <td>{labelFor(lookups?.usage_scopes, row.usage_scope)}</td>
+                  <td>{row.version_number}</td>
+                  <td>
+                    <span className="forms-badge">
+                      {labelFor(lookups?.version_statuses, row.status)}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </DirectoryTable>
           )}
           {forms.data && (
             <Pager
@@ -390,173 +562,275 @@ export function FormsAdmin({
           )}
         </>
       )}
-      {view === "questions" && (
-        <>
-          <DirectoryStatus
-            pending={questions.isPending}
-            error={questions.isError}
-            empty={questions.data?.items.length === 0}
-          />
-          {questions.data &&
-            (category
-              ? [
-                  {
-                    id: category,
-                    label:
-                      category === uncategorized
-                        ? t("Uncategorized", "غير مصنف")
-                        : name(
-                            categories.find((item) => item.id === category) ??
-                              {},
-                          ),
-                  },
-                ]
-              : [
-                  ...categories.map((item) => ({
-                    id: item.id,
-                    label: name(item),
-                  })),
-                  { id: uncategorized, label: t("Uncategorized", "غير مصنف") },
-                ]
-            ).map((section) => {
-              const rows = questions.data.items.filter((row) =>
-                section.id === uncategorized
-                  ? !row.category_ids?.length
-                  : row.category_ids?.includes(section.id),
-              );
-              if (!rows.length && !category && section.id !== uncategorized)
-                return null;
-              return (
-                <section className="forms-stack" key={section.id}>
-                  <h2>{section.label}</h2>
-                  {!rows.length && (
-                    <p>
-                      {t(
-                        "No questions in this category on this page.",
-                        "لا توجد أسئلة في هذه الفئة على هذه الصفحة.",
-                      )}
-                    </p>
-                  )}
-                  {!!rows.length && (
-                    <div className="forms-table-wrap">
-                      <table className="staff-table">
-                        <thead>
-                          <tr>
-                            <th>{t("Question", "السؤال")}</th>
-                            <th>{t("Answer format", "نوع الإجابة")}</th>
-                            <th>{t("Usage", "الاستخدام")}</th>
-                            <th>{t("Version", "النسخة")}</th>
-                            <th>{t("Status", "الحالة")}</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {rows.map((row) => (
-                            <tr key={row.version_id}>
-                              <td>
-                                <button
-                                  type="button"
-                                  className="forms-link"
-                                  disabled={operation.busy}
-                                  onClick={() => openQuestion(row)}
-                                >
-                                  {t(row.text_en, row.text_ar)}
-                                </button>
-                                <p lang={t("ar", "en")}>
-                                  {t(row.text_ar, row.text_en)}
-                                </p>
-                              </td>
-                              <td>{formatName(row.question_type)}</td>
-                              <td>{scopeName(row.usage_scope)}</td>
-                              <td>{row.version_number}</td>
-                              <td>
-                                <span className="forms-badge">
-                                  {statusName(row.status)}
-                                </span>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                </section>
-              );
-            })}
-          {questions.data && (
-            <Pager
-              page={page}
-              size={questions.data.page_size}
-              total={questions.data.total}
-              onChange={setPage}
-            />
-          )}
-        </>
-      )}
-      {view === "categories" && (
-        <>
-          <DirectoryStatus
-            pending={resources.categories.isPending}
-            error={resources.categories.isError}
-          />
-          <div className="forms-table-wrap">
-            <table className="staff-table">
-              <thead>
-                <tr>
-                  <th>{t("Category", "الفئة")}</th>
-                  <th>{t("Usage", "الاستخدام")}</th>
-                  <th>{t("Status", "الحالة")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {categoryRows.map((row) => (
-                  <tr key={row.id}>
-                    <td>
-                      <button
-                        type="button"
-                        className="forms-link"
-                        onClick={() =>
-                          setEditor({ kind: "category", record: row })
-                        }
-                      >
-                        {name(row)}
-                      </button>
-                      <p lang={t("ar", "en")}>{t(row.name_ar, row.name_en)}</p>
-                    </td>
-                    <td>{scopeName(row.usage_scope)}</td>
-                    <td>
-                      {row.is_active
-                        ? t("Active", "نشطة")
-                        : t("Inactive", "غير نشطة")}
-                    </td>
-                  </tr>
-                ))}
-                {(!q.trim() ||
-                  t("Uncategorized", "غير مصنف")
-                    .toLowerCase()
-                    .includes(q.trim().toLowerCase())) && (
-                  <tr>
-                    <td>
-                      <button
-                        type="button"
-                        className="forms-link"
-                        onClick={() => onView("questions")}
-                      >
-                        {t("Uncategorized", "غير مصنف")}
-                      </button>
-                    </td>
-                    <td>{t("Roles and jobs", "الأدوار والوظائف")}</td>
-                    <td>{t("Built-in", "افتراضية")}</td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </>
-      )}
     </section>
   );
 }
 
+function FormDetailScreen({
+  form,
+  lookups,
+  onBack,
+  onEdit,
+  onUpdate,
+}: {
+  form: FormDetail;
+  lookups: Lookups;
+  onBack: () => void;
+  onEdit: (start?: FormEditorStart) => void;
+  onUpdate: (updated: FormDetail) => void;
+}) {
+  const t = useFormsText();
+  const name = useName();
+  const operation = useFormsOperation();
+  const [preview, setPreview] = useState(false);
+  const title =
+    name({
+      ...form,
+      ...form.settings,
+      title_en: form.blueprint.title_en,
+      title_ar: form.blueprint.title_ar,
+    }) || t("Untitled form", "نموذج بلا عنوان");
+  const instructions = t(
+    form.blueprint.instructions_en ?? "",
+    form.blueprint.instructions_ar ?? "",
+  );
+  const questions = form.blueprint.questions;
+  const draft = form.status === "draft";
+  const disabled = operation.busy || operation.stale;
+  return (
+    <section className="forms-workspace forms-stack">
+      <Breadcrumb
+        root={t("Forms", "النماذج")}
+        current={title}
+        onBack={onBack}
+      />
+      <div className="forms-between">
+        <h1>{title}</h1>
+        <div className="forms-inline">
+          <Button
+            type="button"
+            variant="secondary"
+            aria-expanded={preview}
+            onClick={() => setPreview(!preview)}
+          >
+            {t("Preview", "معاينة")}
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={disabled}
+            onClick={() => onEdit()}
+          >
+            {draft
+              ? t("Edit form", "تعديل النموذج")
+              : t("Form settings", "إعدادات النموذج")}
+          </Button>
+        </div>
+      </div>
+      <VersionBar
+        record={form}
+        lookups={lookups}
+        busy={disabled}
+        blockPublish={
+          !questions.length || !!ruleIssues(form.blueprint, lookups).length
+        }
+        onAction={(action) =>
+          void operation.run(async () =>
+            onUpdate(
+              await formsStore.formAction(
+                form.version_id,
+                action,
+                form.row_version,
+              ),
+            ),
+          )
+        }
+      />
+      {operation.error && <FormMessage error>{operation.error}</FormMessage>}
+      {operation.stale && (
+        <div>
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={operation.busy}
+            onClick={() =>
+              void operation.run(
+                async () => onUpdate(await formsStore.form(form.version_id)),
+                true,
+              )
+            }
+          >
+            {t("Reload latest version", "إعادة تحميل أحدث نسخة")}
+          </Button>
+        </div>
+      )}
+      {instructions && <p>{instructions}</p>}
+      <div className="forms-between">
+        <h2>{t("Questions", "الأسئلة")}</h2>
+        {draft && (
+          <div className="forms-inline">
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={disabled}
+              onClick={() => onEdit({ kind: "bank" })}
+            >
+              {t("Add from Question Bank", "إضافة من بنك الأسئلة")}
+            </Button>
+            <Button
+              type="button"
+              disabled={disabled}
+              onClick={() => onEdit({ kind: "new-question" })}
+            >
+              <Plus size={16} />
+              {t("Add question", "إضافة سؤال")}
+            </Button>
+          </div>
+        )}
+      </div>
+      {questions.length ? (
+        <DirectoryTable
+          headers={[
+            t("Question", "السؤال"),
+            t("Answer format", "نوع الإجابة"),
+            t("Required", "مطلوب"),
+          ]}
+        >
+          {questions.map((question) => {
+            const format = lookups.answer_formats.find(
+              (item) => item.code === question.question_type,
+            );
+            return (
+              <tr key={question.question_key}>
+                <td>
+                  {draft ? (
+                    <DirectoryLink
+                      disabled={disabled}
+                      secondary={t(question.text_ar, question.text_en)}
+                      onClick={() =>
+                        onEdit({ kind: "question", key: question.question_key })
+                      }
+                    >
+                      {questionLabel(question, t)}
+                    </DirectoryLink>
+                  ) : (
+                    <>
+                      <strong>{questionLabel(question, t)}</strong>
+                      <p lang={t("ar", "en")}>
+                        {t(question.text_ar, question.text_en)}
+                      </p>
+                    </>
+                  )}
+                </td>
+                <td>{format && name(format)}</td>
+                <td>
+                  {question.is_required
+                    ? t("Required", "مطلوب")
+                    : t("Optional", "اختياري")}
+                </td>
+              </tr>
+            );
+          })}
+        </DirectoryTable>
+      ) : (
+        <FormMessage>
+          {t(
+            "No questions in this form yet.",
+            "لا توجد أسئلة في هذا النموذج بعد.",
+          )}
+        </FormMessage>
+      )}
+      {preview && <FormPreview blueprint={form.blueprint} />}
+    </section>
+  );
+}
+
+function matches(q: string, ...labels: string[]) {
+  const term = q.trim().toLocaleLowerCase();
+  return (
+    !term || labels.some((label) => label.toLocaleLowerCase().includes(term))
+  );
+}
+function Breadcrumb({
+  root,
+  current,
+  onBack,
+}: {
+  root: string;
+  current: string;
+  onBack: () => void;
+}) {
+  const t = useFormsText();
+  return (
+    <nav className="tax-path" aria-label={t("Breadcrumb", "مسار التنقل")}>
+      <ol>
+        <li>
+          <button
+            type="button"
+            className="forms-link tax-back"
+            onClick={onBack}
+          >
+            <ArrowLeft size={16} />
+            {root}
+          </button>
+        </li>
+        <li>
+          <span aria-current="page">{current}</span>
+        </li>
+      </ol>
+    </nav>
+  );
+}
+function DirectoryTable({
+  headers,
+  children,
+}: {
+  headers: string[];
+  children: ReactNode;
+}) {
+  return (
+    <div className="forms-table-wrap">
+      <table className="staff-table forms-directory-table">
+        <thead>
+          <tr>
+            {headers.map((label) => (
+              <th key={label} scope="col">
+                {label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>{children}</tbody>
+      </table>
+    </div>
+  );
+}
+function DirectoryLink({
+  children,
+  secondary,
+  onClick,
+  disabled,
+}: {
+  children: ReactNode;
+  secondary?: string;
+  onClick: () => void;
+  disabled?: boolean;
+}) {
+  const t = useFormsText();
+  return (
+    <>
+      <button
+        className="forms-link"
+        type="button"
+        onClick={onClick}
+        disabled={disabled}
+      >
+        {children}
+      </button>
+      {secondary && <p lang={t("ar", "en")}>{secondary}</p>}
+    </>
+  );
+}
 function DirectoryStatus({
   pending,
   error,
@@ -582,103 +856,4 @@ function DirectoryStatus({
       </FormMessage>
     );
   return null;
-}
-function CategoryEditor({
-  record,
-  lookups,
-  onClose,
-  onSaved,
-}: {
-  record?: Category;
-  lookups: NonNullable<
-    ReturnType<typeof useEditorResources>["lookups"]["data"]
-  >;
-  onClose: () => void;
-  onSaved: () => void;
-}) {
-  const t = useFormsText();
-  const name = useName();
-  const operation = useFormsOperation();
-  const { id, ...initial } = record ?? {
-    id: undefined,
-    name_en: "",
-    name_ar: "",
-    description_en: "",
-    description_ar: "",
-    usage_scope: "both" as const,
-    is_active: true,
-  };
-  const [values, setValues] = useState(initial);
-  return (
-    <section className="forms-workspace forms-stack">
-      <div className="forms-between">
-        <h1>{record ? name(record) : t("New category", "فئة جديدة")}</h1>
-        <Button
-          type="button"
-          variant="secondary"
-          disabled={operation.busy}
-          onClick={onClose}
-        >
-          {t("Back to categories", "العودة إلى الفئات")}
-        </Button>
-      </div>
-      {operation.error && <FormMessage error>{operation.error}</FormMessage>}
-      <form
-        className="forms-stack"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (!values.name_en.trim() || !values.name_ar.trim()) return;
-          void operation.run(async () => {
-            await formsStore.saveCategory(
-              {
-                ...values,
-                name_en: values.name_en.trim(),
-                name_ar: values.name_ar.trim(),
-              },
-              id,
-            );
-            onSaved();
-          }, true);
-        }}
-      >
-        <Bilingual
-          label={["Category name", "اسم الفئة"]}
-          en={values.name_en}
-          ar={values.name_ar}
-          required
-          onEn={(name_en) => setValues({ ...values, name_en })}
-          onAr={(name_ar) => setValues({ ...values, name_ar })}
-        />
-        <Bilingual
-          label={["Description", "الوصف"]}
-          en={values.description_en}
-          ar={values.description_ar}
-          multiline
-          onEn={(description_en) => setValues({ ...values, description_en })}
-          onAr={(description_ar) => setValues({ ...values, description_ar })}
-        />
-        <Dropdown
-          label={t("Usage", "الاستخدام")}
-          value={values.usage_scope}
-          items={lookups.usage_scopes.map((row) => ({
-            value: row.code as Scope,
-            label: name(row),
-          }))}
-          onChange={(usage_scope) => {
-            if (usage_scope) setValues({ ...values, usage_scope });
-          }}
-        />
-        <Check
-          label={t("Active", "نشطة")}
-          checked={values.is_active}
-          onChange={(is_active) => setValues({ ...values, is_active })}
-        />
-        <div>
-          <Button type="submit" disabled={operation.busy}>
-            {t("Save category", "حفظ الفئة")}
-          </Button>
-        </div>
-      </form>
-    </section>
-  );
 }

@@ -1,7 +1,14 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "../../../components/ui/primitives";
-import { Dropdown, Check, FormMessage, useFormsText, useName } from "./fields";
+import {
+  Dropdown,
+  Check,
+  FormMessage,
+  scopeCompatible,
+  useFormsText,
+  useName,
+} from "./fields";
 import { formsStore } from "./store";
 import type { BankDetail, Category, Scope } from "./model";
 
@@ -89,12 +96,14 @@ export function CategoryFilter({
 export function BankPicker({
   scope,
   categories,
+  targetCategory,
   onAdd,
   onClose,
 }: {
   scope: Scope;
   categories: Category[];
-  onAdd: (questions: BankDetail[]) => void;
+  targetCategory?: Category;
+  onAdd: (questions: BankDetail[]) => void | Promise<void>;
   onClose: () => void;
 }) {
   const t = useFormsText();
@@ -106,10 +115,24 @@ export function BankPicker({
   const [failed, setFailed] = useState(false);
   const result = useQuery({
     enabled: true,
-    queryKey: ["dynamic-forms", "bank-picker", scope, search, category, page],
+    queryKey: [
+      "dynamic-forms",
+      "bank-picker",
+      scope,
+      targetCategory?.id,
+      search,
+      category,
+      page,
+    ],
     queryFn: () =>
       findQuestions(
-        { scope, q: search, status: "published", page, page_size: 10 },
+        {
+          scope: targetCategory?.usage_scope === "both" ? undefined : scope,
+          q: search,
+          status: targetCategory ? undefined : "published",
+          page,
+          page_size: 10,
+        },
         category,
       ),
   });
@@ -117,7 +140,8 @@ export function BankPicker({
     setBusy(true);
     setFailed(false);
     try {
-      onAdd(await Promise.all(chosen.map(formsStore.question)));
+      await onAdd(await Promise.all(chosen.map(formsStore.question)));
+      setChosen([]);
     } catch {
       setFailed(true);
     } finally {
@@ -131,7 +155,7 @@ export function BankPicker({
     >
       <div className="forms-between">
         <h3>{t("Select bank questions", "اختيار أسئلة من البنك")}</h3>
-        <Button type="button" variant="ghost" onClick={onClose}>
+        <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
           {t("Close", "إغلاق")}
         </Button>
       </div>
@@ -164,8 +188,8 @@ export function BankPicker({
       {(result.isError || failed) && (
         <FormMessage error>
           {t(
-            "Unable to load questions. Try again.",
-            "تعذّر تحميل الأسئلة. حاول مجددًا.",
+            "Unable to load or add these questions. Try again.",
+            "تعذّر تحميل هذه الأسئلة أو إضافتها. حاول مجددًا.",
           )}
         </FormMessage>
       )}
@@ -173,7 +197,10 @@ export function BankPicker({
         .filter(
           (row) =>
             row.is_active !== false &&
-            (scope !== "both" || row.usage_scope === "both"),
+            (targetCategory
+              ? !row.category_ids?.includes(targetCategory.id) &&
+                scopeCompatible(targetCategory.usage_scope, row.usage_scope)
+              : scope !== "both" || row.usage_scope === "both"),
         )
         .map((row) => (
           <Check

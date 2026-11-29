@@ -207,3 +207,25 @@ ul.forms-error {
     min-inline-size: 32rem;
   }
 }
+
+/* Size metadata columns to their content and let the first column take the remaining room. */
+.forms-table-wrap .forms-directory-table {
+  table-layout: auto;
+  inline-size: 100%;
+  max-inline-size: none;
+}
+.forms-table-wrap .forms-directory-table th:first-child {
+  width: auto;
+}
+.forms-directory-table :is(th, td):not(:first-child) {
+  inline-size: 1%;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.forms-directory-table :is(th, td):first-child {
+  min-inline-size: 10rem;
+}
+.forms-badge {
+  display: inline-block;
+  white-space: nowrap;
+}

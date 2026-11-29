@@ -27,7 +27,7 @@ export function AdminPanel() {
   const location = useLocation();
   const { locale, setLocale } = usePreferences();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [search, setSearch] = useSearchParams();
+  const [search] = useSearchParams();
   const [expanded, setExpanded] = useState<boolean>();
   const inTaxonomy = section === "taxonomy";
   const showTaxonomy = expanded ?? inTaxonomy;
@@ -115,9 +115,8 @@ export function AdminPanel() {
           <p>{current ? current.scope[i] : ar ? "مساحة إدارة مطلوب من مجموعة ليجند" : "Matloob administration by Legend Group"}</p>
         </div>}
         {inPublishing ? <Publishing key={location.key} kind={publishingView}/> : inTaxonomy ? <Taxonomy/> : inMasterData ? <MasterData /> : inForms ?
-          <FormsAdmin key={activeFormsView + (search.get("category") === "uncategorized" ? ":uncategorized" : "")}
-            view={activeFormsView} initiallyUncategorized={search.get("category") === "uncategorized"}
-            onView={(view) => setSearch({ view, category: "uncategorized" })} /> : section === "staff" ? <StaffAccess /> : current ? (
+          <FormsAdmin key={location.key}
+            view={activeFormsView} initiallyUncategorized={search.get("category") === "uncategorized"} /> : section === "staff" ? <StaffAccess /> : current ? (
           <section className="admin-planned">
             <current.icon aria-hidden="true" />
             <h2>{ar ? "قسم قيد التخطيط" : "Planned workspace"}</h2>
