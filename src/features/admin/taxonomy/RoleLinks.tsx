@@ -1,135 +1,200 @@
-import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { Select } from "../../../components/ui/Select";
 import {
   collections,
   field,
   label,
-  related,
-  type Collection,
+  referenceFields,
   type Row,
-  type Store,
 } from "./catalogue";
-import type { ReactNode } from "react";
+import { roleGroups, type Group, type Links } from "./roleAssociations";
+import type { Choices } from "./Editor";
 
-type Props = {
-  role: string;
-  store: Store;
-  ar: boolean;
-  manage: boolean;
-  links?: Partial<Record<Collection, Row[]>>;
-  add(c: Collection): void;
-  actions(row: Row, c: Collection): ReactNode;
-  feedback(error: unknown): ReactNode;
-};
-
-export function RoleLinks(props: Props) {
-  const [term, setTerm] = useState<(typeof related)[number]>("skills");
-  const i = Number(props.ar);
+export function RoleLinks({ links, ar }: { links: Links; ar: boolean }) {
   return (
-    <div className="tax-link-lists">
-      <LinkList
-        {...props}
-        collection="aliases"
-        title={collections.aliases[i]}
-      />
-      <LinkList
-        {...props}
-        collection={term}
-        title={props.ar ? "العناصر المرتبطة" : "Related terms"}
-      >
-        <Select
-          label={props.ar ? "نوع المصطلح" : "Term type"}
-          hideLabel
-          value={term}
-          onValueChange={(v) => setTerm(v as typeof term)}
-        >
-          {related.map((k) => (
-            <option key={k} value={k}>
-              {collections[k][i]}
-            </option>
-          ))}
-        </Select>
-      </LinkList>
-    </div>
+    <>
+      {roleGroups.map((c) => (
+        <div key={c} className={c === "aliases" ? "tax-alternative-names" : undefined}>
+          <dt>{collections[c][Number(ar)]}</dt>
+          <dd>
+            {links[c]?.length ? (
+              <ul className="tax-values">
+                {links[c]!.map((row) => (
+                  <li key={row.id}>
+                    {c === "aliases"
+                      ? field(row, "alias_term")
+                      : label(row, ar) || label(row, ar, "related_name")}
+                    {c === "aliases" && (
+                      <small>
+                        {" "}
+                        · {row.locale === "ar" ? "العربية" : "English"}
+                      </small>
+                    )}
+                    {c === "skills" && (
+                      <small>
+                        {" "}
+                        ·{" "}
+                        {row.is_core
+                          ? ar
+                            ? "أساسية"
+                            : "Core"
+                          : ar
+                            ? "إضافية"
+                            : "Additional"}
+                      </small>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              "—"
+            )}
+          </dd>
+        </div>
+      ))}
+    </>
   );
 }
-function LinkList({
-  role,
-  store,
-  ar,
-  manage,
+
+export function RoleLinkFields({
   links,
-  add,
-  actions,
-  feedback,
-  collection,
-  title,
-  children,
-}: Props & { collection: Collection; title: string; children?: ReactNode }) {
-  const query = useQuery({
-    queryKey: ["catalogue", "role-links", role, collection],
-    enabled: manage,
-    queryFn: () => store.list(collection, {}, role),
-  });
-  const rows = manage ? query.data?.rows : links?.[collection];
-  const alias = collection === "aliases";
-  const addLabel = alias
-    ? ar
-      ? "إضافة اسم بديل"
-      : "Add name"
-    : ar
-      ? "ربط مصطلح"
-      : "Link term";
+  choices,
+  ar,
+  change,
+}: {
+  links: Links;
+  choices: Choices;
+  ar: boolean;
+  change: (next: Links) => void;
+}) {
+  const t = (en: string, arabic: string) => (ar ? arabic : en);
+  const replace = (c: Group, rows: Row[]) => change({ ...links, [c]: rows });
   return (
-    <section className="tax-linked-section">
-      <header>
-        <h2>{title}</h2>
-        {children}
-        {manage && (
-          <button className="tax-add" onClick={() => add(collection)}>
-            <Plus size={16} />
-            {addLabel}
-          </button>
-        )}
-      </header>
-      {query.isError ? (
-        feedback(query.error)
-      ) : !rows ? (
-        <p role="status">{ar ? "جارٍ التحميل…" : "Loading…"}</p>
-      ) : rows.length ? (
-        <ul>
-          {rows.map((r) => (
-            <li key={r.id}>
-              <div>
-                <strong>
-                  {alias
-                    ? field(r, "alias_term")
-                    : label(r, ar, "related_name") || label(r, ar)}
-                </strong>
-                {alias && (
-                  <small>{r.locale === "ar" ? "العربية" : "English"}</small>
+    <>
+      {roleGroups.map((c) => {
+        const rows = links[c] ?? [];
+        const title = collections[c][Number(ar)];
+        const update = (id: string, values: Partial<Row>) =>
+          replace(
+            c,
+            rows.map((row) =>
+              row.id === id ? ({ ...row, ...values } as Row) : row,
+            ),
+          );
+        return (
+          <fieldset key={c} className="tax-link-fields">
+            <legend>{title}</legend>
+            {rows.map((row, i) => (
+              <div key={row.id} className="tax-link-row">
+                {c === "aliases" ? (
+                  <>
+                    <Select
+                      label={t("Language", "اللغة")}
+                      value={field(row, "locale")}
+                      onValueChange={(locale) => update(row.id, { locale })}
+                    >
+                      <option value="en">English</option>
+                      <option value="ar">العربية</option>
+                    </Select>
+                    <label>
+                      {t("Alternative name", "اسم بديل")}
+                      <input
+                        required
+                        maxLength={255}
+                        dir="auto"
+                        value={field(row, "alias_term")}
+                        onChange={(e) =>
+                          update(row.id, { alias_term: e.target.value })
+                        }
+                      />
+                    </label>
+                  </>
+                ) : (
+                  <>
+                    <Select
+                      label={title + " " + (i + 1)}
+                      hideLabel
+                      value={field(row, referenceFields[c])}
+                      onValueChange={(value) =>
+                        update(row.id, { [referenceFields[c]]: value })
+                      }
+                    >
+                      <option value="">{t("Choose…", "اختر…")}</option>
+                      {row[referenceFields[c]] &&
+                        !choices[c]?.some(
+                          (r) => r.id === row[referenceFields[c]],
+                        ) && (
+                          <option value={field(row, referenceFields[c])}>
+                            {label(row, ar, "related_name")}
+                          </option>
+                        )}
+                      {choices[c]?.map((r) => (
+                        <option
+                          key={r.id}
+                          value={r.id}
+                          disabled={rows.some(
+                            (other) =>
+                              other.id !== row.id &&
+                              other[referenceFields[c]] === r.id,
+                          )}
+                        >
+                          {label(r, ar)}
+                        </option>
+                      ))}
+                    </Select>
+                    {c === "skills" && (
+                      <label className="tax-check">
+                        <input
+                          type="checkbox"
+                          checked={!!row.is_core}
+                          onChange={(e) =>
+                            update(row.id, { is_core: e.target.checked })
+                          }
+                        />
+                        {t("Core skill", "مهارة أساسية")}
+                      </label>
+                    )}
+                  </>
                 )}
-                {collection === "skills" && (
-                  <small>
-                    {r.is_core
-                      ? ar
-                        ? "أساسية"
-                        : "Core"
-                      : ar
-                        ? "إضافية"
-                        : "Additional"}
-                  </small>
-                )}
+                <button
+                  type="button"
+                  className="tax-row-remove"
+                  aria-label={
+                    t("Remove", "إزالة") + " · " + title + " " + (i + 1)
+                  }
+                  onClick={() =>
+                    replace(
+                      c,
+                      rows.filter((r) => r.id !== row.id),
+                    )
+                  }
+                >
+                  <X size={16} />
+                </button>
               </div>
-              {actions(r, collection)}
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p>{ar ? "لا توجد عناصر مرتبطة." : "No entries linked yet."}</p>
-      )}
-    </section>
+            ))}
+            <button
+              type="button"
+              className="tax-add"
+              aria-label={t("Add", "إضافة") + " · " + title}
+              onClick={() =>
+                replace(c, [
+                  ...rows,
+                  {
+                    id: crypto.randomUUID(),
+                    ...(c === "aliases"
+                      ? { locale: ar ? "ar" : "en", alias_term: "" }
+                      : {}),
+                  },
+                ])
+              }
+            >
+              <Plus size={14} />
+              {t("Add", "إضافة")}
+            </button>
+          </fieldset>
+        );
+      })}
+    </>
   );
 }

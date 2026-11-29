@@ -1,5 +1,6 @@
+import { editableLinks, linkBaseline, saveLinks } from "./roleAssociations";
 import { directoryPage } from "./directory";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { http } from "../../../api/client";
 import { session } from "../../../stores/session";
 import { taxonomyApi } from "./api";
@@ -106,7 +107,7 @@ it("finds a role by alias, hides an inactive branch, and rejects a stale edit", 
     { row_version: category.row_version, is_active: false },
     category.id,
   );
-  expect((await db.list("roles", {category_id:category.id})).total).toBe(0);
+  expect((await db.list("roles", { category_id: category.id })).total).toBe(0);
   expect((await db.list("roles", {})).total).toBeGreaterThan(0);
   await expect(db.remove("categories", category)).rejects.toMatchObject({
     status: 409,
@@ -123,13 +124,63 @@ it("finds a role by alias, hides an inactive branch, and rejects a stale edit", 
 it("pages active and inactive roles together for managers while viewers see active roles", async () => {
   const store = previewCatalogue();
   const roles = (await store.list("roles", {})).rows;
-  for (const row of roles.slice(4)) await store.save("roles", {row_version:row.row_version,is_active:false},row.id);
+  for (const row of roles.slice(4))
+    await store.save(
+      "roles",
+      { row_version: row.row_version, is_active: false },
+      row.id,
+    );
   const ids = [];
-  for (const page of [1,2,3]) {
-    const listing = await directoryPage(store,"roles",{page,page_size:5},true);
+  for (const page of [1, 2, 3]) {
+    const listing = await directoryPage(
+      store,
+      "roles",
+      { page, page_size: 5 },
+      true,
+    );
     expect(listing.total).toBe(roles.length);
-    ids.push(...listing.rows.map(row=>row.id));
+    ids.push(...listing.rows.map((row) => row.id));
   }
-  expect(ids).toEqual(roles.map(row=>row.id));
-  expect((await directoryPage(store,"roles",{page:1,page_size:5},false)).total).toBe(4);
+  expect(ids).toEqual(roles.map((row) => row.id));
+  expect(
+    (await directoryPage(store, "roles", { page: 1, page_size: 5 }, false))
+      .total,
+  ).toBe(4);
+});
+
+it("resumes a role save after a later association fails without replaying successful writes", async () => {
+  const store = previewCatalogue();
+  const role = (await store.list("roles", { search: "P001" })).rows[0];
+  const initial = await editableLinks(store, role.id);
+  const baseline = linkBaseline(initial);
+  const draft = {
+    ...initial,
+    skills: initial.skills!.slice(0, 1).map((r) => ({ ...r, is_core: false })),
+    aliases: [
+      ...initial.aliases!,
+      { id: "draft", alias_term: "Audio specialist", locale: "en" },
+    ],
+  };
+  const interrupted = {
+    ...store,
+    save: vi.fn<typeof store.save>(async (c, ...args) => {
+      if (c === "aliases") throw new Error("Temporary failure");
+      return store.save(c, ...args);
+    }),
+  };
+  await expect(
+    saveLinks(interrupted, role.id, draft, baseline),
+  ).rejects.toThrow("Temporary failure");
+  const retry = {
+    ...store,
+    save: vi.fn(store.save),
+    remove: vi.fn(store.remove),
+  };
+  await saveLinks(retry, role.id, draft, baseline);
+  expect(retry.remove).not.toHaveBeenCalled();
+  expect(retry.save.mock.calls.map((call) => call[0])).toEqual(["aliases"]);
+  const saved = await store.detail(role.id);
+  expect(saved.links.skills).toHaveLength(1);
+  expect(saved.links.skills![0].is_core).toBe(false);
+  expect(saved.links.aliases!.at(-1)?.alias_term).toBe("Audio specialist");
 });

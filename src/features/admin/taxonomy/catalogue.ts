@@ -44,7 +44,7 @@ export type Store = {
   list(c: Collection, params: Params, role?: string): Promise<Listing>;
   one(c: Collection, id: string, role?: string): Promise<Row>;
   detail(id: string): Promise<Detail>;
-  save(c: Collection, data: Fields, id?: string, role?: string): Promise<void>;
+  save(c: Collection, data: Fields, id?: string, role?: string): Promise<Row>;
   remove(c: Collection, row: Row, role?: string): Promise<void>;
 };
 export function field(row: Fields | undefined, key: string) {

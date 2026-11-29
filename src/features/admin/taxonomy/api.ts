@@ -84,7 +84,7 @@ export const taxonomyApi: Store = {
       "access",
     ),
   async save(c, fields, id, role) {
-    await request(
+    return request(
       {
         url: base + path(c, role) + (id ? "/" + encodeURIComponent(id) : ""),
         method: id ? "PATCH" : "POST",

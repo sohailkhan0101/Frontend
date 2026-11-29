@@ -221,7 +221,17 @@ export function previewCatalogue(): Store {
       return decorate(c, find(c, id, parent), parent);
     },
     async detail(id) {
-      return { record: decorate("roles", find("roles", id)), links: {} };
+      return {
+        record: decorate("roles", find("roles", id)),
+        links: Object.fromEntries(
+          [...related, "aliases" as const].map((c) => [
+            c,
+            table(c, id)
+              .filter((r) => !r.is_deleted)
+              .map((r) => decorate(c, r, id)),
+          ]),
+        ),
+      };
     },
     async save(c, data, id, parent) {
       const rows = table(c, parent);
@@ -249,13 +259,16 @@ export function previewCatalogue(): Store {
         if (row.row_version !== data.row_version)
           throw new ApiError("stale", 409);
         Object.assign(row, data, { row_version: Number(row.row_version) + 1 });
-      } else
-        rows.push({
-          id: crypto.randomUUID(),
-          is_active: true,
-          ...data,
-          row_version: 1,
-        });
+        return { ...row };
+      }
+      const row = {
+        id: crypto.randomUUID(),
+        is_active: true,
+        ...data,
+        row_version: 1,
+      };
+      rows.push(row);
+      return { ...row };
     },
     async remove(c, row, parent) {
       const saved = find(c, row.id, parent);

@@ -1,4 +1,11 @@
 import { useState, type FormEvent } from "react";
+import { RoleLinkFields } from "./RoleLinks";
+import {
+  linkBaseline,
+  saveLinks,
+  validLinks,
+  type Links,
+} from "./roleAssociations";
 import { Dialog } from "../../../components/ui/primitives";
 import { Select } from "../../../components/ui/Select";
 import { apiError } from "../../../api/client";
@@ -13,14 +20,13 @@ import {
   type Fields,
   type Row,
   type Store,
-  type related,
 } from "./catalogue";
 
 export type Choices = Partial<Record<Collection, Row[]>>;
 export type Operation = { id?: string; remove?: boolean };
 type Props = {
   c: Collection;
-  role?: string;
+  initialLinks?: Links;
   record?: Row;
   operation: Operation;
   store: Store;
@@ -28,11 +34,11 @@ type Props = {
   choices: Choices;
   close(): void;
   saved(): void;
-  reload(): Promise<unknown>;
+  reload(id?: string): Promise<unknown>;
 };
 export function Editor({
   c,
-  role,
+  initialLinks = {},
   record,
   operation,
   store,
@@ -43,10 +49,12 @@ export function Editor({
   reload,
 }: Props) {
   const t = (en: string, arabic: string) => (ar ? arabic : en);
+  const [links, setLinks] = useState<Links>(initialLinks);
+  const [savedLinks] = useState(() => linkBaseline(initialLinks));
+  const [savedRecord, setSavedRecord] = useState(record);
+  const [partial, setPartial] = useState(false);
   const [draft, setDraft] = useState<Fields>(() => ({
     is_active: true,
-    is_core: false,
-    locale: "",
     ...record,
   }));
   const [category, setCategory] = useState(
@@ -67,24 +75,17 @@ export function Editor({
       c === "roles" ||
       (key === "description" && hierarchy.some((k) => k === c)),
   );
-  const fields = role
-    ? c === "aliases"
-      ? ["locale", "alias_term"]
-      : [
-          referenceFields[c as (typeof related)[number]],
-          ...(c === "skills" ? ["is_core"] : []),
-        ]
-    : [
-        "name_en",
-        "name_ar",
-        "is_active",
-        ...descriptions.flatMap(([key]) => [key + "_en", key + "_ar"]),
-        ...(c === "roles"
-          ? ["subcategory_id", "profile_code"]
-          : c === "subcategories"
-            ? ["category_id"]
-            : []),
-      ];
+  const fields = [
+    "name_en",
+    "name_ar",
+    "is_active",
+    ...descriptions.flatMap(([key]) => [key + "_en", key + "_ar"]),
+    ...(c === "roles"
+      ? ["subcategory_id", "profile_code"]
+      : c === "subcategories"
+        ? ["category_id"]
+        : []),
+  ];
   function textInput(
     key: string,
     title: string,
@@ -134,8 +135,9 @@ export function Editor({
     setBusy(true);
     setError("");
     setErrors({});
+    let current = savedRecord;
     try {
-      if (operation.remove && record) await store.remove(c, record, role);
+      if (operation.remove && record) await store.remove(c, record);
       else {
         const data: Fields = {};
         const invalid: Record<string, string> = {};
@@ -153,20 +155,40 @@ export function Editor({
               "locale",
             ].includes(key);
           if (required && !v) invalid[key] = t("Required", "مطلوب");
-          if (!record || v !== (record[key] ?? null)) data[key] = v;
+          if (!savedRecord || v !== (savedRecord[key] ?? null)) data[key] = v;
         }
         if (Object.keys(invalid).length) {
           setErrors(invalid);
           return;
         }
-        if (record) data.row_version = record.row_version;
-        await store.save(c, data, record?.id, role);
+        if (c === "roles" && !validLinks(links)) {
+          setError(
+            t(
+              "Complete each linked value and remove duplicates before saving.",
+              "أكمل القيم المرتبطة وأزل التكرار قبل الحفظ.",
+            ),
+          );
+          return;
+        }
+        if (!current || Object.keys(data).length) {
+          if (current) data.row_version = current.row_version;
+          current = await store.save(c, data, current?.id);
+          setSavedRecord(current);
+        }
+        if (c === "roles") {
+          try {
+            await saveLinks(store, current.id, links, savedLinks);
+          } catch (error) {
+            setPartial(true);
+            throw error;
+          }
+        }
       }
       saved();
     } catch (err) {
       const p = apiError(err);
       setErrors(p.fields);
-      setConflict(p.status === 409 && !!record);
+      setConflict(p.status === 409 && !!current);
       setError(
         p.status === 409
           ? t(
@@ -232,117 +254,90 @@ export function Editor({
             )}
           </p>
         ) : (
-          <>
-            {!role && (
+          <fieldset className="tax-form-body" disabled={busy}>
+            {c === "subcategories" && pick("categories")}
+            {c === "roles" && (
               <>
-                {c === "subcategories" && pick("categories")}
-                {c === "roles" && (
-                  <>
-                    <Select
-                      label={collections.categories[Number(ar)]}
-                      value={category}
-                      onValueChange={(v) => {
-                        setCategory(v);
-                        set("subcategory_id", "");
-                      }}
-                    >
-                      <option value="">{t("Choose…", "اختر…")}</option>
-                      {choices.categories?.map((r) => (
-                        <option key={r.id} value={r.id}>
-                          {label(r, ar)}
-                        </option>
-                      ))}
-                    </Select>
-                    {pick("subcategories")}
-                    {textInput(
-                      "profile_code",
-                      t("Profile code", "رمز الملف المهني"),
-                      true,
-                    )}
-                  </>
-                )}
-                <div className="tax-pair">
-                  {textInput(
-                    "name_en",
-                    t("English name", "الاسم بالإنجليزية"),
-                    true,
-                  )}
-                  {textInput(
-                    "name_ar",
-                    t("Arabic name", "الاسم بالعربية"),
-                    true,
-                  )}
-                </div>
-                {descriptions.map(([key, names]) => (
-                  <div className="tax-pair" key={key}>
-                    {textInput(
-                      key + "_en",
-                      names[Number(ar)] + t(" · English", " · الإنجليزية"),
-                      false,
-                      true,
-                    )}
-                    {textInput(
-                      key + "_ar",
-                      names[Number(ar)] + t(" · Arabic", " · العربية"),
-                      false,
-                      true,
-                    )}
-                  </div>
-                ))}
-                <label className="tax-check">
-                  <input
-                    type="checkbox"
-                    checked={!!draft.is_active}
-                    onChange={(e) => set("is_active", e.target.checked)}
-                  />
-                  {t("Active", "نشط")}
-                </label>
-                {c === "categories" && !draft.is_active && (
-                  <p>
-                    {t(
-                      "This branch will be hidden from new selections. Each child retains its availability setting.",
-                      "سيُخفى هذا الفرع من الخيارات الجديدة مع الاحتفاظ بحالة كل عنصر.",
-                    )}
-                  </p>
+                <Select
+                  label={collections.categories[Number(ar)]}
+                  value={category}
+                  onValueChange={(v) => {
+                    setCategory(v);
+                    set("subcategory_id", "");
+                  }}
+                >
+                  <option value="">{t("Choose…", "اختر…")}</option>
+                  {choices.categories?.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {label(r, ar)}
+                    </option>
+                  ))}
+                </Select>
+                {pick("subcategories")}
+                {textInput(
+                  "profile_code",
+                  t("Profile code", "رمز الملف المهني"),
+                  true,
                 )}
               </>
             )}
-            {role &&
-              (c === "aliases" ? (
-                <>
-                  <Select
-                    label={t("Language", "اللغة")}
-                    required
-                    error={errors.locale}
-                    value={field(draft, "locale")}
-                    onValueChange={(v) => set("locale", v)}
-                  >
-                    <option value="">{t("Choose…", "اختر…")}</option>
-                    <option value="en">English</option>
-                    <option value="ar">العربية</option>
-                  </Select>
-                  {textInput(
-                    "alias_term",
-                    t("Alternative name", "الاسم البديل"),
-                    true,
-                  )}
-                </>
-              ) : (
-                <>
-                  {pick(c as (typeof related)[number])}
-                  {c === "skills" && (
-                    <label className="tax-check">
-                      <input
-                        type="checkbox"
-                        checked={!!draft.is_core}
-                        onChange={(e) => set("is_core", e.target.checked)}
-                      />
-                      {t("Core skill", "مهارة أساسية")}
-                    </label>
-                  )}
-                </>
-              ))}
-          </>
+            <div className="tax-pair">
+              {textInput(
+                "name_en",
+                t("English name", "الاسم بالإنجليزية"),
+                true,
+              )}
+              {textInput("name_ar", t("Arabic name", "الاسم بالعربية"), true)}
+            </div>
+            {descriptions.map(([key, names]) => (
+              <div className="tax-pair" key={key}>
+                {textInput(
+                  key + "_en",
+                  names[Number(ar)] + t(" · English", " · الإنجليزية"),
+                  false,
+                  true,
+                )}
+                {textInput(
+                  key + "_ar",
+                  names[Number(ar)] + t(" · Arabic", " · العربية"),
+                  false,
+                  true,
+                )}
+              </div>
+            ))}
+            <label className="tax-check">
+              <input
+                type="checkbox"
+                checked={!!draft.is_active}
+                onChange={(e) => set("is_active", e.target.checked)}
+              />
+              {t("Active", "نشط")}
+            </label>
+            {c === "categories" && !draft.is_active && (
+              <p>
+                {t(
+                  "This branch will be hidden from new selections. Each child retains its availability setting.",
+                  "سيُخفى هذا الفرع من الخيارات الجديدة مع الاحتفاظ بحالة كل عنصر.",
+                )}
+              </p>
+            )}
+            {c === "roles" && (
+              <RoleLinkFields
+                links={links}
+                choices={choices}
+                ar={ar}
+                change={setLinks}
+              />
+            )}
+          </fieldset>
+        )}
+        {partial && (
+          <p role="status">
+            {t(
+              "The role exists. Some linked changes are still pending.",
+              "الدور موجود. بعض التغييرات المرتبطة لم تُحفظ بعد.",
+            )}
+          </p>
         )}
         {error && <p role="alert">{error}</p>}
         <div className="tax-actions">
@@ -350,7 +345,7 @@ export function Editor({
             {t("Cancel", "إلغاء")}
           </button>
           {conflict ? (
-            <button type="button" onClick={() => void reload()}>
+            <button type="button" onClick={() => void reload(savedRecord?.id)}>
               {t("Reload latest", "تحميل أحدث نسخة")}
             </button>
           ) : (

@@ -39,6 +39,7 @@ import {
   type Params,
 } from "./catalogue";
 import { directoryPage } from "./directory";
+import { editableLinks } from "./roleAssociations";
 import { RoleLinks } from "./RoleLinks";
 import { Editor, type Operation, type Choices } from "./Editor";
 import { previewCatalogue } from "./preview";
@@ -147,8 +148,6 @@ function Screen({
   const name = (k: Collection) => collections[k][Number(ar)];
   const client = useQueryClient();
   const navigate = useNavigate();
-  const [editCollection, setEditCollection] = useState<Collection>(c);
-  const parent = role && editCollection !== "roles" ? role : undefined;
   const [query, setQuery] = useState("");
   const [filters, setFilters] = useState<Record<string, string>>({});
   const [expanded, setExpanded] = useState(false);
@@ -172,12 +171,8 @@ function Screen({
   const lookupKeys = [
     ...new Set<keyof typeof referenceFields>(
       role
-        ? related.some((k) => k === editCollection)
-          ? [
-              "categories",
-              "subcategories",
-              editCollection as (typeof related)[number],
-            ]
+        ? operation && !operation.remove
+          ? ["categories", "subcategories", ...related]
           : ["categories", "subcategories"]
         : filterKeys,
     ),
@@ -208,7 +203,10 @@ function Screen({
         return await store.detail(role!);
       } catch (err) {
         if (!manage || apiError(err).status !== 404) throw err;
-        return { record: await store.one("roles", role!), links: {} };
+        return {
+          record: await store.one("roles", role!),
+          links: await editableLinks(store, role!),
+        };
       }
     },
   });
@@ -228,9 +226,16 @@ function Screen({
     queryFn: () => directoryPage(store, c, args, manage),
   });
   const editing = useQuery({
-    queryKey: ["catalogue", "edit", editCollection, parent, operation?.id],
+    queryKey: ["catalogue", "edit", c, operation?.id, operation?.remove],
     enabled: manage && !!operation?.id,
-    queryFn: () => store.one(editCollection, operation!.id!, parent),
+    queryFn: async () => {
+      const id = operation!.id!;
+      const [record, links] = await Promise.all([
+        store.one(c, id),
+        c === "roles" && !operation?.remove ? editableLinks(store, id) : {},
+      ]);
+      return { record, links };
+    },
     staleTime: 0,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
@@ -304,16 +309,14 @@ function Screen({
     );
   }
   const create = () => {
-    setEditCollection(c);
     setOperation({});
   };
-  const actions = (row: Row, target: Collection = c) =>
+  const actions = (row: Row) =>
     manage &&
     !row.is_deleted && (
       <div className="tax-actions">
         <button
           onClick={() => {
-            setEditCollection(target);
             setOperation({ id: row.id });
           }}
         >
@@ -323,7 +326,6 @@ function Screen({
         <button
           className="tax-remove"
           onClick={() => {
-            setEditCollection(target);
             setOperation({ id: row.id, remove: true });
           }}
         >
@@ -393,7 +395,7 @@ function Screen({
         )}
         <div className="tax-title">
           <h1>{title}</h1>
-          {roleRow && actions(roleRow, "roles")}
+          {roleRow && actions(roleRow)}
         </div>
         {roleRow?.profile_code && (
           <p>
@@ -432,15 +434,8 @@ function Screen({
                   <dd>{label(roleRow, ar, key) || "—"}</dd>
                 </div>
               ))}
+              <RoleLinks links={detail.data.links} ar={ar} />
             </dl>
-            <RoleLinks
-              {...{ role, store, ar, manage, actions, feedback }}
-              links={detail.data.links}
-              add={(k) => {
-                setEditCollection(k);
-                setOperation({});
-              }}
-            />
           </div>
         )}
         {showList && (
@@ -631,7 +626,7 @@ function Screen({
           manage &&
           !lookups.some((q) => q.isPending || q.isError) &&
           (!operation.id || (editing.data && !editing.isFetching)) &&
-          (editing.data?.is_deleted && operation.id ? (
+          (editing.data?.record.is_deleted && operation.id ? (
             <p role="alert">
               {t("This record has been removed.", "تمت إزالة هذا السجل.")}{" "}
               <button onClick={() => setOperation(undefined)}>
@@ -640,26 +635,33 @@ function Screen({
             </p>
           ) : (
             <Editor
-              key={[editCollection, operation.id, revision].join("/")}
+              key={[c, operation.id, revision].join("/")}
               {...{
-                c: editCollection,
-                role: parent,
+                c,
                 operation,
                 store,
                 ar,
                 choices,
               }}
-              record={operation.id ? editing.data : undefined}
-              close={() => setOperation(undefined)}
+              record={operation.id ? editing.data?.record : undefined}
+              initialLinks={operation.id ? editing.data?.links : undefined}
+              close={() => {
+                setOperation(undefined);
+                void client.invalidateQueries({ queryKey: ["catalogue"] });
+              }}
               saved={() => {
                 setOperation(undefined);
                 void client.invalidateQueries({ queryKey: ["catalogue"] });
-                if (operation.remove && role && !parent)
+                if (operation.remove && role)
                   navigate(back?.url ?? taxonomyUrl("roles"), {
                     replace: true,
                   });
               }}
-              reload={async () => {
+              reload={async (id) => {
+                if (id && id !== operation.id) {
+                  setOperation({ id });
+                  return;
+                }
                 await editing.refetch();
                 setRevision((n) => n + 1);
               }}

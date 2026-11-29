@@ -156,7 +156,7 @@
 .tax-nav-toggle[aria-expanded="true"] svg:last-child { transform:rotate(180deg); }
 .tax-nav-links > div { display:grid; gap:3px; }
 .tax-nav-links { margin-block:4px 8px; }
-.tax-title,.tax-path,.tax-path ol,.tax-path li,.tax-back,.tax-add,.tax-linked-section header,.tax-linked-section li { display:flex; align-items:center; gap:8px; }
+.tax-title,.tax-path,.tax-path ol,.tax-path li,.tax-back,.tax-add { display:flex; align-items:center; gap:8px; }
 .tax-path { margin-block-end:12px; flex-wrap:wrap; font-size:13px; }
 .tax-path ol { padding:0; margin:0; list-style:none; flex-wrap:wrap; }
 .tax-path a { color:var(--primary); text-decoration:none; }
@@ -174,14 +174,7 @@
 .tax-detail dl > div { padding-block:8px; }
 .tax-detail dt { font-size:13px; color:var(--secondary); }
 
-.admin-main .tax-linked-section { margin:8px 0 24px; }
-.tax-linked-section header { flex-wrap:wrap; padding-block:6px 10px; border-block-end:1px solid var(--border); }
-.admin-main .tax-linked-section h2 { font-size:17px; margin:0; }
-.tax-linked-section header > .field { margin:0; width:13rem; max-width:100%; min-width:0; }
 .tax-add { margin-inline-start:auto; padding:7px 12px; border:1px solid var(--border); border-radius:var(--field-radius); background:var(--brand-soft); color:var(--primary); cursor:pointer; font:inherit; font-size:14px; }
-.tax-linked-section ul { list-style:none; padding:0; margin:0; }
-.tax-linked-section li { justify-content:space-between; padding:10px 4px; border-block-end:1px solid var(--border); }
-.tax-linked-section li small { display:block; color:var(--secondary); }
 
 dialog:has(.tax-form[data-role-editor="true"]) { max-width:min(52rem, calc(100vw - 32px)); }
 .admin-staff .tax-form { width:100%; max-width:none; }
@@ -190,3 +183,17 @@ dialog:has(.tax-form[data-role-editor="true"]) { max-width:min(52rem, calc(100vw
 @media (max-width:600px) {
   .tax-form .tax-pair { grid-template-columns:minmax(0,1fr); }
 }
+.tax-values { margin:0; padding-inline-start:1.15rem; list-style:disc; }
+.tax-values li + li { margin-block-start:4px; }
+.tax-values small { color:var(--secondary); }
+.tax-link-fields { margin:0; min-width:0; border:0; padding:0; }
+.tax-link-fields legend { font-weight:650; margin-block-end:8px; }
+.tax-link-row { display:flex; align-items:center; gap:10px; margin-block-end:8px; }
+.tax-link-row > .field, .tax-link-row > label:not(.tax-check) { flex:1; min-width:0; }
+.tax-row-remove { display:grid; place-items:center; border:0; border-radius:var(--field-radius); background:transparent; color:var(--secondary); min-width:32px; min-height:32px; cursor:pointer; }
+.tax-row-remove:hover { color:var(--error); }
+.tax-link-fields .tax-add { margin:0; }
+@media(max-width:600px) { .tax-link-row { flex-wrap:wrap; } .tax-link-row > .field { flex-basis:45%; } }
+
+.tax-form-body { display:grid; min-width:0; gap:18px; margin:0; border:0; padding:0; }
+.tax-detail .tax-alternative-names { grid-column:1 / -1; }

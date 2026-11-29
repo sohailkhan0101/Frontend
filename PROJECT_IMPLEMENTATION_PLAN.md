@@ -159,7 +159,7 @@ The module IDs are stable planning identifiers. A contributor can take one modul
 
 **Definition of done.** Search results show hierarchy context, new ordered entries append after the highest existing order, inactive values are excluded from new worker selections, existing records retain retired labels, and 409 conflicts require reload before save.
 
-**Current repository coverage.** The Admin panel includes the bilingual hierarchy, role editor, alternative names, role associations and six shared lists. Codes and slugs required for creation are generated internally. Only the occupational profile code appears in the UI. Codespaces supports an in-memory preview. Live backend acceptance remains pending.
+**Current repository coverage.** The Admin panel includes the bilingual hierarchy and six shared lists. The role overview displays skills, event types, engagement types, tags and alternative names. Admins maintain these values in the main Add or Edit role form. Codes and slugs required for creation are generated internally. Only the occupational profile code appears in the UI. Codespaces supports an in-memory preview. Live backend acceptance remains pending.
 
 ### M05 · Master data
 
