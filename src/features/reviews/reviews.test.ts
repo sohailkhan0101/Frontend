@@ -1,5 +1,6 @@
 import { it, expect, afterEach } from "vitest";
 import { snapshot } from "./snapshot";
+import { skillsApi } from "../../api/skills.api";
 import { reviewsApi } from "./data";
 import { session } from "../../stores/session";
 import { http } from "../../api/client";
@@ -156,4 +157,68 @@ it("shows the submitted role and experience without adding unanswered blueprint 
     false,
   );
   expect(fields.map((field) => field.value)).toEqual(["Event Usher", "3"]);
+});
+
+it("targets the education record for both a year and its certificate regardless of list order", () => {
+  const rows = [
+    {
+      id: "first",
+      institution_name: "King Saud University",
+      completion_year: 2021,
+      certificate_document_id: "first-file",
+    },
+    {
+      id: "second",
+      institution_name: "Riyadh Technical College",
+      completion_year: 2024,
+      certificate_document_id: "second-file",
+    },
+  ];
+  for (const educations of [rows, [...rows].reverse()]) {
+    const fields = snapshot({ educations }, false);
+    const record = fields.filter((field) => field.target === "second");
+    expect(
+      record.find((field) => field.educationKey === "completion_year")?.value,
+    ).toBe("2024");
+    expect(
+      record.find((field) => field.educationKey === "certificate_document_id")
+        ?.file?.id,
+    ).toBe("second-file");
+    expect(
+      record.every((field) => field.group.includes("Riyadh Technical College")),
+    ).toBe(true);
+  }
+});
+
+it("writes only the corrected education input using the saved record ID and row version", async () => {
+  const row = {
+    id: "bff0a6fd-3d83-4087-9305-c760f4fb7422",
+    education_level_id: "2ffa4157-05a4-43eb-ae4a-a6a2f3ff7b20",
+    row_version: 3,
+    completion_year: 2024,
+    country_id: null,
+    institution_name: "Riyadh Technical College",
+    specialization: null,
+    certificate_document_id: "b2735995-57ab-4df8-b1e5-43c01cebc63c",
+  };
+  session.set("access", "test", 3600);
+  http.defaults.adapter = async (config) => {
+    expect(config.method).toBe("patch");
+    expect(config.url).toBe("/workers/me/educations/" + row.id);
+    expect(JSON.parse(config.data)).toEqual({
+      row_version: 3,
+      completion_year: 2023,
+    });
+    return {
+      config,
+      headers: {},
+      status: 200,
+      statusText: "OK",
+      data: { ...row, completion_year: 2023, row_version: 4 },
+    };
+  };
+  expect(
+    (await skillsApi.updateEducation(row, { completion_year: 2023 }))
+      .row_version,
+  ).toBe(4);
 });

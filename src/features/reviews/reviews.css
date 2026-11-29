@@ -36,3 +36,11 @@
 .review-detail-table thead{background:var(--brand-soft)}
 .review-detail-table tbody tr+tr{border-top:1px solid var(--border)}
 .review-detail-table small{display:block;font-weight:400;color:var(--secondary);margin-top:4px}
+
+.review-form .education-correction-field {
+  border-inline-start: 3px solid var(--primary);
+  padding: 1rem;
+}
+.review-fields dd > .review-link, .worker-reviews p > .review-link {
+  margin-inline-start: .6rem;
+}

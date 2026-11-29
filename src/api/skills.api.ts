@@ -74,6 +74,19 @@ export const skillsApi = {
       educationSchema,
       "access",
     ),
+  updateEducation: (
+    saved: Education,
+    changes: Partial<Omit<Education, "id" | "row_version">>,
+  ) =>
+    request(
+      {
+        url: `/workers/me/educations/${saved.id}`,
+        method: "PATCH",
+        data: { ...changes, row_version: saved.row_version },
+      },
+      educationSchema,
+      "access",
+    ),
   saveLanguage: (
     reference: string,
     proficiency: Language["proficiency_level"],

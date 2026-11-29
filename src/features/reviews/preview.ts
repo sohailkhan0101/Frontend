@@ -1,3 +1,4 @@
+import type { Education } from "../../api/skills.api";
 import nationalIdImage from "./samples/national-id.png";
 import passportImage from "./samples/passport.png";
 import ibanImage from "./samples/iban-certificate.png";
@@ -15,6 +16,32 @@ const revisions = new Map<string, Review>();
 const names = new Map<string, [string, string]>();
 const docId = "f4b8a1d0-8c2e-4e12-91a7-6a3d5c9b2e44";
 const passportDocId = "471143cd-9294-490d-ae92-b7749041d0c6";
+const educationLevel = {
+  id: "2ffa4157-05a4-43eb-ae4a-a6a2f3ff7b20",
+  name_en: "Bachelor’s degree",
+  name_ar: "بكالوريوس",
+};
+const sampleEducation = [
+  {
+    id: "8c915ece-8919-4ca1-b867-f36c88fd60be",
+    institution_name: "King Saud University",
+    specialization: "Business Administration",
+    completion_year: 2021,
+    certificate_document_id: "6e234e25-d577-426a-9072-c83db76561b8",
+  },
+  {
+    id: "bff0a6fd-3d83-4087-9305-c760f4fb7422",
+    institution_name: "Riyadh Technical College",
+    specialization: "Event Management",
+    completion_year: 2024,
+    certificate_document_id: "b2735995-57ab-4df8-b1e5-43c01cebc63c",
+  },
+].map((row) => ({
+  ...row,
+  education_level_id: educationLevel.id,
+  row_version: 1,
+  country_id: "preview-sa",
+}));
 function seed(
   id: string,
   scope: Scope,
@@ -79,14 +106,10 @@ function seed(
               has_disability: false,
               has_chronic_condition: false,
             },
-            educations: [
-              {
-                education_level: {
-                  name_en: "Bachelor’s degree",
-                  name_ar: "بكالوريوس",
-                },
-              },
-            ],
+            educations: sampleEducation.map((row) => ({
+              ...row,
+              education_level: educationLevel,
+            })),
             documents: [
               {
                 id: "sample-credential",
@@ -279,6 +302,20 @@ export const previewReviews: AdminStore = {
     return structuredClone(r);
   },
   async document(_reviewId, documentId) {
+    const education = sampleEducation.find(
+      (row) => row.certificate_document_id === documentId,
+    );
+    if (education)
+      return new Blob(
+        [
+          education.institution_name +
+            " · " +
+            (education.institution_name === "Riyadh Technical College"
+              ? "2023"
+              : "2021"),
+        ],
+        { type: "text/plain" },
+      );
     if (documentId === "sample-credential")
       return new Blob(
         [
@@ -305,6 +342,25 @@ export const previewReviews: AdminStore = {
 
 // The worker preview follows Ahmed's profile and additional roles in this browser session.
 const ownIds = new Set(["sample-profile"]);
+const workingEducation: Education[] = structuredClone(sampleEducation);
+export const previewEducation = {
+  level: educationLevel,
+  documents: sampleEducation.map((row) => ({
+    id: row.certificate_document_id,
+    original_filename: row.institution_name + " certificate.txt",
+  })),
+  list: async () => ({ educations: structuredClone(workingEducation) }),
+  save: async (
+    saved: Education,
+    changes: Partial<Omit<Education, "id" | "row_version">>,
+  ) => {
+    const row = workingEducation.find((r) => r.id === saved.id);
+    if (!row || row.row_version !== saved.row_version)
+      throw new ApiError("stale", 409);
+    Object.assign(row, changes, { row_version: saved.row_version + 1 });
+    return structuredClone(row);
+  },
+};
 export const previewWorker = {
   async mine(offset: number, limit: number) {
     return [...records.values()]

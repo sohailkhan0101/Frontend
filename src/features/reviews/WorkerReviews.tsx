@@ -4,6 +4,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { Select } from "../../components/ui/Select";
 import { usePreferences } from "../../stores/preferences";
 
+import { EducationCorrection } from "./EducationCorrection";
+import { isEducationKey, type EducationKey } from "./educationFields";
 import { ReviewSession } from "./ReviewSession";
 import { apiError } from "../../api/client";
 import { searchRoles, roleText } from "../../api/taxonomy.api";
@@ -32,6 +34,11 @@ function WorkerPage({ preview }: { preview: boolean }) {
     [edit, setEdit] = useState(false),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
+  const [education, setEducation] = useState<{
+    recordId: string;
+    field: EducationKey;
+    instruction: string;
+  }>();
   const store = preview ? previewWorker : reviewsApi;
   const list = useQuery({
     queryKey: ["mine", offset],
@@ -104,8 +111,35 @@ function WorkerPage({ preview }: { preview: boolean }) {
                       : word(c.field_key.split(".").at(-1) || "personal", ar)}
                   </strong>{" "}
                   · {c.instruction}
+                  {r.review_scope === "profile" &&
+                    r.status === "changes_requested" &&
+                    isEducationKey(c.field_key) &&
+                    c.target_record_id && (
+                      <button
+                        type="button"
+                        className="review-link"
+                        onClick={() => {
+                          if (c.target_record_id && isEducationKey(c.field_key))
+                            setEducation({
+                              recordId: c.target_record_id,
+                              field: c.field_key,
+                              instruction: c.instruction,
+                            });
+                        }}
+                      >
+                        {t("Edit field", "تعديل الحقل")}
+                      </button>
+                    )}
                 </p>
               ))}
+              {education && (
+                <EducationCorrection
+                  {...education}
+                  ar={ar}
+                  preview={preview}
+                  close={() => setEducation(undefined)}
+                />
+              )}
               <h3>{t("History", "السجل")}</h3>
               <ul>
                 {r.history.map((h, i) => (

@@ -1,3 +1,4 @@
+import { isEducationKey, type EducationKey } from "./educationFields";
 import { word } from "./data";
 type Data = Record<string, unknown>;
 export const obj = (v: unknown): Data =>
@@ -14,6 +15,7 @@ export interface Field {
   group: string;
   value: string;
   target?: string;
+  educationKey?: EducationKey;
   file?: { id: string; response?: string };
   format: (v: unknown) => string;
   changePaths: string[];
@@ -152,17 +154,33 @@ export function snapshot(
       key.endsWith("document_id") && typeof value === "string"
         ? { id: value }
         : undefined;
+    const isEducation = path[0] === "educations" && path.length === 3;
+    const education = isEducation
+      ? obj(list(data.educations)[Number(path[1])])
+      : {};
+    const input = referenceKeys[key] ?? key;
+    const educationKey =
+      isEducation && isEducationKey(input) ? input : undefined;
     fields.push({
       key: path.join("."),
+      educationKey,
       title: word(key, ar),
-      group: section,
+      group: isEducation
+        ? [section + " " + (Number(path[1]) + 1), education.institution_name]
+            .filter(Boolean)
+            .join(" · ")
+        : section,
       value: file
         ? ar
           ? "المستند المقدم"
           : "Submitted document"
         : display(value),
       file,
-      target: file?.id,
+      target: isEducation
+        ? typeof education.id === "string"
+          ? education.id
+          : undefined
+        : file?.id,
       format: file
         ? (v) =>
             v == null

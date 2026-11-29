@@ -73,12 +73,14 @@ export function SubmissionDetails({
   submission,
   ar,
   bank,
+  requestEducationChange,
   ...evidence
 }: Evidence & {
   fields: Field[];
   submission: string;
   ar: boolean;
   bank?: ReactNode;
+  requestEducationChange?: (field: Field) => void;
 }) {
   const sections = [
     ...steps,
@@ -121,6 +123,17 @@ export function SubmissionDetails({
                           ) : (
                             <bdi>{f.value}</bdi>
                           )}
+                          {requestEducationChange &&
+                            f.educationKey &&
+                            f.target && (
+                              <button
+                                className="review-link"
+                                type="button"
+                                onClick={() => requestEducationChange(f)}
+                              >
+                                {ar ? "طلب تعديل" : "Request change"}
+                              </button>
+                            )}
                         </dd>
                       </div>
                     ))}

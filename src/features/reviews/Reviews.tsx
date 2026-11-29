@@ -250,7 +250,8 @@ function ReviewDetail({
     ar = locale === "ar";
   const [revision, setRevision] = useState<string>(),
     [view, setView] = useState<"full" | "changes" | "history">("full"),
-    [event, setEvent] = useState<Decision>();
+    [event, setEvent] = useState<Decision>(),
+    [initialField, setInitialField] = useState("");
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [stale, setStale] = useState(false);
@@ -380,6 +381,15 @@ function ReviewDetail({
     queryFn: () => reviewsApi.bank(row.worker_profile_id),
   });
 
+  function correctionLabel(c: Correction) {
+    const match = fields.find(
+      (f) => f.educationKey === c.field_key && f.target === c.target_record_id,
+    );
+    return match
+      ? match.group + " · " + match.title
+      : (fields.find((f) => f.key === c.field_key)?.title ??
+          t(ar, "Requested correction", "التعديل المطلوب"));
+  }
   const versionTitle = (n: number) => t(ar, "Submission ", "النسخة ") + n;
   async function decide(corrections?: Correction[]) {
     if (!r || !event || busy || stale || revision) return;
@@ -474,7 +484,13 @@ function ReviewDetail({
               {!revision && !stale && !full.isError && (
                 <div className="review-tools">
                   {actions.map((a) => (
-                    <button key={a} onClick={() => setEvent(a)}>
+                    <button
+                      key={a}
+                      onClick={() => {
+                        setInitialField("");
+                        setEvent(a);
+                      }}
+                    >
                       {word(a, ar)}
                     </button>
                   ))}
@@ -502,6 +518,17 @@ function ReviewDetail({
             )}
             {view === "full" ? (
               <SubmissionDetails
+                requestEducationChange={
+                  !revision &&
+                  !stale &&
+                  !full.isError &&
+                  actions.includes("request-changes")
+                    ? (field) => {
+                        setInitialField(field.key);
+                        setEvent("request-changes");
+                      }
+                    : undefined
+                }
                 fields={fields}
                 store={store}
                 reviewId={row.id}
@@ -641,9 +668,7 @@ function ReviewDetail({
                 <ul>
                   {r.corrections.map((c, i) => (
                     <li key={i}>
-                      {fields.find((f) => f.key === c.field_key)?.title ||
-                        t(ar, "Requested correction", "التعديل المطلوب")}{" "}
-                      · {c.instruction}
+                      {correctionLabel(c)} · {c.instruction}
                     </li>
                   ))}
                 </ul>
@@ -652,7 +677,7 @@ function ReviewDetail({
             {event && (
               <DecisionDialog
                 key={r.submission_id + event}
-                {...{ r, event, fields, ar, busy }}
+                {...{ r, event, fields, ar, busy, initialField }}
                 close={() => {
                   if (!busy) setEvent(undefined);
                 }}
@@ -668,6 +693,7 @@ function ReviewDetail({
 function DecisionDialog({
   r,
   event,
+  initialField,
   fields,
   ar,
   busy,
@@ -676,14 +702,19 @@ function DecisionDialog({
 }: {
   r: Review;
   event: Decision;
+  initialField: string;
   fields: Field[];
   ar: boolean;
   busy: boolean;
   close: () => void;
   submit: (rows?: Correction[]) => void;
 }) {
-  const [items, setItems] = useState([{ key: "", instruction: "" }]);
-  const targets = fields.filter((f) => f.key.length <= 160);
+  const [items, setItems] = useState([{ key: initialField, instruction: "" }]);
+  const targets = fields.filter(
+    (f) =>
+      f.key.length <= 160 &&
+      (!f.key.startsWith("educations.") || (f.educationKey && f.target)),
+  );
   return (
     <Dialog open onClose={close} title={word(event, ar)}>
       <form
@@ -692,9 +723,9 @@ function DecisionDialog({
           e.preventDefault();
           if (event !== "request-changes") return submit();
           const rows = items.map((it) => {
-            const f = targets[Number(it.key)];
+            const f = targets.find((f) => f.key === it.key);
             return {
-              field_key: f?.key,
+              field_key: f?.educationKey ?? f?.key ?? "",
               instruction: it.instruction.trim(),
               target_record_id: f?.target ?? null,
             };
@@ -723,12 +754,12 @@ function DecisionDialog({
                   }
                 >
                   <option value="">{t(ar, "Choose…", "اختر…")}</option>
-                  {targets.map((f, n) => (
+                  {targets.map((f) => (
                     <option
-                      key={n}
-                      value={String(n)}
+                      key={f.key}
+                      value={f.key}
                       disabled={items.some(
-                        (x, j) => j !== i && x.key === String(n),
+                        (x, j) => j !== i && x.key === f.key,
                       )}
                     >
                       {f.group} · {f.title}
