@@ -205,6 +205,7 @@ export const words: Record<string, [string, string]> = {
   document_id: ["Document copy", "نسخة المستند"],
   document_number: ["Document number", "رقم المستند"],
   document_type: ["Document type", "نوع المستند"],
+  passport: ["Passport", "جواز السفر"],
   national_id: ["National ID", "الهوية الوطنية"],
   date_of_birth: ["Date of birth", "تاريخ الميلاد"],
   expiry_date: ["Expiry date", "تاريخ الانتهاء"],

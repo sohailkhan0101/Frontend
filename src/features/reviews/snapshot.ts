@@ -39,7 +39,7 @@ export function snapshot(
       lookup[value] ||
       (uuid.test(value)
         ? unavailable
-        : /^(yes|no|true|false|morning|evening|male|female|national_id|pending_review|approved)$/.test(
+        : /^(yes|no|true|false|morning|evening|male|female|national_id|passport|pending_review|approved)$/.test(
               value,
             )
           ? word(value, ar)

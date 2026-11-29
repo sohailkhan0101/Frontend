@@ -11,6 +11,7 @@ const records = new Map<string, Review>();
 const revisions = new Map<string, Review>();
 const names = new Map<string, [string, string]>();
 const docId = "f4b8a1d0-8c2e-4e12-91a7-6a3d5c9b2e44";
+const passportDocId = "471143cd-9294-490d-ae92-b7749041d0c6";
 function seed(
   id: string,
   scope: Scope,
@@ -86,13 +87,90 @@ function seed(
   records.set(id, r);
   names.set(id, name);
   revisions.set(r.submission_id, structuredClone(r));
+  return r;
 }
-seed(
+const ahmed = seed(
   "sample-profile",
   "profile",
   ["Ahmed Hasan", "أحمد حسن"],
   "pending_review",
 );
+const original = revisions.get(ahmed.submission_id)!;
+original.status = "changes_requested";
+original.row_version = 3;
+original.assigned_to_user_id = "sample-reviewer";
+original.requires_resubmission = true;
+original.corrections = [
+  { field_key: "personal.full_name_en", instruction: "This is required." },
+  { field_key: "contact.email", instruction: "Not working." },
+  {
+    field_key: "identity_document.document_type",
+    instruction: "Wrong uploaded",
+  },
+];
+original.history.push(
+  {
+    ...original.history[0],
+    action_type: "started",
+    to_status: "under_review",
+    actor_user_id: "sample-reviewer",
+    occurred_at: "2026-11-29T15:11:13Z",
+  },
+  {
+    ...original.history[0],
+    action_type: "changes_requested",
+    to_status: "changes_requested",
+    actor_user_id: "sample-reviewer",
+    occurred_at: "2026-11-29T15:12:44Z",
+  },
+);
+const correctedName = "Ahmed Hassan";
+const correctedEmail = "ahmed.hassan@example.test";
+const details = ahmed.submitted_details!;
+Object.assign(details.personal as object, { full_name_en: correctedName });
+Object.assign(details.contact as object, { email: correctedEmail });
+Object.assign(details.identity_document as object, {
+  document_type: "passport",
+  document_id: passportDocId,
+});
+names.set(ahmed.id, [correctedName, "أحمد حسن"]);
+ahmed.submission_id = "sample-profile-resubmitted";
+ahmed.revision = 2;
+ahmed.row_version = 4;
+ahmed.submitted_at = "2026-11-29T15:45:00Z";
+ahmed.corrections = structuredClone(original.corrections);
+ahmed.history = [
+  ...structuredClone(original.history),
+  {
+    action_type: "resubmitted",
+    actor_user_id: null,
+    occurred_at: ahmed.submitted_at,
+    to_status: "pending_review",
+    review_worker_submission_id: ahmed.submission_id,
+  },
+];
+ahmed.changes = [
+  {
+    path: ["personal", "full_name_en"],
+    before: "Ahmed Hasan",
+    after: correctedName,
+  },
+  {
+    path: ["contact", "email"],
+    before: "candidate@example.test",
+    after: correctedEmail,
+  },
+  {
+    path: ["identity_document", "document_type"],
+    before: "national_id",
+    after: "passport",
+  },
+  {
+    path: ["identity_document", "document_id"],
+    before: { original_filename: "national-id-sample.txt" },
+    after: { original_filename: "passport-sample.txt" },
+  },
+];
 seed("sample-profile-two", "profile", ["Reem Ali", "ريم علي"], "under_review");
 seed("sample-role", "role", ["Maha Saleh", "مها صالح"], "pending_review");
 const revised = records.get("sample-profile-two")!;
@@ -170,9 +248,13 @@ export const previewReviews: AdminStore = {
     });
     return structuredClone(r);
   },
-  async document() {
+  async document(_reviewId, documentId) {
     return new Blob(
-      ["Sample submitted identity document for the Codespaces preview."],
+      [
+        documentId === passportDocId
+          ? "Sample replacement passport copy for Ahmed Hassan. For preview only."
+          : "Sample submitted identity document for the Codespaces preview.",
+      ],
       { type: "text/plain" },
     );
   },
