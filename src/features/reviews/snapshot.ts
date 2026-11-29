@@ -205,7 +205,10 @@ export function snapshot(
     const group = local(bp, "title", ar) || word("forms", ar);
     const questions = list(bp.questions).map(obj);
     const keys = new Set(Object.keys(answers));
-    for (const q of questions) keys.add(String(q.question_key));
+    for (const q of questions) {
+      if (typeof q.question_key === "string" && files[q.question_key])
+        keys.add(q.question_key);
+    }
     Array.from(keys).forEach((key, index) => {
       const q = questions.find((q) => q.question_key === key) ?? {};
       const title =

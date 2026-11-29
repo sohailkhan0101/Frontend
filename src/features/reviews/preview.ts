@@ -21,23 +21,6 @@ function seed(
   name: [string, string],
   status: Status,
 ) {
-  const form = {
-    id: "usher-availability",
-    response_id: "preview-response",
-    blueprint: {
-      title_en: "Event availability",
-      title_ar: "التوفر للفعاليات",
-      questions: [
-        {
-          question_key: "weekends",
-          text_en: "Are you available to work weekends?",
-          text_ar: "هل أنت متاح للعمل في عطلة نهاية الأسبوع؟",
-          options: [{ key: "yes", label_en: "Yes", label_ar: "نعم" }],
-        },
-      ],
-    },
-    answers: { weekends: ["yes"] },
-  };
   const role = {
     name_en: "Event Usher",
     name_ar: "مرشد فعاليات",
@@ -128,7 +111,7 @@ function seed(
             role,
             forms: [],
           }
-        : { role, forms: [form] },
+        : { role, forms: [] },
     changes: null,
   };
   records.set(id, r);
@@ -362,7 +345,6 @@ export const previewWorker = {
     name: [string, string],
     experience: number | undefined,
     revision?: { id: string; row_version: number },
-    formAnswers?: Record<string, unknown>,
   ) {
     const old = revision ? records.get(revision.id) : undefined;
     if (revision && old?.row_version !== revision.row_version)
@@ -395,10 +377,6 @@ export const previewWorker = {
       name_ar: name[1],
       experience_years: experience ?? null,
     };
-    if (formAnswers)
-      Object.assign((r.submitted_details!.forms as { answers: unknown }[])[0], {
-        answers: formAnswers,
-      });
     return { id };
   },
 };

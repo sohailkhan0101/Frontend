@@ -137,3 +137,23 @@ it("shows submitted country, region and city labels separately and only includes
     snapshot({ identity_document: { expires_on: "2030-04-15" } }, false)[0],
   ).toMatchObject({ title: "Expiry date", value: "2030-04-15" });
 });
+
+it("shows the submitted role and experience without adding unanswered blueprint questions", () => {
+  const fields = snapshot(
+    {
+      role: { name_en: "Event Usher", experience_years: 3 },
+      forms: [
+        {
+          blueprint: {
+            questions: [
+              { question_key: "weekends", text_en: "Weekend availability" },
+            ],
+          },
+          answers: {},
+        },
+      ],
+    },
+    false,
+  );
+  expect(fields.map((field) => field.value)).toEqual(["Event Usher", "3"]);
+});

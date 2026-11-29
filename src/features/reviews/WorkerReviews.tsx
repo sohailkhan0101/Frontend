@@ -281,8 +281,7 @@ function RoleSubmission({
         Object.fromEntries(
           (registration?.forms ?? []).map((f) => [f.response_id, f.answers]),
         ),
-    ),
-    [sampleAnswer, setSample] = useState("");
+    );
   const roles = useQuery({
     queryKey: ["choices", search],
     enabled: !preview && !forms,
@@ -354,11 +353,7 @@ function RoleSubmission({
   async function submit() {
     if (preview) {
       const r = sampleRoles.find((r) => r[0] === role)!;
-      done(
-        previewWorker.submitRole([r[1], r[2]], years, revision, {
-          weekends: [sampleAnswer],
-        }).id,
-      );
+      done(previewWorker.submitRole([r[1], r[2]], years, revision).id);
       return;
     }
     for (const f of forms ?? []) {
@@ -449,27 +444,13 @@ function RoleSubmission({
                   {t("Change role or experience", "تعديل الدور أو الخبرة")}
                 </button>
               )}
-              {registration && !forms.length && (
+              {!forms.length && (
                 <p>
                   {t(
                     "This role has no attached questions.",
                     "لا توجد أسئلة مرتبطة بهذا الدور.",
                   )}
                 </p>
-              )}
-              {preview && (
-                <Select
-                  label={t(
-                    "Are you available to work weekends?",
-                    "هل أنت متاح للعمل في عطلة نهاية الأسبوع؟",
-                  )}
-                  value={sampleAnswer}
-                  onValueChange={setSample}
-                >
-                  <option value="">—</option>
-                  <option value="yes">{word("yes", ar)}</option>
-                  <option value="no">{word("no", ar)}</option>
-                </Select>
               )}
               {forms.map((f) => (
                 <div key={f.response_id}>
