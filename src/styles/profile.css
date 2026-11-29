@@ -25,17 +25,17 @@
 }
 
 .candidate-summary {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 14px 20px;
-  flex-wrap: wrap;
-  padding: 0 clamp(16px, 3vw, 32px) 18px;
+  padding: 14px clamp(16px, 3vw, 32px) 18px;
 }
 
 .portrait-edit {
   position: relative;
   align-self: start;
-  margin-top: -25px;
+  margin-top: -39px;
   border-radius: 50%;
 }
 
@@ -76,8 +76,6 @@
 }
 
 .candidate-name {
-  flex: 1 1 180px;
-  padding-top: 14px;
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -90,10 +88,10 @@
   margin-top: 4px;
 }
 .candidate-status {
-  display: grid;
-  justify-items: start;
-  gap: 4px;
-  padding-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
 }
 .candidate-status > span:first-child {
   font-size: 12px;
@@ -225,13 +223,14 @@
     grid-template-columns: 1fr;
   }
   .candidate-status {
-    padding-top: 0;
+    grid-column: 2;
   }
   .candidate-summary {
-    gap: 8px 12px;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 4px 12px;
   }
-  .candidate-name {
-    flex-basis: 55%;
+  .portrait-edit {
+    grid-row: span 2;
   }
   .candidate-sections button {
     font-size: 13px;
