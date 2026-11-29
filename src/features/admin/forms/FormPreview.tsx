@@ -1,15 +1,18 @@
 import { useId, useState } from "react";
 import { Button } from "../../../components/ui/primitives";
 import { Check, Dropdown, Text, useFormsText } from "./fields";
-import type { Blueprint, Question } from "./model";
+import { FollowUp } from "./FollowUp";
+import type { Blueprint, Lookups, Question } from "./model";
 import { evaluate, numeric, type Answers } from "./rules";
 
 export function FormPreviewScreen({
   blueprint,
+  lookups,
   sampleAnswers,
   onBack,
 }: {
   blueprint: Blueprint;
+  lookups: Lookups;
   sampleAnswers?: Answers;
   onBack: () => void;
 }) {
@@ -22,7 +25,11 @@ export function FormPreviewScreen({
           {t("Back to form", "العودة إلى النموذج")}
         </Button>
       </div>
-      <FormPreview blueprint={blueprint} sampleAnswers={sampleAnswers} />
+      <FormPreview
+        blueprint={blueprint}
+        lookups={lookups}
+        sampleAnswers={sampleAnswers}
+      />
     </section>
   );
 }
@@ -61,9 +68,11 @@ export function QuestionPreview({ question }: { question: Question }) {
 
 export function FormPreview({
   blueprint,
+  lookups,
   sampleAnswers,
 }: {
   blueprint: Blueprint;
+  lookups?: Lookups;
   sampleAnswers?: Answers;
 }) {
   const t = useFormsText();
@@ -77,6 +86,19 @@ export function FormPreview({
     arabic: string | null | undefined,
   ) => (ar ? arabic : en) || (ar ? en : arabic) || "";
   const { visible, feedback } = evaluate(blueprint, answers);
+  const sections: { heading: string; questions: Question[] }[] = [];
+  for (const question of visible) {
+    const heading = label(question.section_title_en, question.section_title_ar);
+    const previous = sections.at(-1);
+    if (previous?.heading === heading) previous.questions.push(question);
+    else sections.push({ heading, questions: [question] });
+  }
+  const title = label(blueprint.title_en, blueprint.title_ar);
+  const instructions = label(
+    blueprint.instructions_en,
+    blueprint.instructions_ar,
+  );
+
   function setAnswer(key: string, answer: Answers[string]) {
     const next = { ...answers, [key]: answer };
     const shown = new Set(
@@ -92,71 +114,89 @@ export function FormPreview({
   }
   return (
     <section
-      className="forms-card forms-stack"
+      className="forms-card forms-preview-sheet"
       aria-label={t("Worker preview", "معاينة العامل")}
     >
-      <div className="forms-between">
-        <h2>{t("Worker preview", "معاينة العامل")}</h2>
-        <div className="forms-inline">
-          <Button
+      <div className="forms-preview-tools">
+        <div
+          className="forms-preview-language"
+          role="group"
+          aria-label={t("Preview language", "لغة المعاينة")}
+        >
+          <button
             type="button"
-            variant="secondary"
             aria-pressed={!ar}
             onClick={() => setLocale("en")}
           >
             English
-          </Button>
-          <Button
+          </button>
+          <button
             type="button"
-            variant="secondary"
             aria-pressed={ar}
             onClick={() => setLocale("ar")}
           >
             العربية
-          </Button>
+          </button>
+        </div>
+        <div className="forms-inline">
           {sampleAnswers && (
-            <Button
+            <button
+              className="forms-link"
               type="button"
-              variant="secondary"
               onClick={() => setAnswers(structuredClone(sampleAnswers))}
             >
               {t("Fill sample answers", "تعبئة إجابات تجريبية")}
-            </Button>
+            </button>
           )}
-          <Button type="button" variant="ghost" onClick={() => setAnswers({})}>
-            {t("Reset answers", "مسح الإجابات")}
-          </Button>
+          {!!Object.keys(answers).length && (
+            <button
+              className="forms-link"
+              type="button"
+              onClick={() => setAnswers({})}
+            >
+              {t("Reset answers", "مسح الإجابات")}
+            </button>
+          )}
         </div>
       </div>
-      <div className="forms-stack" dir={ar ? "rtl" : "ltr"} lang={locale}>
-        {label(blueprint.title_en, blueprint.title_ar) && (
-          <h3>{label(blueprint.title_en, blueprint.title_ar)}</h3>
+      <div
+        className="forms-preview-body"
+        dir={ar ? "rtl" : "ltr"}
+        lang={locale}
+      >
+        {(title || instructions) && (
+          <header className="forms-preview-intro">
+            {title && <h2>{title}</h2>}
+            {instructions && <p>{instructions}</p>}
+          </header>
         )}
-        {label(blueprint.instructions_en, blueprint.instructions_ar) && (
-          <p>{label(blueprint.instructions_en, blueprint.instructions_ar)}</p>
-        )}
-        {visible.map((question, index) => {
-          const heading = label(
-            question.section_title_en,
-            question.section_title_ar,
-          );
-          const previous = visible[index - 1];
-          const previousHeading =
-            previous &&
-            label(previous.section_title_en, previous.section_title_ar);
-          return (
-            <section key={question.question_key} className="forms-stack">
-              {heading && heading !== previousHeading && <h3>{heading}</h3>}
-              <AnswerField
-                question={question}
-                answer={answers[question.question_key]}
-                label={label}
-                ar={ar}
-                onChange={(value) => setAnswer(question.question_key, value)}
-              />
-            </section>
-          );
-        })}
+        {sections.map(({ heading, questions }) => (
+          <section
+            key={questions[0].question_key}
+            className="forms-preview-section"
+          >
+            {heading && <h3>{heading}</h3>}
+            {questions.map((question) => (
+              <div key={question.question_key} className="forms-preview-answer">
+                {lookups && (
+                  <FollowUp
+                    blueprint={blueprint}
+                    question={question}
+                    lookups={lookups}
+                    locale={locale}
+                  />
+                )}
+                <AnswerField
+                  question={question}
+                  answer={answers[question.question_key]}
+                  label={label}
+                  ar={ar}
+                  onChange={(value) => setAnswer(question.question_key, value)}
+                />
+              </div>
+            ))}
+          </section>
+        ))}
         {!visible.length && (
           <p>{ar ? "لا توجد أسئلة ظاهرة." : "No visible questions."}</p>
         )}
@@ -190,6 +230,7 @@ export function AnswerField({
     (ar ? "سؤال بلا عنوان" : "Untitled question");
   const marker = question.is_required ? title + " *" : title;
   const help = label(question.help_en, question.help_ar);
+  const helpId = useId();
   const multiple = Array.isArray(answer) ? answer : [];
   let field;
   switch (question.question_type) {
@@ -197,6 +238,7 @@ export function AnswerField({
       field = (
         <Dropdown
           label={marker}
+          hint={help}
           empty={ar ? "اختر إجابة" : "Choose an answer"}
           value={multiple[0] ?? ""}
           items={question.options.map((option) => ({
@@ -209,8 +251,16 @@ export function AnswerField({
       break;
     case "multi_select":
       field = (
-        <fieldset className="forms-stack">
+        <fieldset
+          className="forms-preview-checks"
+          aria-describedby={help ? helpId : undefined}
+        >
           <legend>{marker}</legend>
+          {help && (
+            <span id={helpId} className="forms-answer-hint">
+              {help}
+            </span>
+          )}
           {question.options.map((option) => (
             <Check
               key={option.option_key}
@@ -232,6 +282,7 @@ export function AnswerField({
       field = (
         <Dropdown
           label={marker}
+          hint={help}
           empty={ar ? "اختر إجابة" : "Choose an answer"}
           value={typeof answer === "boolean" ? (answer ? "yes" : "no") : ""}
           items={[
@@ -245,9 +296,15 @@ export function AnswerField({
     case "file":
       field = (
         <label className="forms-field">
-          {marker}
+          <span>{marker}</span>
+          {help && (
+            <span id={helpId} className="forms-answer-hint">
+              {help}
+            </span>
+          )}
           <input
             type="file"
+            aria-describedby={help ? helpId : undefined}
             multiple={question.validation_rules.max_items !== 1}
             onChange={(event) =>
               onChange(
@@ -262,6 +319,7 @@ export function AnswerField({
       field = (
         <Text
           label={marker}
+          hint={help}
           value={
             typeof answer === "string" || typeof answer === "number"
               ? answer
@@ -288,10 +346,5 @@ export function AnswerField({
         />
       );
   }
-  return (
-    <>
-      {field}
-      {help && <p>{help}</p>}
-    </>
-  );
+  return field;
 }

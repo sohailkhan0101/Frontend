@@ -69,7 +69,10 @@ function example(
 
 export function createFormExamples(eveningBankQuestion: BankDetail) {
   const availability = ["Availability", "التفرغ"] as const;
-  const logistics = ["Getting to the venue", "الوصول إلى الموقع"] as const;
+  const logistics = [
+    "Travel home after the shift",
+    "العودة إلى المنزل بعد الوردية",
+  ] as const;
   const evening = {
     ...importQuestion(eveningBankQuestion),
     is_required: true,
@@ -78,15 +81,16 @@ export function createFormExamples(eveningBankQuestion: BankDetail) {
     help_en: "Evening shifts normally finish by 11 pm.",
     help_ar: "تنتهي الورديات المسائية عادةً بحلول الساعة الحادية عشرة مساءً.",
   };
+  const eveningFollowUps = crypto.randomUUID();
   const start = question(
     ["What is your first available date?", "ما أول تاريخ يمكنك العمل فيه؟"],
     availability,
     {
       question_type: "date",
+      visibility_group: eveningFollowUps,
       is_required: true,
     },
   );
-  const transportGroup = crypto.randomUUID();
   const transport = question(
     [
       "How will you get home after the shift?",
@@ -96,7 +100,7 @@ export function createFormExamples(eveningBankQuestion: BankDetail) {
     {
       question_type: "single_select",
       is_required: true,
-      visibility_group: transportGroup,
+      visibility_group: eveningFollowUps,
       options: [
         option("Own transport", "مواصلات خاصة", "own"),
         option("Public transport", "النقل العام", "public"),
@@ -235,7 +239,7 @@ export function createFormExamples(eveningBankQuestion: BankDetail) {
         questions: [evening, start, transport],
         groups: [
           {
-            key: transportGroup,
+            key: eveningFollowUps,
             match_mode: "all",
             conditions: [
               {

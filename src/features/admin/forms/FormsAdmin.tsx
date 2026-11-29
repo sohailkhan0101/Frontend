@@ -1,6 +1,6 @@
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Plus, Search } from "lucide-react";
+import { ArrowLeft, Ellipsis, Plus, Search } from "lucide-react";
 import { Button } from "../../../components/ui/primitives";
 import { AttachmentWorkspace } from "./Attachments";
 import { findQuestions, Pager, uncategorized } from "./BankPicker";
@@ -14,6 +14,7 @@ import {
   VersionBar,
   type FormEditorStart,
 } from "./Editors";
+import { FollowUp } from "./FollowUp";
 import { FormPreviewScreen, QuestionPreview } from "./FormPreview";
 import { QuestionDetails, QuestionFacts } from "./QuestionDetails";
 import { questionLabel } from "./RulesEditor";
@@ -610,6 +611,7 @@ function FormDetailScreen({
   const name = useName();
   const operation = useFormsOperation();
   const [preview, setPreview] = useState(false);
+  const actionMenu = useRef<HTMLDetailsElement>(null);
   const [selectedQuestion, setSelectedQuestion] = useState<Question>();
   const title =
     name({
@@ -628,10 +630,17 @@ function FormDetailScreen({
   );
   const draft = form.status === "draft";
   const disabled = operation.busy || operation.stale;
+  const status = lookups.version_statuses.find(
+    (item) => item.code === form.status,
+  );
+  function dismissActions() {
+    if (actionMenu.current) actionMenu.current.open = false;
+  }
   if (preview)
     return (
       <FormPreviewScreen
         blueprint={form.blueprint}
+        lookups={lookups}
         sampleAnswers={previewAnswers(form.version_id)}
         onBack={() => setPreview(false)}
       />
@@ -657,6 +666,11 @@ function FormDetailScreen({
             </Button>
           )}
         </div>
+        <FollowUp
+          blueprint={form.blueprint}
+          question={selectedQuestion}
+          lookups={lookups}
+        />
         <QuestionFacts question={selectedQuestion} lookups={lookups} />
         <QuestionPreview question={selectedQuestion} />
       </section>
@@ -668,58 +682,93 @@ function FormDetailScreen({
         current={title}
         onBack={onBack}
       />
-      <div className="forms-between">
-        <h1>{title}</h1>
-        <div className="forms-inline">
-          <Button
+      <div className="forms-between forms-heading">
+        <div className="forms-heading-title">
+          <h1>{title}</h1>
+          <span className="forms-badge">
+            {t("Version", "النسخة")} {form.version_number}
+            {status && " · " + name(status)}
+          </span>
+        </div>
+        <div className="forms-inline forms-heading-actions">
+          <button
+            className="forms-link"
             type="button"
-            variant="secondary"
             onClick={() => setPreview(true)}
           >
             {t("Preview form", "معاينة النموذج")}
+          </button>
+          <Button type="button" disabled={disabled} onClick={() => onEdit()}>
+            {t("Edit form", "تعديل النموذج")}
           </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={disabled}
-            onClick={() => onEdit()}
-          >
-            {draft
-              ? t("Edit form", "تعديل النموذج")
-              : t("Form settings", "إعدادات النموذج")}
-          </Button>
+          {(draft || form.status === "published") && (
+            <details
+              ref={actionMenu}
+              className="forms-action-menu"
+              onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget))
+                  dismissActions();
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") {
+                  dismissActions();
+                  event.currentTarget.querySelector("summary")?.focus();
+                }
+              }}
+            >
+              <summary
+                aria-label={t("More form actions", "المزيد من إجراءات النموذج")}
+              >
+                <Ellipsis size={20} aria-hidden="true" />
+              </summary>
+              <div className="forms-action-panel">
+                {form.status === "published" && (
+                  <p className="forms-hint">
+                    {t(
+                      "A revision starts a new draft version of this form. Roles and jobs keep using their attached version until you replace it.",
+                      "تنشئ المراجعة مسودة لنسخة جديدة من هذا النموذج. تستمر الأدوار والوظائف باستخدام النسخة المرفقة حتى تستبدلها.",
+                    )}
+                  </p>
+                )}
+                <VersionBar
+                  record={form}
+                  lookups={lookups}
+                  actionsOnly
+                  busy={disabled}
+                  blockPublish={
+                    !questions.length ||
+                    !!ruleIssues(form.blueprint, lookups).length
+                  }
+                  onAction={(action) => {
+                    dismissActions();
+                    void operation.run(async () =>
+                      onUpdate(
+                        await formsStore.formAction(
+                          form.version_id,
+                          action,
+                          form.row_version,
+                        ),
+                      ),
+                    );
+                  }}
+                />
+                <DeleteDraftButton
+                  kind="form"
+                  record={form}
+                  busy={disabled}
+                  onDelete={(remove) => {
+                    dismissActions();
+                    void operation.run(async () => {
+                      await remove();
+                      onDeleted();
+                    });
+                  }}
+                />
+              </div>
+            </details>
+          )}
         </div>
       </div>
-      <VersionBar
-        record={form}
-        lookups={lookups}
-        busy={disabled}
-        blockPublish={
-          !questions.length || !!ruleIssues(form.blueprint, lookups).length
-        }
-        onAction={(action) =>
-          void operation.run(async () =>
-            onUpdate(
-              await formsStore.formAction(
-                form.version_id,
-                action,
-                form.row_version,
-              ),
-            ),
-          )
-        }
-      />
-      <DeleteDraftButton
-        kind="form"
-        record={form}
-        busy={disabled}
-        onDelete={(remove) =>
-          void operation.run(async () => {
-            await remove();
-            onDeleted();
-          })
-        }
-      />
       {operation.error && <FormMessage error>{operation.error}</FormMessage>}
       {operation.stale && (
         <div>
@@ -809,6 +858,11 @@ function FormDetailScreen({
                   >
                     {questionLabel(question, t)}
                   </DirectoryLink>
+                  <FollowUp
+                    blueprint={form.blueprint}
+                    question={question}
+                    lookups={lookups}
+                  />
                 </td>
                 <td>{format && name(format)}</td>
                 <td>

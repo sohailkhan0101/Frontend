@@ -248,6 +248,12 @@ it("supplies complete preview forms with valid rules and sample answers", async 
   const lookups = await store.lookups();
   const { items } = await store.forms({ page: 1, page_size: 20 });
   expect(items.length).toBeGreaterThanOrEqual(3);
+  const shift = await store.form(items[0].version_id);
+  const [evening, date, travel] = shift.blueprint.questions;
+  expect(date.visibility_group).toBe(travel.visibility_group);
+  expect(
+    evaluate(shift.blueprint, { [evening.question_key]: false }).visible,
+  ).toEqual([evening]);
   for (const item of items) {
     const { version_id, blueprint } = await store.form(item.version_id);
     const sample = store.exampleAnswers(version_id);

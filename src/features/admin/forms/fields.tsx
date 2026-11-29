@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { Select } from "../../../components/ui/Select";
 import { usePreferences } from "../../../stores/preferences";
 import type { Scope } from "./model";
@@ -22,6 +22,7 @@ export function useName() {
 }
 export function Dropdown<T extends string>({
   label,
+  hint,
   value,
   onChange,
   items,
@@ -30,6 +31,7 @@ export function Dropdown<T extends string>({
   disabled,
 }: {
   label: string;
+  hint?: string;
   value: T | "";
   onChange: (value: T | "") => void;
   items: readonly { value: T; label: string; disabled?: boolean }[];
@@ -40,6 +42,7 @@ export function Dropdown<T extends string>({
   return (
     <Select
       label={label}
+      hint={hint}
       value={value}
       onValueChange={(value) => onChange(value as T | "")}
       searchable={searchable}
@@ -56,6 +59,7 @@ export function Dropdown<T extends string>({
 }
 export function Text({
   label,
+  hint,
   value,
   onChange,
   multiline,
@@ -66,6 +70,7 @@ export function Text({
   step,
 }: {
   label: string;
+  hint?: string;
   value: string | number;
   onChange?: (value: string) => void;
   multiline?: boolean;
@@ -75,10 +80,22 @@ export function Text({
   min?: number;
   step?: string | number;
 }) {
-  const props = { value, dir, required, readOnly: !onChange };
+  const hintId = useId();
+  const props = {
+    value,
+    dir,
+    required,
+    readOnly: !onChange,
+    "aria-describedby": hint ? hintId : undefined,
+  };
   return (
     <label className="forms-field">
       <span>{label}</span>
+      {hint && (
+        <span id={hintId} className="forms-answer-hint">
+          {hint}
+        </span>
+      )}
       {multiline ? (
         <textarea
           {...props}

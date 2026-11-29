@@ -485,7 +485,9 @@ export function DefinitionEditor({
   const [tab, setTab] = useState<"details" | "questions" | "rules">(
     start ? "questions" : "details",
   );
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(
+    !!record && record.status !== "draft" && !context,
+  );
   const [picker, setPicker] = useState(start?.kind === "bank");
   const [openQuestion, setOpenQuestion] = useState(
     start?.kind === "question" ? start.key : (newEntry?.question_key ?? ""),
@@ -644,6 +646,7 @@ export function DefinitionEditor({
     return (
       <FormPreviewScreen
         blueprint={blueprint}
+        lookups={lookups}
         onBack={() => setPreview(false)}
       />
     );
@@ -669,7 +672,7 @@ export function DefinitionEditor({
       }
     >
       {context && <p>{context.label}</p>}
-      {record && (
+      {record && (editable || context) && (
         <VersionBar
           record={record}
           lookups={lookups}
@@ -1066,7 +1069,7 @@ export function DefinitionEditor({
           </div>
         </form>
       )}
-      {!editable && (
+      {!editable && context && (
         <div>
           <Button
             type="button"
@@ -1077,7 +1080,7 @@ export function DefinitionEditor({
           </Button>
         </div>
       )}
-      {record && !context && (
+      {record && !context && editable && (
         <div>
           <Button
             type="button"
@@ -1096,6 +1099,14 @@ export function DefinitionEditor({
       {record && !context && settingsOpen && (
         <section className="forms-card forms-stack">
           <h2>{t("Library settings", "إعدادات المكتبة")}</h2>
+          {!editable && (
+            <p className="forms-hint">
+              {t(
+                "Use Edit form to change library settings. To change published questions, instructions, or rules, create a revision from the form.",
+                "استخدم تعديل النموذج لتغيير إعدادات المكتبة. لتغيير الأسئلة أو التعليمات أو القواعد المنشورة، أنشئ نسخة جديدة من صفحة النموذج.",
+              )}
+            </p>
+          )}
           <LibrarySettings settings={settings} onChange={setSettings} />
           <Check
             label={t("Active form", "نموذج نشط")}
@@ -1127,7 +1138,8 @@ export function DefinitionEditor({
               variant="ghost"
               onClick={() => {
                 setSettings(record.settings);
-                setSettingsOpen(false);
+                if (editable) setSettingsOpen(false);
+                else onClose();
               }}
               disabled={operation.busy}
             >
@@ -1176,6 +1188,7 @@ export function VersionBar({
   onAction,
   customPublish,
   blockPublish,
+  actionsOnly = false,
 }: {
   record: BankDetail | FormDetail;
   lookups: Lookups;
@@ -1183,18 +1196,21 @@ export function VersionBar({
   onAction: (action: "publish" | "revise" | "retire") => void;
   customPublish?: () => void;
   blockPublish?: boolean;
+  actionsOnly?: boolean;
 }) {
   const t = useFormsText();
   const state = lookups.version_statuses.find(
     (row) => row.code === record.status,
   );
   return (
-    <div className="forms-between">
-      <span className="forms-badge">
-        {t("Version", "النسخة")} {record.version_number}
-        {state && " · " + t(state.name_en, state.name_ar)}
-      </span>
-      <div className="forms-inline">
+    <div className={actionsOnly ? undefined : "forms-between"}>
+      {!actionsOnly && (
+        <span className="forms-badge">
+          {t("Version", "النسخة")} {record.version_number}
+          {state && " · " + t(state.name_en, state.name_ar)}
+        </span>
+      )}
+      <div className={actionsOnly ? "forms-action-list" : "forms-inline"}>
         {record.status === "draft" && (
           <Button
             type="button"
