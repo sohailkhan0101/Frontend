@@ -10,6 +10,7 @@ import { ReviewSession } from "./ReviewSession";
 
 import { usePreferences } from "../../stores/preferences";
 import { taxonomyApi } from "../admin/taxonomy/api";
+import { previewLocations } from "../../development/fixtures/locations";
 import { referenceDataApi } from "../../api/reference-data.api";
 import {
   reviewsApi,
@@ -265,7 +266,7 @@ function ReviewDetail({
     queryFn: () => store.read(row.id, "changes", r!.submission_id),
   });
   const data = r?.submitted_details ?? {},
-    role = obj(data.role),
+    role = obj(data.role ?? data.role_preference),
     roleId = String(role.taxonomy_role_id || role.id || "");
   const roleName = useQuery({
     queryKey: ["role", roleId],
@@ -273,11 +274,12 @@ function ReviewDetail({
     queryFn: () => taxonomyApi.detail(roleId),
   });
   const person = obj(data.personal ?? data.personal_details);
+  const locations = preview ? previewLocations : referenceDataApi;
   const countryId = String(person.residence_country_id ?? "");
   const regions = useQuery({
-    queryKey: ["review-regions", countryId],
-    enabled: !preview && !!countryId && !!person.region_id,
-    queryFn: () => referenceDataApi.regions(countryId),
+    queryKey: ["review-regions", preview, countryId],
+    enabled: !!countryId && !!person.region_id,
+    queryFn: () => locations.regions(countryId),
   });
   const levels = useQuery({
     queryKey: ["review-education-levels"],
@@ -295,16 +297,27 @@ function ReviewDetail({
     queryFn: documentsApi.types,
   });
   const countries = useQuery({
-    queryKey: ["countries"],
-    enabled: !preview && !!r && row.review_scope === "profile",
-    queryFn: () => referenceDataApi.countries(),
+    queryKey: ["review-countries", preview],
+    enabled: !!r && row.review_scope === "profile",
+    queryFn: () => locations.countries(),
   });
   const cities = useQuery({
-    queryKey: ["city-names"],
+    queryKey: [
+      "review-cities",
+      preview,
+      countryId,
+      person.region_id,
+      !!data.work_preferences,
+    ],
     enabled:
-      !preview &&
-      (!!person.city_id || Array.isArray(obj(data.work_preferences).city_ids)),
-    queryFn: () => referenceDataApi.cities(undefined, undefined),
+      !!person.city_id || Array.isArray(obj(data.work_preferences).city_ids),
+    queryFn: () =>
+      locations.cities(
+        data.work_preferences ? undefined : countryId || undefined,
+        data.work_preferences
+          ? undefined
+          : (person.region_id as string | undefined),
+      ),
   });
   const names: Record<string, string> = {};
   cities.data?.cities.forEach((c) => {
@@ -317,7 +330,7 @@ function ReviewDetail({
     );
   countries.data?.countries.forEach((c) => {
     names[c.id] = (ar ? c.name_ar : c.name_en) || c.name_en;
-    names["nationality_id:" + c.id] = names["nationality_country_id:" + c.id] =
+    names["nationality_id:" + c.id] =
       (ar ? c.nationality_name_ar : c.nationality_name_en) || names[c.id];
   });
   for (const item of [

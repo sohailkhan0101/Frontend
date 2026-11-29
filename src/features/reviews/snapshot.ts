@@ -46,11 +46,38 @@ export function snapshot(
           : value)
     );
   };
-  function walk(value: unknown, path: string[], section: string) {
+  // Expanded references in a submission preserve the label from that revision.
+  const referenceKeys: Record<string, string> = {
+    nationality_country: "nationality_country_id",
+    residence_country: "residence_country_id",
+    city: "city_id",
+    region: "region_id",
+    education_level: "education_level_id",
+    role: "taxonomy_role_id",
+    country: "country_id",
+    language: "language_reference_id",
+    document_type: "document_type_id",
+  };
+  function walk(
+    value: unknown,
+    path: string[],
+    section: string,
+    savedLabel?: string,
+  ) {
     const key = path.at(-1)!;
     if (uuid.test(key) || key === "code" || key === "forms") return;
     if (key === "id" || key === "slug" || /(_slug|_code|_version)$/.test(key))
       return;
+    if (
+      [
+        "created_at",
+        "updated_at",
+        "declared_at",
+        "profile_completed_at",
+      ].includes(key)
+    )
+      return;
+    if (path[0] === "identity_document" && value == null) return;
     const record = obj(value);
     if (
       Array.isArray(value) &&
@@ -66,8 +93,20 @@ export function snapshot(
         !record.document_id
       )
         walk(record.id, [...path, "document_id"], section);
-      for (const [k, v] of Object.entries(record))
-        walk(v, [...path, k], section);
+      for (const [k, v] of Object.entries(record)) {
+        const refKey = referenceKeys[k];
+        if (refKey && typeof v === "object" && v !== null) {
+          const label = local(obj(v), "name", ar);
+          if (label && !record[refKey]) walk(label, [...path, k], section);
+          if (label || record[refKey]) continue;
+        }
+        const relation = Object.keys(referenceKeys).find(
+          (name) => referenceKeys[name] === k,
+        );
+        const related = relation ? obj(record[relation]) : {};
+        const label = local(related, "name", ar);
+        walk(v, [...path, k], section, label || undefined);
+      }
       return;
     }
     const isRef = /_ids?$/.test(key);
@@ -92,19 +131,23 @@ export function snapshot(
     )
       return;
     const display = (v: unknown) =>
-      isRef
-        ? (Array.isArray(v) ? v : [v])
-            .map(
-              (x) =>
-                lookup[key + ":" + String(x)] ||
-                lookup[String(x)] ||
-                unavailable,
-            )
-            .join(", ")
-        : ["payment_method", "proficiency_level"].includes(key) &&
-            typeof v === "string"
-          ? word(v, ar)
-          : format(v);
+      v == null
+        ? "—"
+        : savedLabel && v === value
+          ? savedLabel
+          : isRef
+            ? (Array.isArray(v) ? v : [v])
+                .map(
+                  (x) =>
+                    lookup[key + ":" + String(x)] ||
+                    lookup[String(x)] ||
+                    unavailable,
+                )
+                .join(", ")
+            : ["payment_method", "proficiency_level"].includes(key) &&
+                typeof v === "string"
+              ? word(v, ar)
+              : format(v);
     const file =
       key.endsWith("document_id") && typeof value === "string"
         ? { id: value }
@@ -133,8 +176,27 @@ export function snapshot(
       changePaths: [path.join(".")],
     });
   }
-  for (const [k, v] of Object.entries(data))
-    walk(v, [k], k === "role" ? word("taxonomy_role_id", ar) : word(k, ar));
+  for (const [k, v] of Object.entries(data)) {
+    if (k === "progress") {
+      const progress = obj(v);
+      const contact = obj(data.contact);
+      for (const key of ["email", "phone_e164"])
+        if (
+          progress[key] &&
+          !contact[key] &&
+          !(key === "phone_e164" && contact.mobile_number)
+        )
+          walk(progress[key], [k, key], word("contact", ar));
+    } else {
+      walk(
+        v,
+        [k],
+        ["role", "role_preference"].includes(k)
+          ? word("taxonomy_role_id", ar)
+          : word(k, ar),
+      );
+    }
+  }
   list(data.forms).forEach((input, fi) => {
     const form = obj(input),
       bp = obj(form.blueprint),

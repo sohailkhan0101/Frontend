@@ -106,3 +106,34 @@ it("sends only the inspected revision and selected corrections", async () => {
     ],
   );
 });
+
+it("shows submitted country, region and city labels separately and only includes supplied identity dates", () => {
+  const data = {
+    personal_details: {
+      nationality_country_id: "a",
+      nationality_country: { name_en: "Egypt", name_ar: "مصر" },
+      residence_country_id: "b",
+      region_id: "c",
+      city_id: "d",
+    },
+    identity_document: { identity_type: "passport", expires_on: null },
+    educations: [{ education_level: { name_en: "Bachelor’s degree" } }],
+    forms: [],
+  };
+  const fields = snapshot(data, false, {
+    b: "Saudi Arabia",
+    c: "Makkah",
+    d: "Jeddah",
+  });
+  expect(fields.map((f) => f.value)).toEqual([
+    "Egypt",
+    "Saudi Arabia",
+    "Makkah",
+    "Jeddah",
+    "Passport",
+    "Bachelor’s degree",
+  ]);
+  expect(
+    snapshot({ identity_document: { expires_on: "2030-04-15" } }, false)[0],
+  ).toMatchObject({ title: "Expiry date", value: "2030-04-15" });
+});

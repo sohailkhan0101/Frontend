@@ -75,8 +75,11 @@ function seed(
               full_name_ar: name[1],
               date_of_birth: "1992-04-15",
               gender: id === "sample-profile-two" ? "female" : "male",
-              nationality: "Saudi",
-              residence: "Riyadh",
+              nationality_country_id: "preview-eg",
+              nationality_country: { name_en: "Egypt", name_ar: "مصر" },
+              residence_country_id: "preview-sa",
+              region_id: "preview-makkah",
+              city_id: "preview-city-jeddah",
               height_cm: 174,
               weight_kg: 70,
             },
@@ -87,19 +90,28 @@ function seed(
             identity_document: {
               document_type: "national_id",
               document_number_masked: "••••••4821",
-              expiry_date: "2030-04-15",
               document_id: docId,
             },
             health_declaration: {
               has_disability: false,
               has_chronic_condition: false,
             },
-            work_preferences: { preferred_work_times: ["morning", "evening"] },
             educations: [
               {
-                specialization: "Event management",
-                institution_name: "King Saud University",
-                completion_year: 2014,
+                education_level: {
+                  name_en: "Bachelor’s degree",
+                  name_ar: "بكالوريوس",
+                },
+              },
+            ],
+            documents: [
+              {
+                id: "sample-credential",
+                original_filename: "first-aid-certificate.txt",
+                document_type: {
+                  name_en: "First aid certificate",
+                  name_ar: "شهادة إسعافات أولية",
+                },
               },
             ],
             languages: [
@@ -114,7 +126,7 @@ function seed(
               iban_certificate_document_id: "sample-iban-certificate",
             },
             role,
-            forms: [form],
+            forms: [],
           }
         : { role, forms: [form] },
     changes: null,
@@ -284,6 +296,13 @@ export const previewReviews: AdminStore = {
     return structuredClone(r);
   },
   async document(_reviewId, documentId) {
+    if (documentId === "sample-credential")
+      return new Blob(
+        [
+          "First aid certificate — fictional training record for the profile preview.",
+        ],
+        { type: "text/plain" },
+      );
     const source =
       documentId === passportDocId
         ? passportImage
