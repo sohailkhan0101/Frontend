@@ -11,7 +11,12 @@
 .master-data-toolbar select { min-width: 112px; padding: 0 10px; }
 .master-check { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; }
 .master-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--field-radius); }
-.master-table { width: 100%; border-collapse: collapse; text-align: start; }
+.master-table { width: 100%; min-width: 720px; table-layout: fixed; border-collapse: collapse; text-align: start; }
+.master-table th:nth-child(1), .master-table td:nth-child(1) { width: 28%; }
+.master-table th:nth-child(2), .master-table td:nth-child(2) { width: 180px; }
+.master-table th:nth-last-child(2), .master-table td:nth-last-child(2) { width: 120px; }
+.master-table th:last-child, .master-table td:last-child { width: 124px; }
+.master-table td { overflow-wrap: anywhere; }
 .master-table th, .master-table td { padding: 13px 16px; border-bottom: 1px solid var(--border); text-align: start; vertical-align: middle; }
 .master-table th { background: var(--lav-100); color: var(--secondary); font-size: 12px; text-transform: uppercase; }
 .master-table tr:last-child td { border-bottom: 0; }
