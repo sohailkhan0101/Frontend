@@ -81,7 +81,7 @@
 .admin-staff { padding: clamp(16px, 3vw, 28px); background: var(--surface); border: 1px solid var(--border); border-radius: var(--field-radius); }
 .admin-staff form { display: grid; gap: 18px; max-width: 32rem; margin-top: 24px; }
 .admin-staff label { display: grid; gap: 6px; font-weight: 600; }
-.admin-staff input, .admin-staff select { font: inherit; font-weight: 400; min-width: 0; padding: 10px 12px; color: var(--text); border: 1px solid var(--border); border-radius: var(--field-radius); background: var(--surface); }
+.admin-staff input, .admin-staff select, .staff-search input { font: inherit; font-weight: 400; min-width: 0; padding: 10px 12px; color: var(--text); border: 1px solid var(--border); border-radius: var(--field-radius); background: var(--surface); }
 .admin-staff .admin-create, .staff-pagination nav button { justify-self: start; padding: 10px 18px; border: 1px solid var(--border); border-radius: var(--field-radius); cursor: pointer; }
 .admin-staff .admin-create { background: var(--primary); color: white; font-weight: 600; }
 .admin-staff [role="alert"] { color: var(--error); }
@@ -93,9 +93,10 @@
 .staff-tools, .staff-pagination { justify-content: space-between; }
 .staff-tools { flex: none; gap: 12px; margin-bottom: 8px; }
 .staff-tools .admin-create { flex: none; min-height: 44px; white-space: nowrap; }
-.admin-staff .staff-search { position: relative; display: flex; flex: 0 1 18rem; min-width: 0; align-items: center; }
+.admin-main .staff-search { position: relative; display: flex; flex: 0 1 18rem; min-width: 0; align-items: center; }
 .staff-search svg { position: absolute; inset-inline-start: 10px; color: var(--muted); pointer-events: none; }
 .staff-search input { height: 44px; width: 100%; padding-inline-start: 36px; }
+.staff-search input:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .admin-main .staff-source { margin-block: 16px 8px; font-size: 13px; }
 .staff-table { table-layout: fixed; width: 100cqi; max-width: 100%; border-collapse: collapse; text-align: start; background: var(--surface); }
 .staff-table th, .staff-table td { text-align: start; padding: 13px clamp(8px, 2vw, 20px); border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
