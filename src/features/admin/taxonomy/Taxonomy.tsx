@@ -288,7 +288,7 @@ function Screen({
   function branchUrl(target: Collection, params: Record<string, string> = {}) {
     return taxonomyUrl(target, { ...params, origin });
   }
-  const trail = [{ text: name(origin), url: taxonomyUrl(origin) }];
+  const trail: { text: string; url: string }[] = [{ text: name(origin), url: taxonomyUrl(origin) }];
   if (initialCategory && origin === "categories")
     trail.push({
       text: lookupName("categories", initialCategory) || name("subcategories"),
