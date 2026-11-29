@@ -32,6 +32,8 @@ import {
   categoryName,
   countOpenJobsPerCategory,
   parseCategoryParam,
+  matchesCategorySearch,
+  normalizeArabic,
 } from "./jobCategories";
 import { getCategoryTintStyle } from "../../utils/category-tint";
 
@@ -43,9 +45,9 @@ const jobTabs = [
 type JobTab = (typeof jobTabs)[number]["id"];
 
 const jobFilters = [
-  { field: "cityEn", localized: "cityAr", label: "jobLocations" },
-  { field: "industryEn", localized: "industryAr", label: "jobIndustries" },
-  { field: "roleEn", localized: "roleAr", label: "jobRoles" },
+  { field: "cityEn", localized: "cityAr", label: "jobLocations", searchLabel: "searchJobLocations" },
+  { field: "industryEn", localized: "industryAr", label: "jobIndustries", searchLabel: "searchJobIndustries" },
+  { field: "roleEn", localized: "roleAr", label: "jobRoles", searchLabel: "searchJobRoles" },
 ] as const;
 
 type FilterField = (typeof jobFilters)[number]["field"];
@@ -134,6 +136,24 @@ export function JobsPage({
   // Search & filter state
   const [activeTab, setActiveTab] = useState<JobTab>("latest");
   const [searchQuery, setSearchQuery] = useState("");
+  const [filterQueries, setFilterQueries] = useState({ category: "", cityEn: "", industryEn: "", roleEn: "" });
+
+  function filterSearch(field: FilterField | "category", label: string) {
+    return (
+      <input
+        className="jobs-filter-search"
+        type="search"
+        aria-label={label}
+        placeholder={label}
+        value={filterQueries[field]}
+        onChange={event => {
+          const value = event.currentTarget.value;
+          setFilterQueries(previous => ({ ...previous, [field]: value }));
+        }}
+      />
+    );
+  }
+
   const [selections, setSelections] = useState(emptySelections);
   const [savedJobIds, setSavedJobIds] = useState<Set<string>>(new Set());
   const [visibleCount, setVisibleCount] = useState(15);
@@ -181,16 +201,23 @@ export function JobsPage({
       .sort((a, b) => a.sortOrder - b.sortOrder);
   }, [openCategoryCounts]);
 
+  const visibleCategories = chipCategories.filter(cat => matchesCategorySearch(cat, filterQueries.category));
+
   const filterGroups = useMemo(() => jobFilters.map((filter) => {
     const choices = new Map<string, string>();
     for (const job of jobs) {
       const value = job[filter.field];
       if (job.status === "open" && value) {
-        choices.set(value, locale === "ar" ? job[filter.localized] || value : value);
+        choices.set(value, job[filter.localized] || value);
       }
     }
-    return { ...filter, choices: [...choices].sort((a, b) => a[1].localeCompare(b[1], locale)) };
-  }), [jobs, locale]);
+    const query = normalizeArabic(filterQueries[filter.field]);
+    const options = Array.from(choices)
+      .filter(([en, ar]) => normalizeArabic(en).includes(query) || normalizeArabic(ar).includes(query))
+      .map(([en, ar]) => [en, locale === "ar" ? ar : en] as const)
+      .sort((a, b) => a[1].localeCompare(b[1], locale));
+    return { ...filter, choices: options };
+  }), [jobs, locale, filterQueries]);
 
   function toggleFilter(field: FilterField, value: string) {
     setSelections(previous => {
@@ -309,6 +336,7 @@ export function JobsPage({
   const handleClearFilters = () => {
     setSearchQuery("");
     setSelections(emptySelections);
+    setFilterQueries({ category: "", cityEn: "", industryEn: "", roleEn: "" });
     setActiveNavCategory("all");
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
@@ -404,7 +432,7 @@ export function JobsPage({
                 {activeCategoryObj && <small>{categoryName(activeCategoryObj, locale)}</small>}
                 <ChevronDown size={16} aria-hidden="true" />
               </summary>
-              {/* Categories Filter List */}
+              {filterSearch("category", t("searchCategoriesPlaceholder"))}
               <div
                 className="jobs-sidebar-category-list"
                 role="group"
@@ -426,7 +454,7 @@ export function JobsPage({
                 </button>
 
                 {/* Categories with open jobs */}
-                {chipCategories.map((cat) => {
+                {visibleCategories.map((cat) => {
                   const isSelected = activeNavCategory === cat.code;
                   const name = categoryName(cat, locale);
                   const count = openCategoryCounts[cat.code] || 0;
@@ -458,6 +486,8 @@ export function JobsPage({
                 })}
               </div>
 
+              {visibleCategories.length === 0 && <p role="status">{t("noCategoriesFound")}</p>}
+
               {/* "All categories" modal trigger button */}
               <button
                 ref={allCategoriesBtnRef}
@@ -471,13 +501,15 @@ export function JobsPage({
                 <span>{t("allCategoriesBtn")}</span>
               </button>
             </details>
-            {filterGroups.map(({ field, label, choices }) => (
+            {filterGroups.map(({ field, label, searchLabel, choices }) => (
               <details key={field} className="jobs-filter-group">
                 <summary>
                   {t(label)}
                   {selections[field].length > 0 && <small>{selections[field].length}</small>}
                   <ChevronDown size={16} aria-hidden="true" />
                 </summary>
+                {filterSearch(field, t(searchLabel))}
+                {choices.length === 0 && <p role="status">{t("noFilterOptions")}</p>}
                 <div className="jobs-filter-options">
                   {choices.map(([value, name]) => (
                     <label key={value}>

@@ -53,6 +53,10 @@ export const jobsMessages = {
   topCitiesStat: ["Riyadh · Jeddah · AlUla", "الرياض · جدة · العلا"],
 
   // Search & Filters
+  searchJobLocations: ["Search locations", "ابحث عن موقع"],
+  searchJobIndustries: ["Search industries", "ابحث عن قطاع"],
+  searchJobRoles: ["Search roles", "ابحث عن دور وظيفي"],
+  noFilterOptions: ["No matching options", "لا توجد خيارات مطابقة"],
   jobLocations: ["Locations", "المواقع"],
   jobIndustries: ["Industries", "القطاعات"],
   jobRoles: ["Roles", "الأدوار الوظيفية"],

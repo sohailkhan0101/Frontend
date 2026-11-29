@@ -4625,8 +4625,20 @@ dialog p {
   animation: sidebarSlideIn 0.65s 0.15s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-.jobs-filter-group {
+.jobs-filter-group + .jobs-filter-group {
   border-top: 1px solid var(--border);
+}
+
+.jobs-filter-search {
+  width: 100%;
+  min-width: 0;
+  margin-block: 0 8px;
+  padding: 8px 10px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--field-radius);
+  font: inherit;
 }
 
 .jobs-filter-group summary {
@@ -4689,8 +4701,6 @@ dialog p {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--lav-200);
 }
 
 .jobs-sidebar-title-wrap {
