@@ -1,3 +1,4 @@
+import { DateField } from "../../../components/forms/DateField";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ShieldCheck } from "lucide-react";
@@ -226,14 +227,14 @@ function PaymentEditor() {
                 }}
               />
               {file && type?.requires_expiry && (
-                <Input
+                <DateField
                   required
                   label={t("expiryDate")}
                   error={errors.expires_on ? t(errors.expires_on) : undefined}
-                  type="date"
+                  min={new Date().toISOString().slice(0, 10)}
                   value={expires}
-                  onChange={(e) => {
-                    setExpires(e.target.value);
+                  onChange={(value) => {
+                    setExpires(value);
                     clearServerError("expires_on");
                   }}
                 />

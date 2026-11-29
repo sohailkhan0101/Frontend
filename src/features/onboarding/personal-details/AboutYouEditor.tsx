@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -204,7 +205,7 @@ export function AboutYouEditor() {
           issues[kind] = t("reportFileInvalid");
         else if (
           type.requires_expiry &&
-          (!draft.expiresOn ||
+          (!z.iso.date().safeParse(draft.expiresOn).success ||
             draft.expiresOn < new Date().toISOString().slice(0, 10))
         )
           issues[kind] = t("reportExpiryRequired");

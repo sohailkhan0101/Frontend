@@ -1,5 +1,6 @@
+import { DateField } from "../../../components/forms/DateField";
 import { FileUpload } from "../../../components/forms/FileUpload";
-import { Input, Alert } from "../../../components/ui/primitives";
+import { Alert } from "../../../components/ui/primitives";
 import { usePreferences } from "../../../stores/preferences";
 import { formatFileSize } from "../../../utils/file-validation";
 import type { DocumentType, WorkerDocument } from "../../../types/worker";
@@ -67,15 +68,12 @@ export function HealthReportUpload({
         onChange={(file) => onChange({ ...draft, file, documentId: "" })}
       />
       {type.requires_expiry && draft.file && (
-        <Input
+        <DateField
           label={t("expiryDate")}
           required
-          type="date"
           min={new Date().toISOString().slice(0, 10)}
           value={draft.expiresOn}
-          onChange={(event) =>
-            onChange({ ...draft, expiresOn: event.target.value })
-          }
+          onChange={(value) => onChange({ ...draft, expiresOn: value })}
         />
       )}
       {draft.file && <p className="field-hint">{t("reportWillUpload")}</p>}

@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { usePreferences } from "../../../stores/preferences";
 import { latestAdultBirthDate } from "../../../utils/birth-date";
 import { usePreview } from "../../../development/PreviewContext";
@@ -9,12 +10,16 @@ import { allowsNumericInput } from "../../../utils/numeric-input";
 export function PersonalDetails() {
   const p = usePreview();
   const { t } = usePreferences();
-  const underage = Boolean(p.values.birth && p.values.birth > latestAdultBirthDate());
+  let birthError: string | undefined;
+  if (p.values.birth) {
+    if (!z.iso.date().safeParse(p.values.birth).success) birthError = t("validBirthDate");
+    else if (p.values.birth > latestAdultBirthDate()) birthError = t("minimumAge");
+  }
   return (
     <>
       <AboutYouFields
         values={p.values}
-        errors={underage ? { birth: t("minimumAge") } : undefined}
+        errors={{ birth: birthError }}
         locationSource={previewLocations}
         set={(name, value) => {
           if (
@@ -34,7 +39,7 @@ export function PersonalDetails() {
           />
         )}
       />
-      <StepActions to="work" disabled={underage} />
+      <StepActions to="work" disabled={!!birthError} />
     </>
   );
 }

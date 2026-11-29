@@ -10,7 +10,8 @@ import {
 } from "../../../components/ui/primitives";
 import { usePreferences } from "../../../stores/preferences";
 import { LocationFields } from "./LocationFields";
-import { BirthDateField } from "../../../components/forms/BirthDateField";
+import { DateField } from "../../../components/forms/DateField";
+import { latestAdultBirthDate } from "../../../utils/birth-date";
 export function AboutYouFields({
   values,
   set,
@@ -121,7 +122,11 @@ export function AboutYouFields({
               <option value="male">{t("male")}</option>
               <option value="female">{t("female")}</option>
             </Select>
-            <BirthDateField
+            <DateField
+              label={t("birth")}
+              name="birth"
+              required
+              max={latestAdultBirthDate()}
               value={values.birth || ""}
               onChange={(value) => set("birth", value)}
               error={errors.birth}

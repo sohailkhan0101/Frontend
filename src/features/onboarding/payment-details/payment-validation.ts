@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { Bank } from "../../../api/payment.api";
 import type { DocumentType, WorkerDocument } from "../../../types/worker";
 import type { MessageKey } from "../../../i18n/messages";
@@ -52,7 +53,7 @@ export function paymentFieldErrors({
   if (
     file &&
     type?.requires_expiry &&
-    (!expires || expires < new Date().toISOString().slice(0, 10))
+    (!z.iso.date().safeParse(expires).success || expires < new Date().toISOString().slice(0, 10))
   )
     errors.expires_on = "reportExpiryRequired";
   return errors;

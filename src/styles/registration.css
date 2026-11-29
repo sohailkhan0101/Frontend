@@ -398,15 +398,17 @@
   color: #602579;
 }
 
-.birth-date-field input[type="date"] {
+.date-field input {
   padding-inline-end: 48px;
+  scroll-margin-block-start: 130px;
 }
 
-.birth-date-field input::-webkit-calendar-picker-indicator {
-  display: none;
+[dir="rtl"] .date-field input {
+  padding-left: 48px;
+  padding-right: 16px;
 }
 
-.birth-calendar-trigger {
+.date-calendar-trigger {
   position: absolute;
   inset-inline-end: 5px;
   top: 50%;
@@ -418,21 +420,31 @@
   color: var(--primary);
 }
 
-.birth-date-field dialog {
+.date-calendar {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  max-width: calc(100vw - 12px);
+  overflow: auto;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: var(--field-radius);
+  box-shadow: 0 8px 24px #38204520;
   width: fit-content;
   padding: clamp(12px, 3vw, 24px);
 }
 
-.birth-date-field .rdp-root {
+.date-calendar .rdp-root {
   --rdp-accent-color: var(--primary);
   --rdp-accent-background-color: var(--brand-soft);
-  --rdp-day-width: clamp(32px, 10vw, 44px);
+  --rdp-day-width: clamp(30px, 9vw, 40px);
   --rdp-day-height: 40px;
   --rdp-day_button-width: var(--rdp-day-width);
   --rdp-day_button-height: 40px;
 }
 
-.birth-date-field .rdp-dropdown_root {
+.date-calendar .rdp-dropdown_root {
   padding: 4px 6px;
   border-radius: 6px;
   background: var(--brand-soft);
