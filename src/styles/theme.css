@@ -784,7 +784,7 @@ a {
 
 /* Keep numeric values such as 25 intact in compact two-column fields. */
 .input-wrap:has(input[type="number"]) {
-  min-width: 142px;
+  min-width: 120px;
 }
 
 .input-wrap select {
@@ -2716,7 +2716,7 @@ dialog p {
 }
 
 .custom-select {
-  min-width: 142px;
+  min-width: 112px;
 }
 
 .select-trigger>span {
@@ -2762,7 +2762,7 @@ dialog p {
   background: var(--elevated);
   color: var(--text);
   box-shadow: 0 12px 36px #15132925;
-  min-width: 142px;
+  min-width: 112px;
 }
 
 .select-option {
