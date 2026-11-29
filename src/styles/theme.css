@@ -782,6 +782,11 @@ a {
   padding-inline-end: 60px;
 }
 
+/* Keep numeric values such as 25 intact in compact two-column fields. */
+.input-wrap:has(input[type="number"]) {
+  min-width: 142px;
+}
+
 .input-wrap select {
   appearance: none;
   padding-inline-end: 38px;
@@ -2710,6 +2715,10 @@ dialog p {
   font-size: 13px;
 }
 
+.custom-select {
+  min-width: 142px;
+}
+
 .select-trigger>span {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2753,6 +2762,7 @@ dialog p {
   background: var(--elevated);
   color: var(--text);
   box-shadow: 0 12px 36px #15132925;
+  min-width: 142px;
 }
 
 .select-option {
@@ -2768,7 +2778,8 @@ dialog p {
 }
 
 .select-option>span {
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
+  white-space: nowrap;
 }
 
 .select-option.active {
@@ -4390,8 +4401,9 @@ dialog p {
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   align-items: center;
   gap: clamp(28px, 5vw, 82px);
-  margin-inline: clamp(16px, 4vw, 40px);
-  padding: clamp(28px, 5vw, 76px);
+  margin: 18px clamp(16px, 4vw, 40px) 0;
+  padding-block: clamp(28px, 3.5vw, 56px);
+  padding-inline: clamp(28px, 5vw, 76px);
   border: 1px solid var(--border);
   border-radius: clamp(22px, 3.2vw, 46px);
   --jobs-hero-fade: 90deg;
