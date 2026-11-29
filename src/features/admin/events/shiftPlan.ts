@@ -49,12 +49,6 @@ export function newDate(day: string): PlannedDate {
     status: "scheduled",
   };
 }
-export function repeatOn(day: string, group: PlannedShift): PlannedDate {
-  const source = group.occurrences.find((o) => o.status === "scheduled");
-  return source && !invalidOccurrence(source)
-    ? copyShiftDate(day, source)
-    : newDate(day);
-}
 export function copyShiftDate(day: string, source: PlannedDate): PlannedDate {
   const sourceDay = localDateTime(source.starts_at).slice(0, 10);
   const delta = Date.parse(day) - Date.parse(sourceDay);

@@ -104,6 +104,9 @@ dialog:has(.posting-question-picker) {
   max-height: 12rem;
   overflow-y: auto;
 }
+.shift-planner .forms-field input {
+  min-block-size: 48px;
+}
 .shift-copy-dates {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));

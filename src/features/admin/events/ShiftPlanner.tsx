@@ -3,13 +3,12 @@ import { DuplicateShiftDialog } from "./DuplicateShiftDialog";
 import { DateField } from "../../../components/forms/DateField";
 import { Button } from "../../../components/ui/primitives";
 import { displayDate } from "../../../utils/date-format";
-import { Bilingual, Dropdown, Text, useFormsText } from "../forms/fields";
+import { Bilingual, Text, useFormsText } from "../forms/fields";
 import {
   addDays,
   invalidOccurrence,
   localDateTime,
   newDate,
-  repeatOn,
   validDay,
   type PlannedShift,
   type PlannedDate,
@@ -288,30 +287,6 @@ export function ShiftPlanner({ groups, change, range, setRange }: Props) {
                 >
                   {t("Add shift", "إضافة وردية")}
                 </Button>
-                {groups.some((g) => g.name_en || g.name_ar) && (
-                  <Dropdown
-                    label={t("Reuse named shift", "إعادة استخدام وردية")}
-                    empty={t("Choose a shift…", "اختر وردية…")}
-                    value=""
-                    items={groups
-                      .filter((g) => g.name_en || g.name_ar)
-                      .map((g) => ({
-                        value: g.key,
-                        label:
-                          t(g.name_en, g.name_ar ?? "") ||
-                          g.name_en ||
-                          g.name_ar ||
-                          "",
-                      }))}
-                    onChange={(key) => {
-                      const g = groups.find((s) => s.key === key);
-                      if (g)
-                        update(g, {
-                          occurrences: [...g.occurrences, repeatOn(day, g)],
-                        });
-                    }}
-                  />
-                )}
               </div>
             </section>
           ))}
