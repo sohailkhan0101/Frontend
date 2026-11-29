@@ -82,7 +82,7 @@ The module IDs are stable planning identifiers. A contributor can take one modul
 | M02 | Worker onboarding and profile | Foundation | Foundation present | Onboarding, profile, documents, payment UI. Depends on M01 and reference data. |
 | M03 | Staff access and permissions | Phase 1 | Foundation present | Admin shell and staff access. Depends on authenticated Admin session and permission-aware navigation. |
 | M04 | Taxonomy | Phase 1 | Frontend implemented | Admin taxonomy browser/editor. Depends on M03 and taxonomy lookups. |
-| M05 | Shared reference data | Phase 2 | Planned | Admin master-data lists. Depends on M03 and seeded reference-data behavior. |
+| M05 | Master data | Phase 2 | Navigation prepared | Admin master-data lists. Depends on M03 and seeded reference-data behavior. Locations are read-only lookup data and are outside this Admin module. |
 | M06 | Profile and role reviews | Phase 3 | Planned | Admin review queue, evidence, comparison, decisions. Depends on M02, M03, and review revision contracts. |
 | M07 | Event and job publishing | Phase 4 | Planned | Admin event/job authoring and lifecycle. Depends on M04, M05, M08, and dynamic forms where attached. |
 | M08 | Public opportunity discovery | Phase 4 | Foundation present | Public jobs and details, currently using sample data in development. Depends on M04, M05, and public jobs contracts. |
@@ -161,11 +161,15 @@ The module IDs are stable planning identifiers. A contributor can take one modul
 
 **Current repository coverage.** The Admin panel includes the bilingual hierarchy, role editor, alternative names, role associations and six shared lists. Codes and slugs required for creation are generated internally. Only the occupational profile code appears in the UI. Codespaces supports an in-memory preview. Live backend acceptance remains pending.
 
-### M05 · Shared reference data
+### M05 · Master data
 
-**Purpose.** Maintain the bilingual choices used throughout worker, Admin, job, payment, and reporting workflows.
+**Purpose.** Maintain the bilingual choices used throughout worker, Admin, job, payment, and reporting workflows from the Admin Panel's **Master data** section.
 
-**Managed data.** Banks, currencies, languages, education levels, experience levels, identity types, upload document types, and their active/retired state. Countries, regions, and cities are seeded, searchable, and read-only in the application.
+**Managed data.** Banks, currencies, languages, education levels, experience levels, identity types, upload document types, and their active/retired state.
+
+**Navigation.** Master data appears below Forms & question bank in the Admin sidebar and expands using the same nested navigation pattern as Taxonomy. Its child entries are Languages, Education levels, Experience levels, Banks, Currencies, Identity document types, and Upload document types. Location data is not an Admin-managed M05 screen.
+
+Countries, regions, and cities are seeded lookup data used by worker and job workflows. They are outside the Master data management navigation and have no create, edit, retire, or delete controls for Admins.
 
 **Rules.** Codes are stable. New ordered records append automatically. Retired choices remain readable on existing records but do not appear in new selections. Document types carry allowed MIME types and expiry rules. The backend owns the upload limit and currency minor-unit policy.
 

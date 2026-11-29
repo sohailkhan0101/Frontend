@@ -9,6 +9,16 @@ import { Taxonomy, taxonomyUrl } from "./taxonomy/Taxonomy";
 import { collections, hierarchy, shared } from "./taxonomy/catalogue";
 import "./admin.css";
 
+const masterDataLinks = [
+  ["languages", ["Languages", "اللغات"]],
+  ["education-levels", ["Education levels", "المستويات التعليمية"]],
+  ["experience-levels", ["Experience levels", "مستويات الخبرة"]],
+  ["banks", ["Banks", "البنوك"]],
+  ["currencies", ["Currencies", "العملات"]],
+  ["identity-document-types", ["Identity document types", "أنواع وثائق الهوية"]],
+  ["document-types", ["Upload document types", "أنواع مستندات الرفع"]],
+] as const;
+
 export function AdminPanel() {
   const { section } = useParams();
   const { locale, setLocale } = usePreferences();
@@ -17,6 +27,9 @@ export function AdminPanel() {
   const [expanded, setExpanded] = useState<boolean>();
   const inTaxonomy = section === "taxonomy";
   const showTaxonomy = expanded ?? inTaxonomy;
+  const [masterExpanded, setMasterExpanded] = useState<boolean>();
+  const inMasterData = section === "master-data";
+  const showMasterData = masterExpanded ?? inMasterData;
   const ar = locale === "ar";
   const i = ar ? 1 : 0;
   const current = adminSections.find(item => item.slug === section);
@@ -47,6 +60,13 @@ export function AdminPanel() {
               {showTaxonomy && <div className="tax-nav-links">{[hierarchy,shared].map((group,index) => <div key={index}>
                 <strong>{index ? (ar ? "المصطلحات المشتركة" : "Shared terms") : (ar ? "التسلسل المهني" : "Occupational hierarchy")}</strong>
                 {group.map(k => <Link key={k} to={taxonomyUrl(k)} aria-current={inTaxonomy && (search.get("origin") || search.get("view") || "roles") === k ? "page" : undefined} onClick={() => setMenuOpen(false)}>{collections[k][i]}</Link>)}</div>)}</div>}
+            </div>
+          ) : slug === "master-data" ? (
+            <div key={slug} className="tax-nav">
+              <button className="tax-nav-toggle" data-active={inMasterData} aria-expanded={showMasterData} onClick={() => setMasterExpanded(!showMasterData)}><Icon size={18}/>{name[i]}<ChevronDown size={15}/></button>
+              {showMasterData && <div className="tax-nav-links"><div>
+                {masterDataLinks.map(([view, labels]) => <Link key={view} to={`/admin/master-data?view=${view}`} aria-current={inMasterData && search.get("view") === view ? "page" : undefined} onClick={() => setMenuOpen(false)}>{labels[i]}</Link>)}
+              </div></div>}
             </div>
           ) : (
             <NavLink key={slug} to={`/admin/${slug}`} onClick={() => setMenuOpen(false)}><Icon />{name[i]}</NavLink>

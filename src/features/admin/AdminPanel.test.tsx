@@ -21,6 +21,7 @@ it("opens the overview with entry points for staff access and taxonomy", () => {
   expect(html).toContain("<h1>Overview</h1>");
   expect(html).toContain('href="/admin/staff"');
   expect(html).toContain('href="/admin/taxonomy"');
+  expect(html).toContain("Master data");
 });
 
 it.each([["staff", "Staff access"], ["taxonomy", "Occupational roles"]])(
@@ -32,3 +33,11 @@ it.each([["staff", "Staff access"], ["taxonomy", "Occupational roles"]])(
     expect(html).toContain('aria-current="page"');
   }
 );
+
+it("expands master data with editable reference lists and no location management", () => {
+  const html = renderRoute("/admin/master-data");
+  expect(html).toContain("Languages");
+  expect(html).toContain("Education levels");
+  expect(html).toContain("Upload document types");
+  expect(html).not.toContain("Locations");
+});
