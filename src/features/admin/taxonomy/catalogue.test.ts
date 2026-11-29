@@ -105,7 +105,8 @@ it("finds a role by alias, hides an inactive branch, and rejects a stale edit", 
     { row_version: category.row_version, is_active: false },
     category.id,
   );
-  expect((await db.list("roles", {})).total).toBe(0);
+  expect((await db.list("roles", {category_id:category.id})).total).toBe(0);
+  expect((await db.list("roles", {})).total).toBeGreaterThan(0);
   await expect(db.remove("categories", category)).rejects.toMatchObject({
     status: 409,
   });

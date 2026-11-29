@@ -17,7 +17,7 @@ export function previewCatalogue(): Store {
   }
   function seed(c: Collection, name_en: string, name_ar: string, extra = {}) {
     const row = {
-      id: crypto.randomUUID(),
+      id: `preview-${c}-${table(c).length + 1}`,
       name_en,
       name_ar,
       is_active: true,
@@ -52,6 +52,81 @@ export function previewCatalogue(): Store {
     locale: "en",
     alias_term: "Audio Visual Technician",
     row_version: 1,
+  });
+  const stage = seed("subcategories", "Stage management", "إدارة المسرح", {
+    category_id: category,
+  });
+  const services = seed("categories", "Guest services", "خدمات الضيوف");
+  const reception = seed("subcategories", "Guest reception", "استقبال الضيوف", {
+    category_id: services,
+  });
+  const tickets = seed("subcategories", "Ticketing", "التذاكر", {
+    category_id: services,
+  });
+  const operations = seed("categories", "Event operations", "عمليات الفعاليات");
+  const logistics = seed("subcategories", "Site logistics", "لوجستيات الموقع", {
+    category_id: operations,
+  });
+  const venues = seed("subcategories", "Venue coordination", "تنسيق المواقع", {
+    category_id: operations,
+  });
+  const roles = [
+    [sub, "Lighting Technician", "فني إضاءة"],
+    [stage, "Stage Manager", "مدير المسرح"],
+    [stage, "Stage Assistant", "مساعد المسرح"],
+    [reception, "Guest Host", "مضيف الضيوف"],
+    [reception, "VIP Liaison", "منسق كبار الشخصيات"],
+    [tickets, "Ticketing Agent", "موظف تذاكر"],
+    [tickets, "Admissions Supervisor", "مشرف الدخول"],
+    [logistics, "Fleet Coordinator", "منسق الأسطول"],
+    [logistics, "Equipment Coordinator", "منسق المعدات"],
+    [venues, "Venue Supervisor", "مشرف الموقع"],
+    [venues, "Floor Coordinator", "منسق القاعة"],
+  ];
+  roles.forEach(([subcategory_id, en, ar], i) =>
+    seed("roles", en, ar, {
+      subcategory_id,
+      profile_code: "P" + String(i + 2).padStart(3, "0"),
+    }),
+  );
+  const terms: [Collection, string, string][] = [
+    ["skills", "Signal routing", "توجيه الإشارات"],
+    ["skills", "Stage coordination", "تنسيق المسرح"],
+    ["tags", "Technical crew", "الطاقم التقني"],
+    ["tags", "Guest-facing", "التعامل مع الضيوف"],
+    ["event-types", "Concert", "حفلة موسيقية"],
+    ["event-types", "Exhibition", "معرض"],
+    ["engagement-types", "Project contract", "عقد مشروع"],
+    ["engagement-types", "Seasonal", "موسمي"],
+    ["industries", "Hospitality", "الضيافة"],
+    ["industries", "Sports", "الرياضة"],
+    ["credentials", "Electrical safety", "السلامة الكهربائية"],
+    ["credentials", "Crowd management", "إدارة الحشود"],
+  ];
+  for (const [c, en, ar] of terms) seed(c, en, ar);
+  for (const c of related) {
+    const key = referenceFields[c];
+    for (const term of table(c).slice(c === "skills" ? 1 : 0, 2))
+      table(c, role).push({
+        id: crypto.randomUUID(),
+        [key]: term.id,
+        row_version: 1,
+        ...(c === "skills" ? { is_core: false } : {}),
+      });
+  }
+  table("aliases", role).push({
+    id: crypto.randomUUID(),
+    locale: "ar",
+    alias_term: "فني سمعيات ومرئيات",
+    row_version: 1,
+  });
+  Object.assign(table("roles")[0], {
+    description_en: "Sets up and monitors sound and video for live events.",
+    description_ar: "يجهز أنظمة الصوت والصورة ويراقبها أثناء الفعاليات.",
+    typical_shift_en: "Setup, sound check and live show coverage.",
+    typical_shift_ar: "تجهيز المعدات وفحص الصوت وتغطية العرض المباشر.",
+    equipment_note_en: "Mixing consoles, microphones and video switchers.",
+    equipment_note_ar: "وحدات مزج الصوت والميكروفونات وأجهزة تبديل الفيديو.",
   });
   function find(c: Collection, id: string, parent?: string) {
     const row = table(c, parent).find((item) => item.id === id);

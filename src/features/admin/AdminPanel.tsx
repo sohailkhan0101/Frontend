@@ -43,11 +43,10 @@ export function AdminPanel() {
           <NavLink to="/admin" end onClick={() => setMenuOpen(false)}><LayoutDashboard />{overview}</NavLink>
           {adminSections.map(({ slug, name, icon: Icon }) => slug === "taxonomy" ? (
             <div key={slug} className="tax-nav">
-              <div className="tax-nav-head"><NavLink to="/admin/taxonomy" onClick={() => { setExpanded(true); setMenuOpen(false); }}><Icon/>{name[i]}</NavLink>
-                <button aria-label={name[i]} aria-expanded={showTaxonomy} onClick={() => setExpanded(!showTaxonomy)}><ChevronDown size={16}/></button></div>
+              <button className="tax-nav-toggle" data-active={inTaxonomy} aria-expanded={showTaxonomy} onClick={() => setExpanded(!showTaxonomy)}><Icon size={18}/>{name[i]}<ChevronDown size={15}/></button>
               {showTaxonomy && <div className="tax-nav-links">{[hierarchy,shared].map((group,index) => <div key={index}>
                 <strong>{index ? (ar ? "المصطلحات المشتركة" : "Shared terms") : (ar ? "التسلسل المهني" : "Occupational hierarchy")}</strong>
-                {group.map(k => <Link key={k} to={taxonomyUrl(k)} aria-current={inTaxonomy && (search.get("view") || "roles") === k ? "page" : undefined} onClick={() => setMenuOpen(false)}>{collections[k][i]}</Link>)}</div>)}</div>}
+                {group.map(k => <Link key={k} to={taxonomyUrl(k)} aria-current={inTaxonomy && (search.get("origin") || search.get("view") || "roles") === k ? "page" : undefined} onClick={() => setMenuOpen(false)}>{collections[k][i]}</Link>)}</div>)}</div>}
             </div>
           ) : (
             <NavLink key={slug} to={`/admin/${slug}`} onClick={() => setMenuOpen(false)}><Icon />{name[i]}</NavLink>

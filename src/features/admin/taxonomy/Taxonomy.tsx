@@ -8,6 +8,9 @@ import {
 } from "@tanstack/react-query";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
+  ArrowLeft,
+  Pencil,
+  Trash2,
   ChevronLeft,
   ChevronRight,
   Plus,
@@ -35,6 +38,7 @@ import {
   type Store,
   type Params,
 } from "./catalogue";
+import { RoleLinks } from "./RoleLinks";
 import { Editor, type Operation, type Choices } from "./Editor";
 import { previewCatalogue } from "./preview";
 
@@ -111,6 +115,9 @@ function Directory({ store, manage }: { store: Store; manage: boolean }) {
     <Screen
       key={params.toString()}
       {...{ store, manage, c, role }}
+      origin={
+        [...hierarchy, ...shared].find((k) => k === params.get("origin")) ?? c
+      }
       initialCategory={params.get("category") || ""}
       initialSub={params.get("subcategory") || ""}
     />
@@ -123,10 +130,12 @@ function Screen({
   role,
   initialCategory,
   initialSub,
+  origin,
 }: {
   store: Store;
   manage: boolean;
   c: Collection;
+  origin: Collection;
   role?: string;
   initialCategory: string;
   initialSub: string;
@@ -137,18 +146,11 @@ function Screen({
   const name = (k: Collection) => collections[k][Number(ar)];
   const client = useQueryClient();
   const navigate = useNavigate();
-  const [tab, setTab] = useState<"overview" | "aliases" | "related">(
-    "overview",
-  );
-  const [relation, setRelation] = useState<(typeof related)[number]>("skills");
-  const association = role && tab !== "overview";
-  const current = association ? (tab === "aliases" ? "aliases" : relation) : c;
-  const parent = association ? role : undefined;
+  const [tab, setTab] = useState<"overview" | "links">("overview");
+  const [editCollection, setEditCollection] = useState<Collection>(c);
+  const parent = role && editCollection !== "roles" ? role : undefined;
   const [query, setQuery] = useState("");
-  const [filters, setFilters] = useState<Record<string, string>>({
-    category_id: initialCategory,
-    subcategory_id: initialSub,
-  });
+  const [filters, setFilters] = useState<Record<string, string>>({});
   const [expanded, setExpanded] = useState(false);
   const [size, setSize] = useState(10);
   const [page, setPage] = useState(1);
@@ -160,11 +162,22 @@ function Screen({
       : c === "subcategories"
         ? (["categories"] as const)
         : [];
+  const branchFields = {
+    category_id: initialCategory,
+    subcategory_id: initialSub,
+  };
+  const visibleFilters = filterKeys.filter(
+    (k) => !branchFields[referenceFields[k] as keyof typeof branchFields],
+  );
   const lookupKeys = [
     ...new Set<keyof typeof referenceFields>(
       role
-        ? association && current !== "aliases"
-          ? ["categories", "subcategories", relation]
+        ? related.some((k) => k === editCollection)
+          ? [
+              "categories",
+              "subcategories",
+              editCollection as (typeof related)[number],
+            ]
           : ["categories", "subcategories"]
         : filterKeys,
     ),
@@ -209,21 +222,17 @@ function Screen({
   for (const k of filterKeys)
     if (filters[referenceFields[k]])
       args[referenceFields[k]] = filters[referenceFields[k]];
+  if (initialCategory) args.category_id = initialCategory;
+  if (initialSub) args.subcategory_id = initialSub;
   const listing = useQuery({
-    queryKey: ["catalogue", "list", current, parent, args],
-    enabled: !role || (!!association && (manage || !!detail.data)),
-    queryFn: async () => {
-      if (parent && !manage) {
-        const rows = detail.data?.links[current] ?? [];
-        return { rows, total: rows.length, pages: 1 };
-      }
-      return store.list(current, parent ? {} : args, parent);
-    },
+    queryKey: ["catalogue", "list", c, args],
+    enabled: !role,
+    queryFn: () => store.list(c, args),
   });
   const editing = useQuery({
-    queryKey: ["catalogue", "edit", current, parent, operation?.id],
+    queryKey: ["catalogue", "edit", editCollection, parent, operation?.id],
     enabled: manage && !!operation?.id,
-    queryFn: () => store.one(current, operation!.id!, parent),
+    queryFn: () => store.one(editCollection, operation!.id!, parent),
     staleTime: 0,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
@@ -258,6 +267,7 @@ function Screen({
     setPage(1);
   }
   const resetTab = (v: typeof tab) => {
+    setEditCollection(c);
     setTab(v);
     setPage(1);
     setOperation(undefined);
@@ -269,15 +279,31 @@ function Screen({
         ? t("Active", "نشط")
         : t("Inactive", "غير نشط");
   const roleRow = detail.data?.record;
-  const sub = choices.subcategories?.find(
-    (r) => r.id === roleRow?.subcategory_id,
-  );
   const lookupName = (k: Collection, id: unknown) =>
     label(
       choices[k]?.find((r) => r.id === id),
       ar,
     );
   const title = role ? label(roleRow, ar) || name("roles") : name(c);
+  function branchUrl(target: Collection, params: Record<string, string> = {}) {
+    return taxonomyUrl(target, { ...params, origin });
+  }
+  const trail = [{ text: name(origin), url: taxonomyUrl(origin) }];
+  if (initialCategory && origin === "categories")
+    trail.push({
+      text: lookupName("categories", initialCategory) || name("subcategories"),
+      url: branchUrl("subcategories", { category: initialCategory }),
+    });
+  if (initialSub)
+    trail.push({
+      text: lookupName("subcategories", initialSub) || name("roles"),
+      url: branchUrl("roles", {
+        category: initialCategory,
+        subcategory: initialSub,
+      }),
+    });
+  if (role) trail.push({ text: title, url: "" });
+  const back = trail.at(-2);
   function feedback(error: unknown) {
     return (
       <p role="alert">
@@ -293,46 +319,65 @@ function Screen({
       </p>
     );
   }
-  const create = () =>
+  const create = () => {
+    setEditCollection(c);
     setOperation({
       initial: {
-        category_id: filters.category_id || "",
-        subcategory_id: filters.subcategory_id || "",
+        category_id: initialCategory || filters.category_id || "",
+        subcategory_id: initialSub || filters.subcategory_id || "",
       },
     });
-  const actions = (row: Row) =>
+  };
+  const actions = (row: Row, target: Collection = c) =>
     manage &&
     !row.is_deleted && (
       <div className="tax-actions">
-        <button onClick={() => setOperation({ id: row.id })}>
+        <button
+          onClick={() => {
+            setEditCollection(target);
+            setOperation({ id: row.id });
+          }}
+        >
+          <Pencil size={14} />
           {t("Edit", "تعديل")}
         </button>
-        <button onClick={() => setOperation({ id: row.id, remove: true })}>
+        <button
+          className="tax-remove"
+          onClick={() => {
+            setEditCollection(target);
+            setOperation({ id: row.id, remove: true });
+          }}
+        >
+          <Trash2 size={14} />
           {t("Remove", "إزالة")}
         </button>
       </div>
     );
-  const showList = !role || association;
+  const showList = !role;
   const hasHierarchy = !role && (c === "roles" || c === "subcategories");
   const linkedTitle = (r: Row) => {
     const text = label(r, ar);
-    if (role)
-      return current === "aliases"
-        ? field(r, "alias_term")
-        : label(r, ar, "related_name") || text;
     if (r.is_deleted) return text;
     if (c === "roles")
-      return <Link to={taxonomyUrl("roles", { role: r.id })}>{text}</Link>;
-    if (c === "categories")
       return (
-        <Link to={taxonomyUrl("subcategories", { category: r.id })}>
+        <Link
+          to={branchUrl("roles", {
+            role: r.id,
+            category: initialCategory,
+            subcategory: initialSub,
+          })}
+        >
           {text}
         </Link>
+      );
+    if (c === "categories")
+      return (
+        <Link to={branchUrl("subcategories", { category: r.id })}>{text}</Link>
       );
     if (c === "subcategories")
       return (
         <Link
-          to={taxonomyUrl("roles", {
+          to={branchUrl("roles", {
             category: field(r, "category_id"),
             subcategory: r.id,
           })}
@@ -345,34 +390,32 @@ function Screen({
   return (
     <>
       <header className="admin-staff-heading tax-heading">
-        {role && (
-          <div className="tax-crumb">
-            <Link to={taxonomyUrl("roles")}>{name("roles")}</Link>
-            {sub && (
-              <>
-                {" "}
-                /{" "}
-                <Link
-                  to={taxonomyUrl("subcategories", {
-                    category: field(sub, "category_id"),
-                  })}
-                >
-                  {lookupName("categories", sub.category_id)}
-                </Link>
-                {" / "}
-                <Link
-                  to={taxonomyUrl("roles", {
-                    subcategory: sub.id,
-                    category: field(sub, "category_id"),
-                  })}
-                >
-                  {label(sub, ar)}
-                </Link>
-              </>
-            )}
+        {back && (
+          <div className="tax-path">
+            <Link className="tax-back" to={back.url}>
+              <ArrowLeft size={15} />
+              {t("Back", "رجوع")}
+            </Link>
+            <nav aria-label={t("Breadcrumb", "مسار التنقل")}>
+              <ol>
+                {trail.map((item, i) => (
+                  <li key={i}>
+                    {i > 0 && <ChevronRight size={13} />}
+                    {i < trail.length - 1 ? (
+                      <Link to={item.url}>{item.text}</Link>
+                    ) : (
+                      <span aria-current="page">{item.text}</span>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </nav>
           </div>
         )}
-        <h1>{title}</h1>
+        <div className="tax-title">
+          <h1>{title}</h1>
+          {roleRow && actions(roleRow, "roles")}
+        </div>
         {roleRow?.profile_code && (
           <p>
             <bdi>{roleRow.profile_code}</bdi>
@@ -382,7 +425,7 @@ function Screen({
       <section className="admin-staff tax-directory">
         {role && (
           <div className="tax-tabs">
-            {(["overview", "aliases", "related"] as const).map((v, i) => (
+            {(["overview", "links"] as const).map((v, i) => (
               <button
                 key={v}
                 aria-pressed={tab === v}
@@ -391,8 +434,7 @@ function Screen({
                 {
                   [
                     t("Overview", "نظرة عامة"),
-                    name("aliases"),
-                    t("Related terms", "العناصر المرتبطة"),
+                    t("Names & related terms", "الأسماء والعناصر المرتبطة"),
                   ][i]
                 }
               </button>
@@ -409,10 +451,22 @@ function Screen({
         )}
         {role && tab === "overview" && roleRow && (
           <div className="tax-detail">
-            {actions(roleRow)}
             <dl>
-              <dt>{t("Status", "الحالة")}</dt>
-              <dd>{status(roleRow)}</dd>
+              <div>
+                <dt>{t("Hierarchy", "التسلسل المهني")}</dt>
+                <dd>
+                  {[
+                    label(roleRow, ar, "category_name"),
+                    label(roleRow, ar, "subcategory_name"),
+                  ]
+                    .filter(Boolean)
+                    .join(" / ") || "—"}
+                </dd>
+              </div>
+              <div>
+                <dt>{t("Status", "الحالة")}</dt>
+                <dd>{status(roleRow)}</dd>
+              </div>
               {Object.entries(guidance).map(([key, names]) => (
                 <div key={key}>
                   <dt>{names[Number(ar)]}</dt>
@@ -422,10 +476,20 @@ function Screen({
             </dl>
           </div>
         )}
+        {role && tab === "links" && detail.data && (
+          <RoleLinks
+            {...{ role, store, ar, manage, actions, feedback }}
+            links={detail.data.links}
+            add={(k) => {
+              setEditCollection(k);
+              setOperation({});
+            }}
+          />
+        )}
         {showList && (
           <>
             <div className="staff-tools">
-              {!role ? (
+              {
                 <label className="staff-search">
                   <Search size={17} />
                   <input
@@ -440,25 +504,7 @@ function Screen({
                     }}
                   />
                 </label>
-              ) : tab === "related" ? (
-                <Select
-                  label={t("Related terms", "العناصر المرتبطة")}
-                  hideLabel
-                  value={relation}
-                  onValueChange={(v) => {
-                    setRelation(v as typeof relation);
-                    setPage(1);
-                  }}
-                >
-                  {related.map((k) => (
-                    <option key={k} value={k}>
-                      {name(k)}
-                    </option>
-                  ))}
-                </Select>
-              ) : (
-                <strong>{name("aliases")}</strong>
-              )}
+              }
               {!role && (filterKeys.length > 0 || manage) && (
                 <button
                   className="tax-filter-button"
@@ -472,13 +518,13 @@ function Screen({
               {manage && (
                 <button className="admin-create" onClick={create}>
                   <Plus size={16} />
-                  {role ? t("Add", "إضافة") : t("Create", "إنشاء")}
+                  {t("Create", "إنشاء")}
                 </button>
               )}
             </div>
             {expanded && (
               <div className="tax-filters">
-                {filterKeys.map((k) => (
+                {visibleFilters.map((k) => (
                   <Select
                     key={k}
                     label={name(k)}
@@ -490,8 +536,9 @@ function Screen({
                       ?.filter(
                         (r) =>
                           k !== "subcategories" ||
-                          !filters.category_id ||
-                          r.category_id === filters.category_id,
+                          !(initialCategory || filters.category_id) ||
+                          r.category_id ===
+                            (initialCategory || filters.category_id),
                       )
                       .map((r) => (
                         <option key={r.id} value={r.id}>
@@ -556,17 +603,7 @@ function Screen({
                     <th>{t("Name", "الاسم")}</th>
                     {hasHierarchy && <th>{t("Hierarchy", "التسلسل")}</th>}
                     {paged && <th>{t("Profile code", "رمز الملف المهني")}</th>}
-                    {(!role ||
-                      current === "skills" ||
-                      current === "aliases") && (
-                      <th>
-                        {role
-                          ? current === "skills"
-                            ? t("Skill type", "نوع المهارة")
-                            : t("Language", "اللغة")
-                          : t("Status", "الحالة")}
-                      </th>
-                    )}
+                    <th>{t("Status", "الحالة")}</th>
                     {manage && <th>{t("Actions", "الإجراءات")}</th>}
                   </tr>
                 </thead>
@@ -592,16 +629,6 @@ function Screen({
                         </td>
                       )}
                       {!role && <td>{status(r)}</td>}
-                      {role && current === "aliases" && (
-                        <td>{r.locale === "ar" ? "العربية" : "English"}</td>
-                      )}
-                      {role && current === "skills" && (
-                        <td>
-                          {r.is_core
-                            ? t("Core", "أساسية")
-                            : t("Additional", "إضافية")}
-                        </td>
-                      )}
                       {manage && <td>{actions(r)}</td>}
                     </tr>
                   ))}
@@ -683,15 +710,24 @@ function Screen({
             </p>
           ) : (
             <Editor
-              key={[current, operation.id, revision].join("/")}
-              {...{ c: current, role: parent, operation, store, ar, choices }}
+              key={[editCollection, operation.id, revision].join("/")}
+              {...{
+                c: editCollection,
+                role: parent,
+                operation,
+                store,
+                ar,
+                choices,
+              }}
               record={operation.id ? editing.data : undefined}
               close={() => setOperation(undefined)}
               saved={() => {
                 setOperation(undefined);
                 void client.invalidateQueries({ queryKey: ["catalogue"] });
                 if (operation.remove && role && !parent)
-                  navigate(taxonomyUrl("roles"), { replace: true });
+                  navigate(back?.url ?? taxonomyUrl("roles"), {
+                    replace: true,
+                  });
               }}
               reload={async () => {
                 await editing.refetch();
