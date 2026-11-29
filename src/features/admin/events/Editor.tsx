@@ -21,6 +21,14 @@ import {
   type Payload,
 } from "./data";
 import { JobTerms } from "./JobTerms";
+import { ShiftPlanner } from "./ShiftPlanner";
+import {
+  invalidSchedule,
+  localDateTime,
+  readShift,
+  validDay,
+  writePlan,
+} from "./shiftPlan";
 import { previewStore } from "./preview";
 
 function Picker({
@@ -130,7 +138,22 @@ export function DraftEditor({
 }) {
   const t = useFormsText(),
     event = kind === "events";
-  const [entry] = useState(loadedEntry);
+  const [entry, setEntry] = useState(loadedEntry);
+  const [groups, setGroups] = useState(
+    () => loadedEntry?.shifts?.map(readShift) ?? [],
+  );
+  const [range, setRange] = useState<[string, string]>(() => {
+    const days = groups
+      .flatMap((g) =>
+        g.occurrences.map((o) => localDateTime(o.starts_at).slice(0, 10)),
+      )
+      .sort();
+    return [
+      days[0] ?? parent?.starts_on ?? "",
+      days.at(-1) ?? parent?.ends_on ?? "",
+    ];
+  });
+  const store = preview ? previewStore : live;
   const initial: Payload = {
     ...(!entry && !event
       ? {
@@ -264,19 +287,42 @@ export function DraftEditor({
       );
       return;
     }
+    const dated = !event && data.schedule_mode === "shift_based";
+    if (
+      dated &&
+      ((range.some(Boolean) &&
+        (!range.every(validDay) || range[0] > range[1])) ||
+        invalidSchedule(groups))
+    ) {
+      setError(
+        t(
+          "Check the planning dates and each shift’s bilingual name, start, end, break and worker count.",
+          "راجع نطاق التواريخ واسم كل وردية باللغتين وأوقات البداية والنهاية والاستراحة وعدد العاملين.",
+        ),
+      );
+      return;
+    }
     setBusy(true);
     setError("");
     try {
-      const row = await (preview ? previewStore : live).save(
-        kind,
-        entry ? changes : data,
-        entry,
-      );
+      let row =
+        entry && !Object.keys(changes).length
+          ? entry
+          : await store.save(kind, entry ? changes : data, entry);
+      if (dated) {
+        setEntry(row);
+        setChanges({});
+        row = await writePlan(row, groups, store, (updated, plan) => {
+          setEntry(updated);
+          setGroups(plan);
+        });
+      }
       onSave(row);
     } catch (e) {
       const err = apiError(e);
       const stale =
         err.status === 409 ||
+        (dated && (!err.status || err.status >= 500)) ||
         (e instanceof Error && e.message === "Sample draft changed");
       setConflict(stale);
       setError(
@@ -308,96 +354,107 @@ export function DraftEditor({
               : t("Add job", "إضافة وظيفة")}
         </h1>
       </header>
-      <section className="forms-card forms-stack">
-        {pair(
-          event ? "name" : "title",
-          event ? "Event name" : "Job title",
-          event ? "اسم الفعالية" : "عنوان الوظيفة",
-          false,
-          event,
-        )}
-        <div className="forms-grid">
-          {event
-            ? pick("taxonomy_industry_id", "Industry", "القطاع")
-            : pick("event_id", "Event", "الفعالية")}
-          {pick("taxonomy_event_type_id", "Event type", "نوع الفعالية")}
-          {!event &&
-            pick("taxonomy_role_id", "Occupational role", "الدور المهني")}
-        </div>
-        {pair(
-          event ? "description" : "overview",
-          event ? "Description" : "Overview",
-          event ? "الوصف" : "نبذة",
-          true,
-        )}
-      </section>
-      <section className="forms-card forms-stack">
-        <h2>{t("Location", "الموقع")}</h2>
-        <div className="forms-grid">
-          {pick("country_id", "Country", "الدولة")}
-          {pick("region_id", "Region", "المنطقة", "country_id")}
-          {pick("city_id", "City", "المدينة", "region_id")}
-        </div>
-        {pair("venue_name", "Venue", "المكان")}
-        {!event &&
-          pair("location_details", "Directions", "إرشادات الوصول", true)}
-      </section>
-      {event ? (
-        <section className="forms-grid forms-card">
-          <DateField
-            label={t("Start date", "تاريخ البدء")}
-            value={str("starts_on")}
-            onChange={(v) => set("starts_on", v)}
-          />
-          <DateField
-            label={t("End date", "تاريخ الانتهاء")}
-            min={str("starts_on")}
-            value={str("ends_on")}
-            onChange={(v) => set("ends_on", v)}
-          />
-        </section>
-      ) : (
+      <fieldset disabled={busy} className="shift-editor-fields">
         <section className="forms-card forms-stack">
-          <h2>{t("Candidate requirements", "متطلبات المرشح")}</h2>
-          {pair("responsibilities", "Responsibilities", "المسؤوليات", true)}
           {pair(
-            "required_abilities",
-            "Required abilities",
-            "القدرات المطلوبة",
-            true,
-          )}
-          {pair(
-            "preferred_candidate",
-            "Preferred candidate",
-            "المرشح المفضل",
-            true,
-          )}
-          {pair(
-            "credential_requirements",
-            "Credential requirements",
-            "المؤهلات المطلوبة",
-            true,
-          )}
-          {pair(
-            "additional_requirements",
-            "Additional requirements",
-            "المتطلبات الإضافية",
-            true,
+            event ? "name" : "title",
+            event ? "Event name" : "Job title",
+            event ? "اسم الفعالية" : "عنوان الوظيفة",
+            false,
+            event,
           )}
           <div className="forms-grid">
-            {pick("experience_level_id", "Experience level", "مستوى الخبرة")}
-            {pick("skill_ids", "Skills", "المهارات", undefined, true)}
-            {pick(
-              "nationality_ids",
-              "Applicable nationalities",
-              "الجنسيات المناسبة",
-              undefined,
+            {event
+              ? pick("taxonomy_industry_id", "Industry", "القطاع")
+              : pick("event_id", "Event", "الفعالية")}
+            {pick("taxonomy_event_type_id", "Event type", "نوع الفعالية")}
+            {!event &&
+              pick("taxonomy_role_id", "Occupational role", "الدور المهني")}
+          </div>
+          {pair(
+            event ? "description" : "overview",
+            event ? "Description" : "Overview",
+            event ? "الوصف" : "نبذة",
+            true,
+          )}
+        </section>
+        <section className="forms-card forms-stack">
+          <h2>{t("Location", "الموقع")}</h2>
+          <div className="forms-grid">
+            {pick("country_id", "Country", "الدولة")}
+            {pick("region_id", "Region", "المنطقة", "country_id")}
+            {pick("city_id", "City", "المدينة", "region_id")}
+          </div>
+          {pair("venue_name", "Venue", "المكان")}
+          {!event &&
+            pair("location_details", "Directions", "إرشادات الوصول", true)}
+        </section>
+        {event ? (
+          <section className="forms-grid forms-card">
+            <DateField
+              label={t("Start date", "تاريخ البدء")}
+              value={str("starts_on")}
+              onChange={(v) => set("starts_on", v)}
+            />
+            <DateField
+              label={t("End date", "تاريخ الانتهاء")}
+              min={str("starts_on")}
+              value={str("ends_on")}
+              onChange={(v) => set("ends_on", v)}
+            />
+          </section>
+        ) : (
+          <section className="forms-card forms-stack">
+            <h2>{t("Candidate requirements", "متطلبات المرشح")}</h2>
+            {pair("responsibilities", "Responsibilities", "المسؤوليات", true)}
+            {pair(
+              "required_abilities",
+              "Required abilities",
+              "القدرات المطلوبة",
               true,
             )}
-          </div>
-        </section>
-      )}
-      {!event && <JobTerms data={data} set={set} preview={preview} />}
+            {pair(
+              "preferred_candidate",
+              "Preferred candidate",
+              "المرشح المفضل",
+              true,
+            )}
+            {pair(
+              "credential_requirements",
+              "Credential requirements",
+              "المؤهلات المطلوبة",
+              true,
+            )}
+            {pair(
+              "additional_requirements",
+              "Additional requirements",
+              "المتطلبات الإضافية",
+              true,
+            )}
+            <div className="forms-grid">
+              {pick("experience_level_id", "Experience level", "مستوى الخبرة")}
+              {pick("skill_ids", "Skills", "المهارات", undefined, true)}
+              {pick(
+                "nationality_ids",
+                "Applicable nationalities",
+                "الجنسيات المناسبة",
+                undefined,
+                true,
+              )}
+            </div>
+          </section>
+        )}
+        {!event && (
+          <JobTerms data={data} set={set} preview={preview}>
+            <ShiftPlanner
+              groups={groups}
+              change={setGroups}
+              range={range}
+              setRange={setRange}
+            />
+          </JobTerms>
+        )}
+      </fieldset>
       {error && <FormMessage error>{error}</FormMessage>}
       <footer className="forms-inline">
         <Button type="submit" disabled={busy || conflict}>
@@ -412,7 +469,25 @@ export function DraftEditor({
           {t("Cancel", "إلغاء")}
         </Button>
         {conflict && (
-          <Button type="button" variant="secondary" onClick={onReload}>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={async () => {
+              if (!loadedEntry && entry) {
+                try {
+                  onSave(await store.detail(kind, entry.id));
+                } catch {
+                  setError(
+                    t(
+                      "Could not reload the saved job.",
+                      "تعذر تحميل الوظيفة المحفوظة.",
+                    ),
+                  );
+                }
+              } else if (loadedEntry) onReload();
+              else onClose();
+            }}
+          >
             {t("Discard edits and reload", "تجاهل التعديلات وإعادة التحميل")}
           </Button>
         )}

@@ -1,3 +1,4 @@
+import type { Shift, ShiftBody } from "./shiftPlan";
 import {
   multi,
   relation,
@@ -122,6 +123,27 @@ function seed() {
       };
     }),
   );
+  events[0].publication_status = "published";
+  Object.assign(jobs[1], {
+    schedule_mode: "shift_based",
+    work_starts_at: null,
+    work_ends_at: null,
+    headcount_required: null,
+    experience_level: catalog.experience_level_id[0],
+    applications_open_at: "2027-02-01T09:00:00+03:00",
+    application_deadline_at: "2027-03-10T17:00:00+03:00",
+    shifts: ["Morning", "Evening"].map((name, i) => ({
+      ...named("sample-shift-" + i, name, i ? "المساء" : "الصباح"),
+      occurrences: (i ? [12] : [12, 14]).map((day, j) => ({
+        id: "sample-date-" + i + "-" + day,
+        starts_at: "2027-03-" + day + (i ? "T17:00" : "T08:00") + ":00+03:00",
+        ends_at: "2027-03-" + day + (i ? "T22:00" : "T16:00") + ":00+03:00",
+        break_minutes: i ? 30 : 60,
+        headcount_required: i ? 3 : j ? 6 : 4,
+        status: "scheduled",
+      })),
+    })),
+  });
   return { events, jobs };
 }
 type Database = Record<Kind, Entry[]>;
@@ -150,7 +172,70 @@ function choices(key: Lookup, parent?: string): Option[] {
   if (key === "city_id") return cities.filter((c) => c.region_id === parent);
   return catalog[key];
 }
+function changeShifts(job: Entry, edit: (shifts: Shift[]) => Shift[]) {
+  const db = read();
+  const current = db.jobs.find((row) => row.id === job.id);
+  if (!current || current.row_version !== job.row_version)
+    throw new Error("Sample draft changed");
+  const updated = {
+    ...current,
+    shifts: edit(current.shifts ?? []),
+    row_version: current.row_version + 1,
+  };
+  db.jobs = db.jobs.map((row) => (row.id === job.id ? updated : row));
+  window.sessionStorage.setItem(storageKey, JSON.stringify(db));
+  return updated;
+}
 export const previewStore = {
+  async publishShiftJob(job: Entry, publishAt?: string) {
+    const db = read(),
+      current = db.jobs.find((row) => row.id === job.id);
+    if (!current || current.row_version !== job.row_version)
+      throw new Error("Sample draft changed");
+    const next = {
+      ...current,
+      publication_status: publishAt ? "scheduled" : "published",
+      publish_at: publishAt ?? null,
+      published_at: publishAt ? null : new Date().toISOString(),
+      row_version: current.row_version + 1,
+    };
+    db.jobs = db.jobs.map((row) => (row.id === job.id ? next : row));
+    window.sessionStorage.setItem(storageKey, JSON.stringify(db));
+    return next;
+  },
+  async saveShift(job: Entry, body: ShiftBody, id?: string) {
+    return changeShifts(job, (shifts) => {
+      const previous = shifts.find((s) => s.id === id);
+      const dates = body.occurrences.map((o) => ({
+        ...o,
+        id: o.id ?? crypto.randomUUID(),
+        status: "scheduled",
+      }));
+      const shift = {
+        ...body,
+        id: id ?? crypto.randomUUID(),
+        occurrences: [
+          ...(previous?.occurrences ?? []).filter(
+            (o) => !dates.some((d) => d.id === o.id),
+          ),
+          ...dates,
+        ],
+      };
+      return previous
+        ? shifts.map((s) => (s.id === id ? shift : s))
+        : [...shifts, shift];
+    });
+  },
+  async cancelOccurrence(job: Entry, id: string) {
+    return changeShifts(job, (shifts) =>
+      shifts.map((s) => ({
+        ...s,
+        occurrences: s.occurrences.map((o) =>
+          o.id === id ? { ...o, status: "cancelled" } : o,
+        ),
+      })),
+    );
+  },
   choices: async (key: Lookup, parent?: string) => choices(key, parent),
   async list(kind: Kind, search: string, page: number, event?: string) {
     const rows = read()[kind].filter(
@@ -187,7 +272,7 @@ export const previewStore = {
     const row: Entry = {
       ...current,
       id: entry?.id ?? crypto.randomUUID(),
-      publication_status: "draft",
+      publication_status: current?.publication_status ?? "draft",
       row_version: (entry?.row_version ?? 0) + 1,
     };
     for (const [key, value] of Object.entries(body)) {

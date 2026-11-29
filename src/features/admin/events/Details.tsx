@@ -164,12 +164,16 @@ export function Details({
               yn(data.pay_is_visible),
             ],
             [t("Schedule mode", "نمط الجدول"), word(row.schedule_mode)],
-            [t("Work starts", "بداية العمل"), when(row.work_starts_at)],
-            [t("Work ends", "نهاية العمل"), when(row.work_ends_at)],
-            [
-              t("Workers needed", "عدد العاملين المطلوب"),
-              text("headcount_required"),
-            ],
+            ...(row.schedule_mode === "shift_based"
+              ? []
+              : ([
+                  [t("Work starts", "بداية العمل"), when(row.work_starts_at)],
+                  [t("Work ends", "نهاية العمل"), when(row.work_ends_at)],
+                  [
+                    t("Workers needed", "عدد العاملين المطلوب"),
+                    text("headcount_required"),
+                  ],
+                ] as Fact[])),
           ])}
           {row.shifts?.map((shift) => (
             <section key={shift.id} className="posting-summary">
@@ -177,12 +181,14 @@ export function Details({
               <p>
                 {t(shift.instructions_en ?? "", shift.instructions_ar ?? "")}
               </p>
-              {shift.occurrences.map((o, i) => (
-                <p key={i}>
+              {shift.occurrences.map((o) => (
+                <p key={o.id}>
                   {when(o.starts_at)} – {when(o.ends_at)} ·{" "}
                   {t("Workers", "العاملون")} {o.headcount_required} ·{" "}
                   {t("Break (min)", "استراحة (دقيقة)")} {o.break_minutes} ·{" "}
-                  {o.status}
+                  {o.status === "cancelled"
+                    ? t("Cancelled", "ملغاة")
+                    : t("Scheduled", "مجدولة")}
                 </p>
               ))}
             </section>

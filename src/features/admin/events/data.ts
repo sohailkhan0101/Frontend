@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { request } from "../../../api/client";
+import type { ShiftBody } from "./shiftPlan";
 
 export type Kind = "events" | "jobs";
 export const option = z.object({
@@ -47,6 +48,7 @@ export const record = z
           instructions_ar: z.string().nullish(),
           occurrences: z.array(
             z.object({
+              id: z.string(),
               starts_at: z.string(),
               ends_at: z.string(),
               break_minutes: z.number(),
@@ -142,6 +144,54 @@ const paged = <T extends z.ZodType>(item: T) =>
   });
 export const size = 12;
 export const live = {
+  publishShiftJob(job: Entry, publishAt?: string) {
+    return request(
+      {
+        url:
+          "/admin/jobs/" +
+          encodeURIComponent(job.id) +
+          (publishAt ? "/schedule" : "/publish"),
+        method: "POST",
+        data: {
+          row_version: job.row_version,
+          ...(publishAt ? { publish_at: publishAt } : {}),
+        },
+      },
+      record,
+      "access",
+      false,
+    );
+  },
+  saveShift(job: Entry, body: ShiftBody, id?: string) {
+    const base = "/admin/jobs/" + encodeURIComponent(job.id) + "/shifts";
+    return request(
+      {
+        url: id ? base + "/" + encodeURIComponent(id) : base,
+        method: id ? "PATCH" : "POST",
+        data: { ...body, row_version: job.row_version },
+      },
+      record,
+      "access",
+      false,
+    );
+  },
+  cancelOccurrence(job: Entry, id: string) {
+    return request(
+      {
+        url:
+          "/admin/jobs/" +
+          encodeURIComponent(job.id) +
+          "/occurrences/" +
+          encodeURIComponent(id) +
+          "/cancel",
+        method: "POST",
+        data: { row_version: job.row_version },
+      },
+      record,
+      "access",
+      false,
+    );
+  },
   list(kind: Kind, search: string, page: number, event?: string) {
     return request(
       {

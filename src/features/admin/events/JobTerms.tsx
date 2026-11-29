@@ -77,10 +77,12 @@ export function JobTerms({
   data,
   preview,
   set,
+  children,
 }: {
   data: Payload;
   preview: boolean;
   set: (key: string, value: Payload[string]) => void;
+  children?: React.ReactNode;
 }) {
   const t = useFormsText(),
     name = useName();
@@ -213,7 +215,9 @@ export function JobTerms({
           "single_period",
           false,
         )}
-        {data.schedule_mode !== "shift_based" && (
+        {data.schedule_mode === "shift_based" ? (
+          children
+        ) : (
           <>
             {num(
               "headcount_required",

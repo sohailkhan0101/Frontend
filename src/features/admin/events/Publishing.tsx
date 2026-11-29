@@ -1,6 +1,7 @@
 import { ArrowLeft, ChevronDown, ChevronRight, Search } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Details } from "./Details";
+import { ShiftPublication } from "./ShiftPublication";
 import { useId, useState } from "react";
 import {
   QueryClient,
@@ -173,7 +174,15 @@ type Screen = {
   forms?: boolean;
   parent?: Entry;
 };
-function Workspace({ kind, preview }: { kind: Kind; preview: boolean }) {
+function Workspace({
+  kind,
+  preview,
+  canPublish,
+}: {
+  kind: Kind;
+  preview: boolean;
+  canPublish: boolean;
+}) {
   const t = useFormsText(),
     title = useTitle(),
     status = useStatus(),
@@ -351,6 +360,20 @@ function Workspace({ kind, preview }: { kind: Kind; preview: boolean }) {
             event={event}
             status={status(row.publication_status)}
           />
+          {!event &&
+            canPublish &&
+            row.schedule_mode === "shift_based" &&
+            ["draft", "scheduled"].includes(row.publication_status) && (
+              <ShiftPublication
+                job={row}
+                preview={preview}
+                reload={() => void detail.refetch()}
+                saved={(updated) => {
+                  cache.setQueryData(["posting", "jobs", row.id], updated);
+                  void cache.invalidateQueries({ queryKey: ["directory"] });
+                }}
+              />
+            )}
           {event && (
             <>
               <div>
@@ -405,7 +428,13 @@ function Access({ kind, anonymous }: { kind: Kind; anonymous: boolean }) {
             )}
       </FormMessage>
     );
-  return <Workspace kind={kind} preview={preview} />;
+  return (
+    <Workspace
+      kind={kind}
+      preview={preview}
+      canPublish={preview || !!access.data?.permissions.includes("job.publish")}
+    />
+  );
 }
 function SessionView({ kind, anonymous }: { kind: Kind; anonymous: boolean }) {
   const [client] = useState(

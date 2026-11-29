@@ -3,6 +3,14 @@
   padding-block-start: 1.4rem;
   border-block-start: 2px solid var(--border);
 }
+.shift-editor-fields {
+  display: grid;
+  gap: 16px;
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+  margin: 0;
+}
 .posting-search {
   max-inline-size: 22rem;
   inline-size: 100%;
