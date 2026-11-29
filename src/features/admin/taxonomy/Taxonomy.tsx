@@ -108,6 +108,37 @@ export function taxonomyUrl(
 ) {
   return "/admin/taxonomy?" + new URLSearchParams({ view: c, ...params });
 }
+function SubcategoryRoleCount({
+  store,
+  id,
+  manage,
+}: {
+  store: Store;
+  id: string;
+  manage: boolean;
+}) {
+  const { locale } = usePreferences();
+  const count = useQuery({
+    queryKey: ["catalogue", "role-count", id, manage],
+    queryFn: async () =>
+      (
+        await directoryPage(
+          store,
+          "roles",
+          { subcategory_id: id, page: 1, page_size: 1 },
+          manage,
+        )
+      ).total,
+    staleTime: 60_000,
+  });
+  if (count.isError)
+    return (
+      <button type="button" onClick={() => void count.refetch()}>
+        {locale === "ar" ? "إعادة المحاولة" : "Retry"}
+      </button>
+    );
+  return <>{count.data?.toLocaleString(locale) ?? "…"}</>;
+}
 function Directory({ store, manage }: { store: Store; manage: boolean }) {
   const [params] = useSearchParams();
   const raw = params.get("view");
@@ -522,12 +553,17 @@ function Screen({
               </div>
             )}
             <div className="staff-directory-body">
-              <table className="staff-table tax-table">
+              <table className="staff-table tax-table" data-collection={c}>
                 <thead>
                   <tr>
-                    <th>{t("Name", "الاسم")}</th>
-                    {hasHierarchy && <th>{t("Hierarchy", "التسلسل")}</th>}
                     {paged && <th>{t("Profile code", "رمز الملف المهني")}</th>}
+                    <th>{t("Name", "الاسم")}</th>
+                    {c === "categories" && <th>{t("Description", "الوصف")}</th>}
+                    {hasHierarchy && <th>{t("Hierarchy", "التسلسل")}</th>}
+
+                    {c === "subcategories" && (
+                      <th>{t("Total roles", "عدد الأدوار")}</th>
+                    )}
                     <th>{t("Status", "الحالة")}</th>
                     {manage && <th>{t("Actions", "الإجراءات")}</th>}
                   </tr>
@@ -535,7 +571,15 @@ function Screen({
                 <tbody>
                   {rows?.map((r) => (
                     <tr key={r.id}>
+                      {paged && (
+                        <td>
+                          <bdi>{r.profile_code}</bdi>
+                        </td>
+                      )}
                       <td>{linkedTitle(r)}</td>
+                      {c === "categories" && (
+                        <td>{label(r, ar, "description") || "—"}</td>
+                      )}
                       {hasHierarchy && (
                         <td>
                           {paged
@@ -548,9 +592,13 @@ function Screen({
                             : lookupName("categories", r.category_id)}
                         </td>
                       )}
-                      {paged && (
+                      {c === "subcategories" && (
                         <td>
-                          <bdi>{r.profile_code}</bdi>
+                          <SubcategoryRoleCount
+                            store={store}
+                            id={r.id}
+                            manage={manage}
+                          />
                         </td>
                       )}
                       {!role && <td>{status(r)}</td>}

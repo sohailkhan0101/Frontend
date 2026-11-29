@@ -27,7 +27,10 @@ export function previewCatalogue(): Store {
     table(c).push(row);
     return row.id;
   }
-  const category = seed("categories", "Event production", "إنتاج الفعاليات");
+  const category = seed("categories", "Event production", "إنتاج الفعاليات", {
+    description_en: "Technical production and stage management.",
+    description_ar: "الإنتاج التقني وإدارة المسرح.",
+  });
   const sub = seed("subcategories", "Technical production", "الإنتاج التقني", {
     category_id: category,
   });
@@ -56,14 +59,25 @@ export function previewCatalogue(): Store {
   const stage = seed("subcategories", "Stage management", "إدارة المسرح", {
     category_id: category,
   });
-  const services = seed("categories", "Guest services", "خدمات الضيوف");
+  const services = seed("categories", "Guest services", "خدمات الضيوف", {
+    description_en: "Guest reception, admissions and ticketing.",
+    description_ar: "استقبال الضيوف والدخول والتذاكر.",
+  });
   const reception = seed("subcategories", "Guest reception", "استقبال الضيوف", {
     category_id: services,
   });
   const tickets = seed("subcategories", "Ticketing", "التذاكر", {
     category_id: services,
   });
-  const operations = seed("categories", "Event operations", "عمليات الفعاليات");
+  const operations = seed(
+    "categories",
+    "Event operations",
+    "عمليات الفعاليات",
+    {
+      description_en: "Site logistics and venue coordination.",
+      description_ar: "لوجستيات الموقع وتنسيق أماكن الفعاليات.",
+    },
+  );
   const logistics = seed("subcategories", "Site logistics", "لوجستيات الموقع", {
     category_id: operations,
   });

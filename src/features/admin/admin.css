@@ -197,3 +197,5 @@ dialog:has(.tax-form[data-role-editor="true"]) { max-width:min(52rem, calc(100vw
 
 .tax-form-body { display:grid; min-width:0; gap:18px; margin:0; border:0; padding:0; }
 .tax-detail .tax-alternative-names { grid-column:1 / -1; }
+.tax-directory .tax-table[data-collection="roles"] th:first-child { width:13%; }
+.tax-table[data-collection="categories"] th:nth-child(2) { width:38%; }
