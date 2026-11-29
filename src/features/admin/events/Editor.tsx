@@ -80,7 +80,7 @@ function Picker({
     const selected = ids.flatMap((id) => byId.get(id) ?? []);
     const skill = field === "skill_ids";
     return (
-      <fieldset className="forms-card forms-stack">
+      <fieldset className="forms-card forms-stack posting-multiselect">
         <legend>{label}</legend>
         <Select
           searchable
@@ -118,24 +118,20 @@ function Picker({
           ))}
         </Select>
         {selected.length > 0 && (
-          <div className="posting-choices">
-            {Array.from({ length: Math.ceil(selected.length / 3) }, (_, i) => (
-              <div className="posting-choice-column" key={i}>
-                {selected.slice(i * 3, i * 3 + 3).map((item) => (
-                  <div className="posting-choice" key={item.id}>
-                    <span>{name(item)}</span>
-                    <button
-                      type="button"
-                      aria-label={t("Remove", "إزالة") + " " + name(item)}
-                      onClick={() => change(ids.filter((id) => id !== item.id))}
-                    >
-                      <X size={16} aria-hidden="true" />
-                    </button>
-                  </div>
-                ))}
-              </div>
+          <ul className="posting-choices" aria-label={label}>
+            {selected.map((item) => (
+              <li className="posting-choice" key={item.id}>
+                <span>{name(item)}</span>
+                <button
+                  type="button"
+                  aria-label={t("Remove", "إزالة") + " " + name(item)}
+                  onClick={() => change(ids.filter((id) => id !== item.id))}
+                >
+                  <X size={13} aria-hidden="true" />
+                </button>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
       </fieldset>
     );

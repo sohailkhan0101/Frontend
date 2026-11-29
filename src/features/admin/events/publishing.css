@@ -97,15 +97,6 @@ dialog:has(.posting-question-picker) {
 .posting-facts dd {
   margin: 0.3rem 0 0;
 }
-.posting-choices {
-  display: grid;
-  grid-template-columns: repeat(
-    auto-fill,
-    minmax(min(100%, max(12rem, calc((100% - 2rem) / 3))), 1fr)
-  );
-  align-content: start;
-  gap: 1rem;
-}
 .shift-planner .forms-field input {
   min-block-size: 48px;
 }
@@ -120,32 +111,52 @@ dialog:has(.shift-copy-dialog) {
   overflow: auto;
 }
 
-.posting-choice-column {
+.posting-multiselect {
+  grid-template-columns: minmax(0, 1fr);
+}
+.posting-choices {
   display: grid;
-  align-content: start;
-  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10.5rem), 1fr));
+  align-items: start;
+  justify-items: start;
+  gap: 0.375rem 0.5rem;
+  max-inline-size: 56rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
 .posting-choice {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.25rem 0.5rem 0.25rem 0.75rem;
-  background: var(--surface);
+  gap: 0.25rem;
+  max-inline-size: 100%;
+  padding: 0.125rem;
+  padding-inline-start: 0.625rem;
+  color: var(--primary);
+  background: var(--lav-100);
   border: 1px solid var(--border);
-  border-radius: var(--field-radius);
+  border-radius: 1rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.25;
   overflow-wrap: anywhere;
 }
 .posting-choice button {
   display: grid;
   place-items: center;
   flex: none;
-  min-inline-size: 2rem;
-  min-block-size: 2rem;
-  color: var(--secondary);
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  padding: 0;
+  color: inherit;
   background: transparent;
   border: 0;
+  border-radius: 50%;
   cursor: pointer;
+}
+.posting-choice button:is(:hover, :focus-visible) {
+  background: var(--primary);
+  color: white;
 }
 .posting-editor-actions {
   justify-content: space-between;
