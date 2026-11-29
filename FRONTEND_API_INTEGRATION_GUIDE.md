@@ -1,10 +1,18 @@
 # Matloob Frontend API Integration Guide
 
-This guide explains how the frontend should use the current Matloob backend. It follows
-the worker registration screens in their required order.
+This guide covers the implemented backend through Dynamic Forms. Use the [approved scenarios](FRONTEND_FEATURE_SCENARIOS.md) to design the screens and the running backend’s OpenAPI schema (`/openapi.json`) for typed request and response fields. Some endpoints, including the form-builder lookups, return objects without a detailed response schema. Their field names and behaviour are described here.
 
-The registration flow must not skip the token exchange after contact verification. The
-token returned by registration is restricted and cannot be used for the later screens.
+| Phase | Integration details |
+| --- | --- |
+| Worker accounts and onboarding | [Registration flow](#3-registration-flow-summary), [login and sessions](#13-login-and-session-apis), [lookups](#14-reference-and-taxonomy-lookups) and [documents](#15-document-actions) |
+| Admin access and taxonomy | [Provision Admin accounts](#admin-accounts) and [manage taxonomy](#editing-the-taxonomy) |
+| Admin master data | [Maintain shared options](#admin-master-data) |
+| Profile Review and Role Review | [Read submissions, request corrections and record decisions](#profile-review-and-role-review) |
+| Events and Job Opportunities | [Build, publish and browse jobs](#events-and-job-opportunities) |
+| Applications, invitations and selection | [Apply, review candidates and confirm selection](#job-applications-and-applicant-selection) |
+| Assignment operations | [Manage bookings and rosters](#assignment-operations) |
+| Private assessments, external payments and reports | [Rate workers, record payments and export reports](#private-assessments-external-payments-and-reports) |
+| Dynamic Forms | [Author and publish forms](#authoring-and-lookups) and [render and save worker answers](#rendering-and-saving-worker-answers) |
 
 ## 1. API Basics
 
@@ -13,6 +21,7 @@ Local API URL:
 ```text
 http://127.0.0.1:8000/api/v1
 ```
+
 
 Interactive API documentation:
 
@@ -426,6 +435,8 @@ POST /workers/me/role-preferences
 Registration accepts one preferred role. `experience_years` is optional. Use
 `GET /workers/me/role-preferences` to load it and PATCH with `row_version` to edit it.
 
+After saving the role, open its attached forms using the taxonomy role ID. If the response is empty, continue onboarding. Otherwise render the returned questions and save the answers before submitting the profile. See [rendering and saving worker answers](#rendering-and-saving-worker-answers).
+
 The expected next step is `education_documents`.
 
 ## 8. Screen 5: Optional Education and Documents
@@ -662,8 +673,7 @@ Use this process when the application starts or the page reloads:
 4. If refresh fails and the user has an unfinished pre-verification registration, show the
    registration-resume form.
 5. Route using `current_step`, not a hardcoded local screen number.
-6. If onboarding is submitted, read the worker’s Profile Review status. Pending and
-   under-review profiles can see their review status. An approved worker can open the dashboard.
+6. If onboarding is submitted, show the worker’s current Profile Review status and any correction instructions. Keep job browsing accessible. A completed profile and the advertised role allow the worker to apply while either approval is pending.
 
 ## 13. Login and Session APIs
 
@@ -1049,7 +1059,7 @@ display. Keep `request_id` available for support and log investigation.
 Do not display raw database errors. Do not send passwords, OTPs, tokens, identity numbers,
 IBANs, or uploaded file contents to frontend logging or analytics.
 
-## 17. Frontend Implementation Order
+## 17. Worker Onboarding Implementation Order
 
 1. Create one API client with the base URL, JSON handling, credentials, Bearer tokens, and
    standard error parsing.
@@ -1074,7 +1084,7 @@ IBANs, or uploaded file contents to frontend logging or analytics.
 - Do not send masked identity or bank values back as update values.
 - Do not reuse an old `row_version` after a successful edit.
 - Do not manually set the multipart boundary for file uploads.
-- Do not open the dashboard while registration is submitted and awaiting review.
+- Use the job’s application eligibility endpoint when deciding whether to offer Apply. Current profile and role approvals are required at final selection.
 - Do not read or store the HttpOnly refresh token in JavaScript.
 
 ## Admin master data
@@ -1116,8 +1126,8 @@ All routes below are relative to `/api/v1` and require an access token. Registra
 | Read decision messages | `GET /workers/me/reviews/notifications` | Returns in-app messages in the worker's preferred locale and the corresponding review IDs. |
 | Resubmit a profile | `POST /onboarding/me/submit` | After a correction request the normal onboarding endpoints accept edits throughout the profile. Submission adds a revision to the open request. |
 | Amend an approved profile | `POST /workers/me/reviews/profile/amend` | Reopens the registration details. The next submission can be compared with the previously approved profile. |
-| Add another work role | `POST /workers/me/additional-roles` | Send `taxonomy_role_id` and optionally `experience_years`. Returns the new Role Review. |
-| Revise an additional role | `POST /workers/me/reviews/{id}/resubmit-role` | Send the role details and latest request `row_version`. Corrections stay on the same request. Editing an approved role starts a new request linked to its approved submission. |
+| Add another work role | `POST /workers/me/roles/drafts`, then `POST /workers/me/additional-roles` | Send `taxonomy_role_id` and optionally `experience_years`. Open and save the role’s forms between these calls. The second call submits the role and returns its Role Review. |
+| Revise an additional role | `POST /workers/me/reviews/{id}/resubmit-role` | Send the role details and latest request `row_version`. Corrections to the same role stay on its open request. Editing an approved role starts a new review. If the worker chooses a replacement role, stage it and complete its own forms before resubmitting. |
 | Read a worker's bank details | `GET /admin/workers/{worker_id}/bank-accounts` | Requires `bank.read`. Returns bank name, IBAN, account holder, review status and whether the account is current. |
 
 Review decisions use the worker's submitted revision. The complete profile and its registration role, bank account and documents are approved in one transaction. Finance Admins can read bank details. Profile Review Admins and roles with the corresponding review permissions can decide reviews. An older profile snapshot without combined evidence reports `requires_resubmission=true`; request an updated submission before approval.
@@ -1168,7 +1178,7 @@ All paths below use the `/api/v1` prefix. Worker endpoints use the authenticated
 | Worker action | Endpoint and behavior |
 | --- | --- |
 | Check eligibility | `GET /jobs/{id}/application-eligibility` returns `can_apply`, `code`, `message`, `taxonomy_role_id` and any existing `application_id`. Use `job_role_required` to link to adding the advertised role and `profile_incomplete` to link to onboarding. |
-| Apply | `POST /jobs/{id}/applications` takes no request body. The worker needs a completed profile and an active entry for the exact advertised role. Pending review and requested changes both permit submission. A repeat returns the existing application, including a previously withdrawn application. |
+| Apply | Open the job’s forms and save the worker’s answers before calling `POST /jobs/{id}/applications` with no body. The worker needs a completed profile and an active entry for the exact advertised role. Pending review and requested changes both permit submission. A repeat after submission returns the existing application, including a previously withdrawn application. |
 | Track or withdraw | `GET /workers/me/applications` lists applications. `GET /workers/me/applications/{id}` includes confirmed dates after final selection. `POST /workers/me/applications/{id}/withdraw` takes `row_version` and an optional reason. Withdrawal before a final decision releases any held places. |
 | Respond to an invitation | `GET /workers/me/invitations` lists invitations. `PATCH /workers/me/invitations/{id}` takes `row_version` and `status` of `accepted` or `declined`. Acceptance records interest. The worker still submits their application through the job. |
 
@@ -1212,7 +1222,7 @@ Paths below are relative to `/api/v1`. Use the permission codes from `GET /auth/
 | Record a payment | `POST /admin/finance/payments` takes `worker_profile_id`, positive `amount` with up to two decimal places, `currency_code`, `payment_date` (YYYY-MM-DD) and `payment_method`. Optional fields are `external_transaction_reference`, `notes` and the work context. Choose `job_opportunity_id` first, then optional `assignment_record_id`, then optional `assignment_shift_id`. Requires `payment.record`. |
 | Inspect, correct or void | `GET /admin/finance/payments/{id}` returns the current payment and all `revisions` newest first. To correct, POST the full corrected financial values, `current_revision_id` and `change_reason` to `/{id}/revisions` under the payments path. To void, POST the current revision ID and reason to `/{id}/void` with `payment.void`. A stale revision returns 409. Void and recreate a payment recorded against the wrong worker or work. |
 | Attach or retrieve receipts | POST one multipart `file` per request to `/admin/finance/payments/{id}/revisions/{revision_id}/receipts`. Repeat for multiple receipts. JPEG, PNG, PDF and DOCX use the configured upload limit up to 921,600 bytes. GET that path plus `/{receipt_id}` to download with `payment.read`. Add `?preview=true` for inline image or PDF display. Each revision lists its own attachments. |
-| View the financial report | `GET /admin/finance/payments` accepts `worker_profile_id`, `job_opportunity_id`, inclusive `date_from` and `date_to` (payment dates), `payment_method`, `currency_code`, `status`, `page` and `page_size`. The result has `items`, `pagination` and `totals`. Each total has `currency_code`, `payment_count` and `total_amount` across all filtered pages. Voided entries remain inspectable. |
+| View the financial report | `GET /admin/finance/payments` accepts `worker_profile_id`, `job_opportunity_id`, inclusive payment dates `date_from` and `date_to`, `payment_method`, `currency_code`, `status`, `page` and `page_size`. The response starts with `pagination`, followed by `totals`, then `items`. Each total has `currency_code`, `payment_count` and `total_amount` for recorded payments across **all** matching pages. Voided entries can appear in the rows and pagination count. They contribute nothing to the currency totals. |
 | View operational activity | `GET /admin/reports/operations` accepts optional `event_id` and `job_opportunity_id` with `operational_report.read`. It returns `status_counts`, `jobs`, `shifts` and `distinct_assigned_workers`. Profile and role review counts appear in the platform-wide report. Use shift slots for capacity and the distinct-worker total for people. |
 | Export a report | Append `/export` to either report path. Send the same business filters and `format=csv` or `format=xlsx`. The response is a downloadable file covering all matching rows. The financial export also requires `payment.export`, and the operational export also requires `operational_report.export`. |
 
@@ -1230,3 +1240,62 @@ For example, to record SAR 250 paid externally for a specific work date, send th
   "payment_method": "bank_transfer"
 }
 ```
+
+## Dynamic forms
+
+All paths in this section are relative to `/api/v1`. The backend delivers the complete published definition when a worker opens their forms. Keep the returned definition and evaluate it locally as the worker types or changes a choice. Save at a deliberate save point, such as **Continue**, **Save draft** or a debounced autosave. A visibility change needs no network request.
+
+### Authoring and lookups
+
+`GET /admin/forms/lookups` returns six lists: `answer_formats`, `operators`, `usage_scopes`, `match_modes`, `eligibility_modes` and `version_statuses`. Each option supplies `code`, `name_en` and `name_ar`. Each answer format also supplies `operators`, the list of operator codes valid for that format. Use the codes in requests and the localized labels in the builder.
+
+| Task | Endpoint and behaviour |
+|---|---|
+| Load builder controls | `GET /admin/forms/lookups` returns English and Arabic labels for answer formats, the operators supported by each format, usage scopes, ALL/ANY modes, eligibility modes and version statuses. For reference-backed options, use the existing country, language and taxonomy credential lookups. |
+| Organize questions | `GET/POST /admin/forms/categories`, `PATCH /admin/forms/categories/{id}`. Filter choices by `scope=role` or `job`. A category may be deactivated. |
+| Maintain the Question Bank | `GET/POST /admin/forms/questions`. Search with `q`, `scope`, `category_id`, `status`, `page`, `page_size`. Create with a unique `code`, `usage_scope`, a category ID list and a `question`. Open its version to get the complete editable question and options. Copy it into the form draft, keep its `source_template_version_id`, and change the local wording, type, options or required flag. Generate a fresh question key if inserting the same question twice. An explicit bank POST saves a variation as a new bank question. |
+| Find a form | `GET /admin/forms/definitions` accepts `q`, `scope`, `status`, `library`, `page` and `page_size`. Set `library=true` for reusable forms. Each item gives the definition `id`, matching `version_id`, `version_number`, `status`, `usage_scope`, `name_en` and `name_ar`. Use the version ID to open the editor. |
+| Build a form | `POST /admin/forms/definitions` accepts `usage_scope`, optional bilingual names, `is_reusable` and a `blueprint`. Reusable forms need both names. The blueprint contains bilingual titles/instructions, ordered questions, condition groups and eligibility rules. Array order sets display order. |
+| Preview and maintain versions | For `questions` or `definitions`, GET `/admin/forms/{collection}/versions/{id}`. Preview locally using its content. PATCH that path with `row_version` and the complete edited `question` or `blueprint`. POST `/publish`, `/revise` or `/retire` on that path with `row_version`. Revise returns a new draft. Keep the version and group keys returned by each save. Managing requires `form.manage`, publishing and retiring require `form.publish`. |
+| Edit library membership | PATCH `/admin/forms/questions/{template_id}/settings` with the settings row version, category IDs and active flag. PATCH `/admin/forms/definitions/{definition_id}/settings` with the settings row version, names, reusable flag and active flag. Version detail returns the settings and their separate row version. |
+| Attach to a role or job | Use `GET /admin/forms/role-library` or `job-library` for compatible published reusable versions. Under `/admin/roles/{taxonomy_role_id}/forms` or `/admin/jobs/{job_id}/forms`, GET attachments, POST `version_id` and `is_required`, or DELETE `/{attachment_id}` to deactivate. A new version of the same form replaces the active attachment for future starters. To publish a one-off form and attach it in one transaction, include `attach: {scope, target_id, is_required}` in the form publish request. The corresponding taxonomy or job management permission is also required. |
+
+### Rendering and saving worker answers
+
+| Where the worker sees the form | When to open and submit it |
+| --- | --- |
+| Registration | After saving the first role, open its `role` forms. Save answers before `POST /onboarding/me/submit` so they enter the single Profile Review. |
+| Additional role | Create or resume the role draft at `POST /workers/me/roles/drafts`, open its `role` forms and save answers. Use `POST /workers/me/additional-roles` to submit the role for review. For a correction, save the revised answers before `POST /workers/me/reviews/{id}/resubmit-role`. |
+| Job application | Open `job` forms for the advertised job and save answers before `POST /jobs/{id}/applications`. An empty form list needs no form screen. Opening or saving a form leaves the application in draft until the worker applies. |
+
+The open response is an array of forms. Each entry contains `response_id`, `attachment_id`, `version_id`, `version_number`, `row_version`, `status`, `is_required`, `blueprint`, `answers`, `eligibility_feedback` and `files`. Use `version_id` to identify the published questions and `row_version` for edits to this worker’s response.
+
+1. Use `POST /workers/me/forms/{scope}/{target_id}/open`, where `scope` is `role` or `job` and the target is the **taxonomy role ID** or **job ID**. For registration, save the selected role first. For an additional role, create the pending role with `POST /workers/me/roles/drafts` using the normal role payload. Opening returns an array, possibly empty. Each entry contains its pinned version, response ID, row version, full blueprint, current answers, file labels and eligibility feedback.
+2. A question’s stable `question_key` identifies its answer. A choice uses `option_key`. A question with `visibility_group: null` is visible. Otherwise evaluate the matching group against the current answers. Several questions may reference one group. Evaluate parents before children, even if their display order differs.
+3. A condition with a hidden source is false, including `unanswered`. For a visible source, null, blank text and empty lists mean unanswered. **False and zero are answers.** For an unanswered source only `unanswered` matches. Use membership for `selected` and `not_selected`, numeric comparisons for numbers, and chronological comparisons for ISO dates. Combine conditions with the group’s `all` or `any` mode. Clear newly hidden answers, including nested descendants.
+4. PATCH `/workers/me/forms/{scope}/{target_id}/{response_id}` with `row_version` and an `answers` object keyed by question UUID. Send changed fields only. Null clears an answer. Text, number and boolean questions use JSON scalars, dates use YYYY-MM-DD, and choice/file answers use lists of option/document UUIDs. Single choice accepts at most one ID. Replace the local response with the returned one. On a stale version, reopen before saving again.
+5. Use `GET /workers/me/forms/file-options` for the worker’s eligible existing documents and current upload limits. To upload directly to a visible file question, POST multipart `file` and `row_version` to the response path plus `/questions/{question_key}/files`. It returns the saved response. The form attachment type controls allowed MIME types and effective size. Supported existing work documents can also be selected by ID. Use `GET /workers/me/form-responses/{response_id}/files/{file_id}` for the worker’s files and `GET /admin/form-responses/{response_id}/files/{file_id}` for authorized reviewers of the submitted response.
+6. Submit through the existing onboarding, additional-role, role-resubmission or job-application endpoint. The backend recalculates visibility, validates visible required fields and checks strict eligibility using the saved answers. An optional form can be skipped. Once the worker has started answering an optional form, its visible required questions must be completed. A failed check keeps the draft available. Submitted forms are immutable. Corrections receive a successor response ID.
+7. Profile and Role Review details include `submitted_details.forms`; use the existing full, changes and historical submission views. Application reviewers use `GET /admin/applications/{application_id}/forms`. Job answers are independent of role answers, even if the question originated from the same template.
+
+For a file picker, `GET /workers/me/forms/file-options` returns `documents` and `upload`. Each document has `id`, `original_filename`, `mime_type` and `size_bytes`. When `upload` is present, use its `allowed_mime_types` and `max_size_bytes` for the upload control. When it is null, show only eligible existing documents.
+
+**Example follow-up.** The following excerpt uses short identifiers for readability. The API uses UUIDs. Both follow-ups appear immediately when the worker selects the wireless microphone option.
+
+```json
+{
+  "questions": [
+    {"question_key": "equipment", "question_type": "multi_select", "visibility_group": null,
+     "options": [{"option_key": "wireless", "label_en": "Wireless microphones"}]},
+    {"question_key": "systems", "question_type": "short_text", "visibility_group": "wireless-selected"},
+    {"question_key": "experience", "question_type": "paragraph", "visibility_group": "wireless-selected"}
+  ],
+  "groups": [
+    {"key": "wireless-selected", "match_mode": "all", "conditions": [
+      {"source_key": "equipment", "operator": "selected", "option_key": "wireless"}
+    ]}
+  ]
+}
+```
+
+**Eligibility example.** Either boolean value answers “Can you work overnight?” To require Yes for submission, create a condition group testing `equals true`, reference it from `eligibility`, set `is_strict=true`, and provide both failure messages. A strict rule can only be attached through a required form. With `is_strict=false`, a failed condition is feedback and submission can proceed. Ordinary missing or invalid required information is still a validation error.

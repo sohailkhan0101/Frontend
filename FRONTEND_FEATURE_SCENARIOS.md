@@ -11,6 +11,8 @@ This guide describes what people can do in the completed Matloob phases, what th
 | [Phase 4 · Events and Job Opportunities](#events-and-job-opportunities) | How do I publish work, and how does a worker discover it? |
 | [Phase 5 · Applications, invitations and selection](#applications-invitations-and-selection) | Who can apply, who can be selected, and which dates have been staffed? |
 | [Phase 6 · Assignment and event operations](#assignment-and-event-operations) | Who is booked for each date, and how does Operations record a change? |
+| [Phase 7 · Private assessments, external payments and reporting](#private-assessments-external-payments-and-reporting) | How do staff record feedback, track payments and report on completed work? |
+| [Phase 8 · Dynamic Forms](#dynamic-forms-and-reusable-questions) | How does an Admin design a form, and what happens as a worker answers it? |
 
 ## Worker accounts and onboarding
 
@@ -135,4 +137,24 @@ For example, one worker selected for **Friday morning and Sunday morning** fills
 
 **Keep evidence with the entry it supports.** Finance can attach several receipts to the current revision and open or download them later. Correcting SAR 205 to SAR 250 creates a new revision with a reason. Voiding a duplicate preserves its history. Finance can see who recorded each revision, when it changed and which receipts accompanied it.
 
-**Review and export activity.** Finance can filter the payment history by worker, job, payment date, method, currency and status. The corrected payment contributes SAR 250 once, and each currency has its own total. Operations can review profile and role review queues, application and invitation outcomes, selections and staffing. A worker assigned on Friday and Sunday counts once in the event’s people total and fills two dated places. Authorized Admins can export either report to CSV or Excel with the same filters and totals.
+**Review payment totals before the rows.** Finance can filter payment history by worker, job, payment date, method, currency and status. Show the page information and then the payment count and amount for each currency above the records. Paging through the same results keeps those totals consistent. A corrected SAR 250 payment counts once. A voided payment remains available for inspection and contributes nothing to the totals.
+
+**Review and export activity.** Operations can review profile and role review queues, application and invitation outcomes, selections and staffing. A worker assigned on Friday and Sunday counts once in the event’s people total and fills two dated places. Authorized Admins can export the financial or operational report to CSV or Excel using the same filters.
+
+## Dynamic forms and reusable questions
+
+**Create a role or job form.** An authorized Admin can write a one-off question or select several questions from the bilingual Question Bank. Categories can be shared across roles and jobs. Adding a bank question copies its wording, type, choices and validation into the draft. The Admin can customize that copy and explicitly save a variation to the bank. Complete forms can also be reused. The Admin previews the branches, publishes a version and chooses which roles or jobs use it.
+
+**Choose how the worker answers.** The Admin can ask for short text, a paragraph, one choice, multiple choices, yes/no, a whole number, a decimal, a date or a file. For example, an AV Technician can select several kinds of equipment and enter a whole number for years of experience. The Admin sees the conditions that apply to each format and can show a follow-up when all or any of its conditions match.
+
+**Reveal follow-ups immediately.** Selecting wireless microphones can reveal both a systems question and an experience question. Several choices, dates, numeric thresholds and answered/unanswered conditions can drive branches. If the worker deselects wireless microphones, its follow-ups and their answers drop out of the draft immediately, including any nested follow-ups.
+
+**Complete the right workflow.** First-role answers go into the single registration Profile Review. An additional role has its own form answers and Role Review. A job can ask its own questions when the worker applies. Workers answer each context separately. Optional forms can be skipped. Private uploads remain associated with the answers they support.
+
+**Save and come back.** Saving a job form leaves the application in draft. If the Admin publishes and attaches a replacement while the worker is away, the worker resumes their original questions and answers. A new applicant sees the replacement. A worker can skip an untouched optional form. If they keep answers in it, they must complete its visible required questions before submitting.
+
+**Provide a supporting file.** For a visible file question the worker can select an eligible document they already uploaded or upload a file in an allowed format within the displayed size limit. When reviewing the submission, authorized staff can open the file associated with that answer.
+
+**Explain eligibility.** A required yes/no question accepts either answer. A preference can flag night availability for the reviewer. A strict rule explicitly requiring night availability gives the worker the Admin’s explanation and blocks submission when the worker answers No. Existing profile and role approval rules continue to govern selection.
+
+**Review the submitted version.** Authorized reviewers see the wording, choices, files and answers associated with the submission. A correction preserves the earlier response and appears in the review’s changes view. Retiring a bank item or adopting a new form version preserves the earlier evidence.
