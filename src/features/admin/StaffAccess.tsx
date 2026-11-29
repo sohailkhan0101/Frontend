@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Select } from "../../components/ui/Select";
 import { Dialog } from "../../components/ui/primitives";
 import { Search, Plus, ChevronLeft, ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -39,6 +40,7 @@ function StaffForm({ preview }: { preview: boolean }) {
       role: (["operations_admin", "finance_admin", "profile_review_admin", "policy_compliance_admin", "super_admin", "operations_admin"] as const)[index],
     })) : []
   );
+  const [selectedRole, setSelectedRole] = useState("");
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
@@ -68,7 +70,7 @@ function StaffForm({ preview }: { preview: boolean }) {
     if (sending.current) return;
     const form = event.currentTarget;
     const data = new FormData(form);
-    const selected = roles.find(option => option.code === data.get("role"));
+    const selected = roles.find(option => option.code === selectedRole);
     if (!selected) return;
     const email = String(data.get("email")).trim();
     setStatus(null);
@@ -118,52 +120,61 @@ function StaffForm({ preview }: { preview: boolean }) {
   const errorNotice = status !== null && <p role="alert">{notice} {status === 401 && <Link to="/login">{ar ? "تسجيل الدخول" : "Sign in"}</Link>}</p>;
 
   return <section className="admin-staff">
-    <div className="staff-tools">
-      <label className="staff-search"><Search size={17} aria-hidden="true" />
-        <input type="search" aria-label={ar ? "بحث عن مسؤول" : "Search admins"} placeholder={ar ? "البحث بالبريد أو الدور" : "Search email or role"}
-          value={query} onChange={event => { setQuery(event.target.value); setPage(1); }} />
-      </label>
-      <button type="button" className="admin-create" disabled={!roles.length || loading} onClick={() => { setStatus(null); setOpen(true); }}>
-        <Plus size={16} aria-hidden="true" />{createLabel}
-      </button>
+    <div className="staff-directory-body">
+      <div className="staff-tools">
+        <label className="staff-search"><Search size={17} aria-hidden="true" />
+          <input type="search" aria-label={ar ? "بحث عن مسؤول" : "Search admins"} placeholder={ar ? "البحث بالبريد أو الدور" : "Search email or role"}
+            value={query} onChange={event => { setQuery(event.target.value); setPage(1); }} />
+        </label>
+        <button type="button" className="admin-create" disabled={!roles.length || loading} onClick={() => { setStatus(null); setSelectedRole(""); setOpen(true); }}>
+          <Plus size={16} aria-hidden="true" />{createLabel}
+        </button>
+      </div>
+      <p className="staff-source">{preview ? (ar ? "حسابات تجريبية للمعاينة" : "Sample accounts for preview")
+        : (ar ? "تظهر هنا فقط الحسابات التي أنشأتها أثناء فتح هذه الصفحة." : "Showing accounts created during this visit only.")}</p>
+      <table className="staff-table">
+        <thead><tr><th scope="col">{ar ? "البريد الإلكتروني" : "Staff email"}</th><th scope="col">{ar ? "الدور الإداري" : "Business role"}</th></tr></thead>
+        <tbody>{matches.slice(start, start + size).map(account => <tr key={account.id}>
+          <td><bdi>{account.email}</bdi></td><td>{displayRole(account.role)}</td>
+        </tr>)}
+        {!matches.length && <tr><td colSpan={2}>{term ? (ar ? "لا توجد نتائج مطابقة." : "No matching accounts.")
+          : (ar ? "لا توجد حسابات لعرضها." : "No accounts to display.")}</td></tr>}</tbody>
+      </table>
+
+      {loading && <p role="status">{ar ? "جارٍ تحميل الأدوار…" : "Loading available roles…"}</p>}
+      {!open && errorNotice}
+      {!loading && !roles.length && <>
+        {status === null && <p>{ar ? "لا توجد أدوار متاحة." : "No business roles are available."}</p>}
+        <button type="button" onClick={() => setAttempt(n => n + 1)}>{ar ? "تحديث الأدوار" : "Reload roles"}</button>
+      </>}
+      {open && <Dialog open onClose={() => { if (!busy) { setOpen(false); setStatus(null); } }} title={ar ? "إنشاء حساب إداري" : "Create an admin account"}>
+        <p>{preview ? (ar ? "استخدم بيانات تجريبية فقط." : "Use sample credentials for this preview.")
+          : (ar ? "شارك بيانات الدخول مباشرة مع الموظف." : "Share the initial credentials directly with the staff member.")}</p>
+        {errorNotice}
+        <form onSubmit={submit}>
+        <label>{ar ? "البريد الإلكتروني" : "Staff email"}<input required type="email" name="email" dir="ltr" autoComplete="off" /></label>
+        <Select label={ar ? "الدور الإداري" : "Business role"} required value={selectedRole} onValueChange={setSelectedRole}>
+          <option value="" disabled>{ar ? "اختر دوراً" : "Select a role"}</option>
+          {roles.map(option => <option key={option.code} value={option.code}>{roleName(option)}</option>)}
+        </Select>
+        <label>{ar ? "كلمة المرور الأولية" : "Initial password"}<input required type="password" name="password" autoComplete="new-password" minLength={PASSWORD_MIN} maxLength={PASSWORD_MAX} /></label>
+        <button className="admin-create" disabled={busy || !selectedRole}>{preview ? (ar ? "جرّب إنشاء الحساب" : "Preview creation") : (ar ? "إنشاء الحساب" : "Create account")}</button>
+      </form></Dialog>}
+      {created && <p role="status">{preview ? (ar ? "تمت المعاينة" : "Preview complete") : (ar ? "تم إنشاء الحساب" : "Account created")} · <bdi>{created.email}</bdi> · {roleName(roles.find(option => option.code === created.role))}</p>}
     </div>
-    <p className="staff-source">{preview ? (ar ? "حسابات تجريبية للمعاينة" : "Sample accounts for preview")
-      : (ar ? "تظهر هنا فقط الحسابات التي أنشأتها أثناء فتح هذه الصفحة." : "Showing accounts created during this visit only.")}</p>
-    <table className="staff-table">
-      <thead><tr><th scope="col">{ar ? "البريد الإلكتروني" : "Staff email"}</th><th scope="col">{ar ? "الدور الإداري" : "Business role"}</th></tr></thead>
-      <tbody>{matches.slice(start, start + size).map(account => <tr key={account.id}>
-        <td><bdi>{account.email}</bdi></td><td>{displayRole(account.role)}</td>
-      </tr>)}
-      {!matches.length && <tr><td colSpan={2}>{term ? (ar ? "لا توجد نتائج مطابقة." : "No matching accounts.")
-        : (ar ? "لا توجد حسابات لعرضها." : "No accounts to display.")}</td></tr>}</tbody>
-    </table>
     <footer className="staff-pagination">
       <span aria-live="polite">{ar ? "عرض" : "Showing"} {matches.length ? start + 1 : 0}–{Math.min(start + size, matches.length)} {ar ? "من" : "of"} {matches.length}</span>
       <nav aria-label={ar ? "صفحات الحسابات" : "Staff directory pages"}>
         <button aria-label={ar ? "السابق" : "Previous page"} disabled={page === 1} onClick={() => setPage(page - 1)}><ChevronLeft size={16} /></button>
-        <span aria-current="page">{page} / {pages}</span>
+        {Array.from({ length: Math.min(5, pages) }, (_, index) =>
+          Math.max(1, Math.min(page - 2, pages - 4)) + index
+        ).map(number => (
+          <button type="button" key={number} onClick={() => setPage(number)}
+            aria-label={ar ? `الصفحة ${number}` : `Page ${number}`}
+            aria-current={page === number ? "page" : undefined}>{number.toLocaleString(locale)}</button>
+        ))}
         <button aria-label={ar ? "التالي" : "Next page"} disabled={page === pages} onClick={() => setPage(page + 1)}><ChevronRight size={16} /></button>
       </nav>
     </footer>
-    {loading && <p role="status">{ar ? "جارٍ تحميل الأدوار…" : "Loading available roles…"}</p>}
-    {!open && errorNotice}
-    {!loading && !roles.length && <>
-      {status === null && <p>{ar ? "لا توجد أدوار متاحة." : "No business roles are available."}</p>}
-      <button type="button" onClick={() => setAttempt(n => n + 1)}>{ar ? "تحديث الأدوار" : "Reload roles"}</button>
-    </>}
-    {open && <Dialog open onClose={() => { if (!busy) { setOpen(false); setStatus(null); } }} title={ar ? "إنشاء حساب إداري" : "Create an admin account"}>
-      <p>{preview ? (ar ? "استخدم بيانات تجريبية فقط." : "Use sample credentials for this preview.")
-        : (ar ? "شارك بيانات الدخول مباشرة مع الموظف." : "Share the initial credentials directly with the staff member.")}</p>
-      {errorNotice}
-      <form onSubmit={submit}>
-      <label>{ar ? "البريد الإلكتروني" : "Staff email"}<input required type="email" name="email" dir="ltr" autoComplete="off" /></label>
-      <label>{ar ? "الدور الإداري" : "Business role"}<select required name="role" defaultValue="">
-        <option value="" disabled>{ar ? "اختر دوراً" : "Select a role"}</option>
-        {roles.map(option => <option key={option.code} value={option.code}>{roleName(option)}</option>)}
-      </select></label>
-      <label>{ar ? "كلمة المرور الأولية" : "Initial password"}<input required type="password" name="password" autoComplete="new-password" minLength={PASSWORD_MIN} maxLength={PASSWORD_MAX} /></label>
-      <button className="admin-create" disabled={busy}>{preview ? (ar ? "جرّب إنشاء الحساب" : "Preview creation") : (ar ? "إنشاء الحساب" : "Create account")}</button>
-    </form></Dialog>}
-    {created && <p role="status">{preview ? (ar ? "تمت المعاينة" : "Preview complete") : (ar ? "تم إنشاء الحساب" : "Account created")} · <bdi>{created.email}</bdi> · {roleName(roles.find(option => option.code === created.role))}</p>}
   </section>;
 }
