@@ -1,7 +1,7 @@
-import { ArrowLeft, ChevronRight, Search } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronRight, Search } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Details } from "./Details";
-import { useState } from "react";
+import { useId, useState } from "react";
 import {
   QueryClient,
   QueryClientProvider,
@@ -23,12 +23,12 @@ import { DraftEditor } from "./Editor";
 import "./publishing.css";
 
 function useTitle() {
-  const t = useFormsText(),
-    name = useName();
+  const t = useFormsText();
   return (row: Entry) =>
-    name(row) ||
-    (row.role && name(row.role)) ||
-    t("Untitled draft", "مسودة بلا عنوان");
+    t(
+      row.name_en || row.title_en || row.role?.name_en || "",
+      row.name_ar || row.title_ar || row.role?.name_ar || "",
+    ) || t("Untitled draft", "مسودة بلا عنوان");
 }
 function useStatus() {
   const t = useFormsText();
@@ -187,6 +187,8 @@ function Workspace({ kind, preview }: { kind: Kind; preview: boolean }) {
       replace,
     });
   const [revision, setRevision] = useState(0);
+  const [jobsOpen, setJobsOpen] = useState(false);
+  const jobsId = useId();
   const store = preview ? previewStore : live;
   const detail = useQuery({
     queryKey: ["posting", screen.kind, screen.id],
@@ -349,7 +351,32 @@ function Workspace({ kind, preview }: { kind: Kind; preview: boolean }) {
             event={event}
             status={status(row.publication_status)}
           />
-          {event && directory("jobs", row)}
+          {event && (
+            <>
+              <div>
+                <Button
+                  variant="secondary"
+                  aria-expanded={jobsOpen}
+                  aria-controls={jobsId}
+                  onClick={() => setJobsOpen((open) => !open)}
+                >
+                  {jobsOpen
+                    ? t("Hide jobs", "إخفاء الوظائف")
+                    : t("See jobs", "عرض الوظائف")}
+                  <ChevronDown
+                    size={16}
+                    aria-hidden="true"
+                    style={{
+                      transform: jobsOpen ? "rotate(180deg)" : undefined,
+                    }}
+                  />
+                </Button>
+              </div>
+              <div id={jobsId} hidden={!jobsOpen}>
+                {jobsOpen && directory("jobs", row)}
+              </div>
+            </>
+          )}
         </>
       )}
     </div>

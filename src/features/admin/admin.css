@@ -135,7 +135,8 @@
 .tax-chips button { border-radius: 999px; background: var(--brand-soft); }
 .tax-directory .tax-table th:first-child { width: 25%; }
 .tax-table a { color: var(--primary); }
-.tax-detail { overflow-y: auto; }
+.admin-directory:has(.tax-directory > .tax-detail) { overflow-y: auto; }
+.admin-main .tax-directory:has(> .tax-detail) { flex: none; }
 .tax-detail dt { font-weight: 650; }
 .tax-detail dd { margin: 4px 0 14px; white-space: pre-line; }
 .tax-form { display: grid; gap: 14px; }

@@ -1,4 +1,4 @@
-import { useFormsText, useName } from "../forms/fields";
+import { useFormsText } from "../forms/fields";
 import { displayDate } from "../../../utils/date-format";
 import { draftFrom, type Entry } from "./data";
 import { riyadhLocal, termsLabels } from "./JobTerms";
@@ -13,13 +13,14 @@ export function Details({
   status: string;
 }) {
   const t = useFormsText(),
-    name = useName(),
     data = draftFrom(row);
+  const name = (value: { name_en?: string | null; name_ar?: string | null }) =>
+    t(value.name_en ?? "", value.name_ar ?? "");
   type Fact = [string, string];
   const text = (key: string) => String(row[key] ?? "");
-  const bilingual = (key: string, en: string, ar: string): Fact[] => [
-    [t(en + " in English", ar + " بالإنجليزية"), text(key + "_en")],
-    [t(en + " in Arabic", ar + " بالعربية"), text(key + "_ar")],
+  const localized = (key: string, en: string, ar: string): Fact => [
+    t(en, ar),
+    t(text(key + "_en"), text(key + "_ar")),
   ];
   const word = (v: unknown) =>
     termsLabels[String(v)] ? t(...termsLabels[String(v)]) : "";
@@ -51,12 +52,12 @@ export function Details({
           ? t("Event details", "تفاصيل الفعالية")
           : t("Job details", "تفاصيل الوظيفة"),
         [
-          ...bilingual(
+          localized(
             event ? "name" : "title",
             event ? "Event name" : "Job title",
             event ? "اسم الفعالية" : "عنوان الوظيفة",
           ),
-          ...bilingual(
+          localized(
             event ? "description" : "overview",
             event ? "Description" : "Overview",
             event ? "الوصف" : "نبذة",
@@ -91,32 +92,32 @@ export function Details({
         [t("Country", "الدولة"), name(row.country ?? {})],
         [t("Region", "المنطقة"), name(row.region ?? {})],
         [t("City", "المدينة"), name(row.city ?? {})],
-        ...bilingual("venue_name", "Venue", "المكان"),
+        localized("venue_name", "Venue", "المكان"),
         ...(!event
-          ? bilingual("location_details", "Directions", "إرشادات الوصول")
+          ? [localized("location_details", "Directions", "إرشادات الوصول")]
           : []),
         [t("Timezone", "المنطقة الزمنية"), text("timezone") || "Asia/Riyadh"],
       ])}
       {!event && (
         <>
           {section(t("Candidate requirements", "متطلبات المرشح"), [
-            ...bilingual("responsibilities", "Responsibilities", "المسؤوليات"),
-            ...bilingual(
+            localized("responsibilities", "Responsibilities", "المسؤوليات"),
+            localized(
               "required_abilities",
               "Required abilities",
               "القدرات المطلوبة",
             ),
-            ...bilingual(
+            localized(
               "preferred_candidate",
               "Preferred candidate",
               "المرشح المفضل",
             ),
-            ...bilingual(
+            localized(
               "additional_requirements",
               "Additional requirements",
               "متطلبات إضافية",
             ),
-            ...bilingual("credential_requirements", "Credentials", "المؤهلات"),
+            localized("credential_requirements", "Credentials", "المؤهلات"),
             [t("Skills", "المهارات"), (row.skills ?? []).map(name).join(" · ")],
             [
               t("Experience level", "مستوى الخبرة"),

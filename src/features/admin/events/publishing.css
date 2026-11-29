@@ -8,10 +8,13 @@
   inline-size: 100%;
   box-sizing: border-box;
 }
-.posting-summary {
+.forms-workspace .posting-summary {
   border-block-end: 1px solid var(--border);
   padding-block: 0.6rem;
   overflow: visible;
+}
+.forms-workspace:has(> .posting-summary) {
+  grid-auto-rows: max-content;
 }
 .posting-summary dl {
   margin-block: 0.5rem 0;

@@ -26,6 +26,7 @@ import { useSession } from "../../../stores/session";
 import { taxonomyApi } from "./api";
 import {
   collections,
+  detailLabel,
   field,
   guidance,
   hierarchy,
@@ -302,7 +303,7 @@ function Screen({
       choices[k]?.find((r) => r.id === id),
       ar,
     );
-  const title = role ? label(roleRow, ar) || name("roles") : name(c);
+  const title = role ? detailLabel(roleRow, ar) || name("roles") : name(c);
   function branchUrl(target: Collection, params: Record<string, string> = {}) {
     return taxonomyUrl(target, { ...params, origin });
   }
@@ -449,8 +450,8 @@ function Screen({
                 <dt>{t("Hierarchy", "التسلسل المهني")}</dt>
                 <dd>
                   {[
-                    label(roleRow, ar, "category_name"),
-                    label(roleRow, ar, "subcategory_name"),
+                    detailLabel(roleRow, ar, "category_name"),
+                    detailLabel(roleRow, ar, "subcategory_name"),
                   ]
                     .filter(Boolean)
                     .join(" / ") || "—"}
@@ -463,7 +464,7 @@ function Screen({
               {Object.entries(guidance).map(([key, names]) => (
                 <div key={key}>
                   <dt>{names[Number(ar)]}</dt>
-                  <dd>{label(roleRow, ar, key) || "—"}</dd>
+                  <dd>{detailLabel(roleRow, ar, key) || "—"}</dd>
                 </div>
               ))}
               <RoleLinks links={detail.data.links} ar={ar} />

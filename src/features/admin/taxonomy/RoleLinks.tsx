@@ -2,6 +2,7 @@ import { Plus, X } from "lucide-react";
 import { Select } from "../../../components/ui/Select";
 import {
   collections,
+  detailLabel,
   field,
   label,
   referenceFields,
@@ -13,45 +14,49 @@ import type { Choices } from "./Editor";
 export function RoleLinks({ links, ar }: { links: Links; ar: boolean }) {
   return (
     <>
-      {roleGroups.map((c) => (
-        <div key={c} className={c === "aliases" ? "tax-alternative-names" : undefined}>
-          <dt>{collections[c][Number(ar)]}</dt>
-          <dd>
-            {links[c]?.length ? (
-              <ul className="tax-values">
-                {links[c]!.map((row) => (
-                  <li key={row.id}>
-                    {c === "aliases"
-                      ? field(row, "alias_term")
-                      : label(row, ar) || label(row, ar, "related_name")}
-                    {c === "aliases" && (
-                      <small>
-                        {" "}
-                        · {row.locale === "ar" ? "العربية" : "English"}
-                      </small>
-                    )}
-                    {c === "skills" && (
-                      <small>
-                        {" "}
-                        ·{" "}
-                        {row.is_core
-                          ? ar
-                            ? "أساسية"
-                            : "Core"
-                          : ar
-                            ? "إضافية"
-                            : "Additional"}
-                      </small>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              "—"
-            )}
-          </dd>
-        </div>
-      ))}
+      {roleGroups.map((c) => {
+        const rows = (links[c] ?? []).filter(
+          (row) => c !== "aliases" || row.locale === (ar ? "ar" : "en"),
+        );
+        return (
+          <div
+            key={c}
+            className={c === "aliases" ? "tax-alternative-names" : undefined}
+          >
+            <dt>{collections[c][Number(ar)]}</dt>
+            <dd>
+              {rows.length ? (
+                <ul className="tax-values">
+                  {rows.map((row) => (
+                    <li key={row.id}>
+                      {c === "aliases"
+                        ? field(row, "alias_term")
+                        : detailLabel(row, ar) ||
+                          detailLabel(row, ar, "related_name") ||
+                          "—"}
+                      {c === "skills" && (
+                        <small>
+                          {" "}
+                          ·{" "}
+                          {row.is_core
+                            ? ar
+                              ? "أساسية"
+                              : "Core"
+                            : ar
+                              ? "إضافية"
+                              : "Additional"}
+                        </small>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                "—"
+              )}
+            </dd>
+          </div>
+        );
+      })}
     </>
   );
 }

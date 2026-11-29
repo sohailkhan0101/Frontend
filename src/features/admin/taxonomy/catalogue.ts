@@ -57,6 +57,9 @@ export function label(row: Fields | undefined, ar: boolean, prefix = "name") {
     field(row, prefix + "_ar")
   );
 }
+export function detailLabel(row: Fields | undefined, ar: boolean, prefix = "name") {
+  return field(row, prefix + (ar ? "_ar" : "_en"));
+}
 // The create contracts require private identifiers. Send them only once, and keep them stable on rename.
 export function createFields(c: Collection, fields: Fields): Fields {
   const data = { ...fields };
