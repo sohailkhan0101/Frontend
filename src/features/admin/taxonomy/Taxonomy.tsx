@@ -38,6 +38,7 @@ import {
   type Store,
   type Params,
 } from "./catalogue";
+import { directoryPage } from "./directory";
 import { RoleLinks } from "./RoleLinks";
 import { Editor, type Operation, type Choices } from "./Editor";
 import { previewCatalogue } from "./preview";
@@ -146,7 +147,6 @@ function Screen({
   const name = (k: Collection) => collections[k][Number(ar)];
   const client = useQueryClient();
   const navigate = useNavigate();
-  const [tab, setTab] = useState<"overview" | "links">("overview");
   const [editCollection, setEditCollection] = useState<Collection>(c);
   const parent = role && editCollection !== "roles" ? role : undefined;
   const [query, setQuery] = useState("");
@@ -214,8 +214,6 @@ function Screen({
   });
   const paged = c === "roles" && !role;
   const args: Params = {
-    is_active: !manage || filters.status !== "inactive",
-    ...(manage && filters.deleted ? { include_deleted: true } : {}),
     ...(query.trim() ? { search: query.trim() } : {}),
     ...(paged ? { page, page_size: size } : {}),
   };
@@ -225,9 +223,9 @@ function Screen({
   if (initialCategory) args.category_id = initialCategory;
   if (initialSub) args.subcategory_id = initialSub;
   const listing = useQuery({
-    queryKey: ["catalogue", "list", c, args],
+    queryKey: ["catalogue", "list", c, args, manage],
     enabled: !role,
-    queryFn: () => store.list(c, args),
+    queryFn: () => directoryPage(store, c, args, manage),
   });
   const editing = useQuery({
     queryKey: ["catalogue", "edit", editCollection, parent, operation?.id],
@@ -245,19 +243,9 @@ function Screen({
   useEffect(() => {
     if (listing.data && page > pages) setPage(pages);
   }, [page, pages, listing.data]);
-  const pageRows = paged
+  const rows = paged
     ? listing.data?.rows
     : listing.data?.rows.slice((page - 1) * size, page * size);
-  // Lookup responses omit deletion state. Resolve it only for visible rows when the manager includes removed entries.
-  const inspected = useQueries({
-    queries: (manage && filters.deleted && !role ? (pageRows ?? []) : []).map(
-      (row) => ({
-        queryKey: ["catalogue", "inspect", c, row.id],
-        queryFn: () => store.one(c, row.id),
-      }),
-    ),
-  });
-  const rows = pageRows?.map((row, i) => ({ ...row, ...inspected[i]?.data }));
   function updateFilter(key: string, value: string) {
     setFilters((old) => ({
       ...old,
@@ -266,12 +254,6 @@ function Screen({
     }));
     setPage(1);
   }
-  const resetTab = (v: typeof tab) => {
-    setEditCollection(c);
-    setTab(v);
-    setPage(1);
-    setOperation(undefined);
-  };
   const status = (r: Row) =>
     r.is_deleted
       ? t("Removed", "مُزال")
@@ -288,7 +270,9 @@ function Screen({
   function branchUrl(target: Collection, params: Record<string, string> = {}) {
     return taxonomyUrl(target, { ...params, origin });
   }
-  const trail: { text: string; url: string }[] = [{ text: name(origin), url: taxonomyUrl(origin) }];
+  const trail: { text: string; url: string }[] = [
+    { text: name(origin), url: taxonomyUrl(origin) },
+  ];
   if (initialCategory && origin === "categories")
     trail.push({
       text: lookupName("categories", initialCategory) || name("subcategories"),
@@ -321,12 +305,7 @@ function Screen({
   }
   const create = () => {
     setEditCollection(c);
-    setOperation({
-      initial: {
-        category_id: initialCategory || filters.category_id || "",
-        subcategory_id: initialSub || filters.subcategory_id || "",
-      },
-    });
+    setOperation({});
   };
   const actions = (row: Row, target: Collection = c) =>
     manage &&
@@ -423,33 +402,13 @@ function Screen({
         )}
       </header>
       <section className="admin-staff tax-directory">
-        {role && (
-          <div className="tax-tabs">
-            {(["overview", "links"] as const).map((v, i) => (
-              <button
-                key={v}
-                aria-pressed={tab === v}
-                onClick={() => resetTab(v)}
-              >
-                {
-                  [
-                    t("Overview", "نظرة عامة"),
-                    t("Names & related terms", "الأسماء والعناصر المرتبطة"),
-                  ][i]
-                }
-              </button>
-            ))}
-          </div>
-        )}
         {lookups.some((q) => q.isError) &&
           feedback(lookups.find((q) => q.isError)?.error)}
-        {inspected.some((q) => q.isError) &&
-          feedback(inspected.find((q) => q.isError)?.error)}
         {role && detail.isError && feedback(detail.error)}
         {role && detail.isPending && (
           <p role="status">{t("Loading role…", "جارٍ تحميل الدور…")}</p>
         )}
-        {role && tab === "overview" && roleRow && (
+        {role && roleRow && detail.data && (
           <div className="tax-detail">
             <dl>
               <div>
@@ -474,17 +433,15 @@ function Screen({
                 </div>
               ))}
             </dl>
+            <RoleLinks
+              {...{ role, store, ar, manage, actions, feedback }}
+              links={detail.data.links}
+              add={(k) => {
+                setEditCollection(k);
+                setOperation({});
+              }}
+            />
           </div>
-        )}
-        {role && tab === "links" && detail.data && (
-          <RoleLinks
-            {...{ role, store, ar, manage, actions, feedback }}
-            links={detail.data.links}
-            add={(k) => {
-              setEditCollection(k);
-              setOperation({});
-            }}
-          />
         )}
         {showList && (
           <>
@@ -505,9 +462,10 @@ function Screen({
                   />
                 </label>
               }
-              {!role && (filterKeys.length > 0 || manage) && (
+              {visibleFilters.length > 0 && (
                 <button
                   className="tax-filter-button"
+                  aria-controls="taxonomy-filters"
                   aria-expanded={expanded}
                   onClick={() => setExpanded(!expanded)}
                 >
@@ -523,7 +481,7 @@ function Screen({
               )}
             </div>
             {expanded && (
-              <div className="tax-filters">
+              <div className="tax-filters" id="taxonomy-filters">
                 {visibleFilters.map((k) => (
                   <Select
                     key={k}
@@ -547,30 +505,6 @@ function Screen({
                       ))}
                   </Select>
                 ))}
-                {manage && (
-                  <>
-                    <Select
-                      label={t("Status", "الحالة")}
-                      value={filters.status || ""}
-                      onValueChange={(v) => updateFilter("status", v)}
-                    >
-                      <option value="">{t("Active", "نشط")}</option>
-                      <option value="inactive">
-                        {t("Inactive", "غير نشط")}
-                      </option>
-                    </Select>
-                    <label className="tax-check">
-                      <input
-                        type="checkbox"
-                        checked={!!filters.deleted}
-                        onChange={(e) =>
-                          updateFilter("deleted", e.target.checked ? "1" : "")
-                        }
-                      />
-                      {t("Include removed", "تضمين العناصر المُزالة")}
-                    </label>
-                  </>
-                )}
               </div>
             )}
             {!role && (
@@ -581,11 +515,7 @@ function Screen({
                     const k = filterKeys.find(
                       (k) => referenceFields[k] === key,
                     );
-                    const text = k
-                      ? lookupName(k, v)
-                      : key === "status"
-                        ? t("Inactive", "غير نشط")
-                        : t("Include removed", "تضمين العناصر المُزالة");
+                    const text = k && lookupName(k, v);
                     return (
                       text && (
                         <button key={key} onClick={() => updateFilter(key, "")}>

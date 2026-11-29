@@ -1,3 +1,4 @@
+import { directoryPage } from "./directory";
 import { afterEach, expect, it } from "vitest";
 import { http } from "../../../api/client";
 import { session } from "../../../stores/session";
@@ -117,4 +118,18 @@ it("finds a role by alias, hides an inactive branch, and rejects a stale edit", 
     category.id,
   );
   expect((await db.list("roles", {})).rows[0].id).toBe(role.id);
+});
+
+it("pages active and inactive roles together for managers while viewers see active roles", async () => {
+  const store = previewCatalogue();
+  const roles = (await store.list("roles", {})).rows;
+  for (const row of roles.slice(4)) await store.save("roles", {row_version:row.row_version,is_active:false},row.id);
+  const ids = [];
+  for (const page of [1,2,3]) {
+    const listing = await directoryPage(store,"roles",{page,page_size:5},true);
+    expect(listing.total).toBe(roles.length);
+    ids.push(...listing.rows.map(row=>row.id));
+  }
+  expect(ids).toEqual(roles.map(row=>row.id));
+  expect((await directoryPage(store,"roles",{page:1,page_size:5},false)).total).toBe(4);
 });

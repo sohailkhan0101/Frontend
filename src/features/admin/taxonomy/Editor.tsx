@@ -17,7 +17,7 @@ import {
 } from "./catalogue";
 
 export type Choices = Partial<Record<Collection, Row[]>>;
-export type Operation = { id?: string; remove?: boolean; initial?: Fields };
+export type Operation = { id?: string; remove?: boolean };
 type Props = {
   c: Collection;
   role?: string;
@@ -46,8 +46,7 @@ export function Editor({
   const [draft, setDraft] = useState<Fields>(() => ({
     is_active: true,
     is_core: false,
-    locale: "en",
-    ...operation.initial,
+    locale: "",
     ...record,
   }));
   const [category, setCategory] = useState(
@@ -146,7 +145,13 @@ export function Editor({
             typeof raw === "string" ? raw.trim() || null : (raw ?? null);
           const required =
             key.endsWith("_id") ||
-            ["name_en", "name_ar", "alias_term", "profile_code"].includes(key);
+            [
+              "name_en",
+              "name_ar",
+              "alias_term",
+              "profile_code",
+              "locale",
+            ].includes(key);
           if (required && !v) invalid[key] = t("Required", "مطلوب");
           if (!record || v !== (record[key] ?? null)) data[key] = v;
         }
@@ -187,21 +192,38 @@ export function Editor({
     ? t("Remove", "إزالة")
     : record
       ? t("Edit", "تعديل")
-      : t("Create", "إنشاء");
-  const title = record
-    ? label(record, ar) ||
-      field(record, "alias_term") ||
-      label(record, ar, "related_name")
-    : collections[c][Number(ar)];
+      : t("Add", "إضافة");
+  const nouns = {
+    categories: ["category", "فئة"],
+    subcategories: ["subcategory", "فئة فرعية"],
+    roles: ["role", "دور مهني"],
+    aliases: ["alternative name", "اسم بديل"],
+    skills: ["skill", "مهارة"],
+    tags: ["tag", "وسم"],
+    "event-types": ["event type", "نوع فعالية"],
+    "engagement-types": ["engagement type", "نوع تعاقد"],
+    industries: ["industry", "قطاع"],
+    credentials: ["credential", "مؤهل"],
+  };
+  const title =
+    operation.remove && record
+      ? label(record, ar) ||
+        field(record, "alias_term") ||
+        label(record, ar, "related_name")
+      : nouns[c][Number(ar)];
   return (
     <Dialog
       open
-      title={action + " · " + title}
+      title={action + " " + title}
       onClose={() => {
         if (!busy) close();
       }}
     >
-      <form className="tax-form" onSubmit={submit}>
+      <form
+        className="tax-form"
+        data-role-editor={c === "roles" && !operation.remove}
+        onSubmit={submit}
+      >
         {operation.remove ? (
           <p>
             {t(
@@ -239,12 +261,18 @@ export function Editor({
                     )}
                   </>
                 )}
-                {textInput(
-                  "name_en",
-                  t("English name", "الاسم بالإنجليزية"),
-                  true,
-                )}
-                {textInput("name_ar", t("Arabic name", "الاسم بالعربية"), true)}
+                <div className="tax-pair">
+                  {textInput(
+                    "name_en",
+                    t("English name", "الاسم بالإنجليزية"),
+                    true,
+                  )}
+                  {textInput(
+                    "name_ar",
+                    t("Arabic name", "الاسم بالعربية"),
+                    true,
+                  )}
+                </div>
                 {descriptions.map(([key, names]) => (
                   <div className="tax-pair" key={key}>
                     {textInput(
@@ -284,9 +312,12 @@ export function Editor({
                 <>
                   <Select
                     label={t("Language", "اللغة")}
+                    required
+                    error={errors.locale}
                     value={field(draft, "locale")}
                     onValueChange={(v) => set("locale", v)}
                   >
+                    <option value="">{t("Choose…", "اختر…")}</option>
                     <option value="en">English</option>
                     <option value="ar">العربية</option>
                   </Select>
