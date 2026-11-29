@@ -76,7 +76,7 @@ export function AdminPanel() {
       </aside>
       <main className="admin-main">
         <div key={section ?? "overview"} className={section === "staff" || inTaxonomy || inMasterData ? "admin-content admin-directory" : "admin-content"}>
-        {!inTaxonomy && <div className={section === "staff" ? "admin-staff-heading" : "admin-banner"}>
+        {!inTaxonomy && !inMasterData && <div className={section === "staff" ? "admin-staff-heading" : "admin-banner"}>
           <h1>{current ? current.name[i] : overview}</h1>
           <p>{current ? current.scope[i] : ar ? "مساحة إدارة مطلوب من مجموعة ليجند" : "Matloob administration by Legend Group"}</p>
         </div>}

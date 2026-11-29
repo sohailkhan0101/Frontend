@@ -171,7 +171,7 @@ The module IDs are stable planning identifiers. A contributor can take one modul
 
 Countries, regions, and cities are seeded lookup data used by worker and job workflows. They are outside the Master data management navigation and have no create, edit, retire, or delete controls for Admins.
 
-**Rules.** Codes are stable. New ordered records append automatically. Retired choices remain readable on existing records but do not appear in new selections. Document types carry allowed MIME types and expiry rules. The backend owns the upload limit and currency minor-unit policy.
+**Rules.** Codes, slugs, and other internal identifiers are generated and owned by the backend. The frontend never asks Admins to enter them and never displays them in lists, forms, or detail views. New ordered records append automatically. Retired choices remain readable on existing records but do not appear in new selections. Document types carry allowed MIME types and expiry rules. The backend owns the upload limit and currency minor-unit policy. Master-data lists do not expose active/inactive or include-deleted filters; they use the default management dataset and supported search/resource filters.
 
 **Definition of done.** Each list supports permitted search/filtering, localized labels, active/inactive state, safe edits, conflict recovery, and preservation of historical values.
 
