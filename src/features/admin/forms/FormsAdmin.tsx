@@ -225,7 +225,10 @@ export function FormsAdmin({
         form={form}
         lookups={lookups}
         onBack={() => setForm(undefined)}
-        onEdit={(start) => setEditor({ kind: "form", start })}
+        onEdit={(start, draft) => {
+          if (draft) setForm(draft);
+          setEditor({ kind: "form", start });
+        }}
         onUpdate={updateForm}
         onDeleted={deleteForm}
       />
@@ -603,7 +606,7 @@ function FormDetailScreen({
   form: FormDetail;
   lookups: Lookups;
   onBack: () => void;
-  onEdit: (start?: FormEditorStart) => void;
+  onEdit: (start?: FormEditorStart, draft?: FormDetail) => void;
   onUpdate: (updated: FormDetail) => void;
   onDeleted: () => void;
 }) {
@@ -633,6 +636,36 @@ function FormDetailScreen({
   const status = lookups.version_statuses.find(
     (item) => item.code === form.status,
   );
+  function editForm(start?: FormEditorStart) {
+    if (form.status !== "published") {
+      onEdit(start);
+      return;
+    }
+    void operation.run(async () => {
+      const page_size = 50;
+      for (let page = 1; ; page++) {
+        const result = await formsStore.forms({
+          status: "draft",
+          page,
+          page_size,
+        });
+        const draft = result.items.find(
+          (item) => item.id === form.id && item.status === "draft",
+        );
+        if (draft) {
+          onEdit(start, await formsStore.form(draft.version_id));
+          return;
+        }
+        if (
+          !result.items.length ||
+          result.page !== page ||
+          page * result.page_size >= result.total
+        )
+          break;
+      }
+      onEdit(start);
+    });
+  }
   function dismissActions() {
     if (actionMenu.current) actionMenu.current.open = false;
   }
@@ -655,11 +688,15 @@ function FormDetailScreen({
         />
         <div className="forms-between">
           <h1>{questionLabel(selectedQuestion, t)}</h1>
-          {draft && (
+          {(draft || form.status === "published") && (
             <Button
               type="button"
+              disabled={disabled}
               onClick={() =>
-                onEdit({ kind: "question", key: selectedQuestion.question_key })
+                editForm({
+                  kind: "question",
+                  key: selectedQuestion.question_key,
+                })
               }
             >
               {t("Edit question", "تعديل السؤال")}
@@ -671,6 +708,7 @@ function FormDetailScreen({
           question={selectedQuestion}
           lookups={lookups}
         />
+        {operation.error && <FormMessage error>{operation.error}</FormMessage>}
         <QuestionFacts question={selectedQuestion} lookups={lookups} />
         <QuestionPreview question={selectedQuestion} />
       </section>
@@ -698,7 +736,7 @@ function FormDetailScreen({
           >
             {t("Preview form", "معاينة النموذج")}
           </button>
-          <Button type="button" disabled={disabled} onClick={() => onEdit()}>
+          <Button type="button" disabled={disabled} onClick={() => editForm()}>
             {t("Edit form", "تعديل النموذج")}
           </Button>
           {(draft || form.status === "published") && (

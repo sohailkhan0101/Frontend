@@ -437,7 +437,7 @@ export type FormEditorStart =
   { kind: "new-question" | "bank" } | { kind: "question"; key: string };
 
 export function DefinitionEditor({
-  record,
+  record: sourceRecord,
   start,
   context,
   categories,
@@ -460,6 +460,8 @@ export function DefinitionEditor({
   const t = useFormsText();
   const name = useName();
   const client = useQueryClient();
+  const [workingDraft, setWorkingDraft] = useState<FormDetail>();
+  const record = workingDraft ?? sourceRecord;
   const [newEntry] = useState(() =>
     start?.kind === "new-question" ? newQuestion() : undefined,
   );
@@ -486,7 +488,7 @@ export function DefinitionEditor({
     start ? "questions" : "details",
   );
   const [settingsOpen, setSettingsOpen] = useState(
-    !!record && record.status !== "draft" && !context,
+    sourceRecord?.status === "retired" && !context,
   );
   const [picker, setPicker] = useState(start?.kind === "bank");
   const [openQuestion, setOpenQuestion] = useState(
@@ -505,7 +507,8 @@ export function DefinitionEditor({
   const [bankScope, setBankScope] = useState<Scope>(scope);
   const [bankCategories, setBankCategories] = useState<string[]>([]);
   const operation = useFormsOperation();
-  const editable = !record || record.status === "draft";
+  const reviseOnSave = record?.status === "published" && !context;
+  const editable = !record || record.status === "draft" || reviseOnSave;
   const contentDirty = !!record && differs(blueprint, record.blueprint);
   const settingsDirty = !!record && differs(settings, record.settings);
   const strict = blueprint.eligibility.some((rule) => rule.is_strict);
@@ -545,6 +548,22 @@ export function DefinitionEditor({
       ),
     });
   }
+  function removeQuestion(question: Question) {
+    const questions = blueprint.questions.filter(
+      (item) => item.question_key !== question.question_key,
+    );
+    const group = question.visibility_group;
+    const groupInUse =
+      questions.some((item) => item.visibility_group === group) ||
+      blueprint.eligibility.some((rule) => rule.group === group);
+    set({
+      questions,
+      groups:
+        group && !groupInUse
+          ? blueprint.groups.filter((item) => item.key !== group)
+          : blueprint.groups,
+    });
+  }
   function move(from: number, to: number) {
     const questions = [...blueprint.questions];
     [questions[from], questions[to]] = [questions[to], questions[from]];
@@ -579,15 +598,27 @@ export function DefinitionEditor({
     }
     setValidation("");
     await operation.run(async () => {
-      if (record)
+      if (record) {
+        const draft = reviseOnSave
+          ? await formsStore.formAction(
+              record.version_id,
+              "revise",
+              record.row_version,
+            )
+          : record;
+        if (reviseOnSave) {
+          // Keep the allocated version so a failed save can be retried on the same draft.
+          setWorkingDraft(draft);
+          void client.invalidateQueries({ queryKey: ["dynamic-forms"] });
+        }
         onUpdate(
           await formsStore.saveForm(
-            record.version_id,
-            record.row_version,
+            draft.version_id,
+            draft.row_version,
             blueprint,
           ),
         );
-      else
+      } else
         onUpdate(
           await formsStore.createForm({
             name_en: settings.name_en || null,
@@ -672,7 +703,7 @@ export function DefinitionEditor({
       }
     >
       {context && <p>{context.label}</p>}
-      {record && (editable || context) && (
+      {record && (record.status === "draft" || context) && (
         <VersionBar
           record={record}
           lookups={lookups}
@@ -901,14 +932,7 @@ export function DefinitionEditor({
                         type="button"
                         variant="ghost"
                         aria-label={t("Remove question", "إزالة السؤال")}
-                        onClick={() =>
-                          set({
-                            questions: blueprint.questions.filter(
-                              (item) =>
-                                item.question_key !== question.question_key,
-                            ),
-                          })
-                        }
+                        onClick={() => removeQuestion(question)}
                       >
                         <Trash2 size={16} />
                       </Button>
@@ -1043,8 +1067,12 @@ export function DefinitionEditor({
           {validation && <FormMessage>{validation}</FormMessage>}
           <p className="forms-hint">
             {t(
-              "Save your changes to this draft. Publish it when it is ready to use.",
-              "احفظ تغييراتك في هذه المسودة. انشرها عندما تصبح جاهزة للاستخدام.",
+              reviseOnSave
+                ? "Saving content changes creates a draft revision. Roles and jobs keep using their attached version until you replace it."
+                : "Save your changes to this draft. Publish it when it is ready to use.",
+              reviseOnSave
+                ? "يؤدي حفظ تغييرات المحتوى إلى إنشاء مسودة لنسخة جديدة. تستمر الأدوار والوظائف باستخدام النسخة المرفقة حتى تستبدلها."
+                : "احفظ تغييراتك في هذه المسودة. انشرها عندما تصبح جاهزة للاستخدام.",
             )}
           </p>
           <div className="forms-inline forms-editor-actions">
@@ -1102,8 +1130,8 @@ export function DefinitionEditor({
           {!editable && (
             <p className="forms-hint">
               {t(
-                "Use Edit form to change library settings. To change published questions, instructions, or rules, create a revision from the form.",
-                "استخدم تعديل النموذج لتغيير إعدادات المكتبة. لتغيير الأسئلة أو التعليمات أو القواعد المنشورة، أنشئ نسخة جديدة من صفحة النموذج.",
+                "Library settings apply to the form across versions.",
+                "تنطبق إعدادات المكتبة على جميع نسخ النموذج.",
               )}
             </p>
           )}
