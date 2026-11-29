@@ -262,11 +262,15 @@ export function Dialog({
   onClose,
   title,
   children,
+  actions,
+  dismissible = true,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
   children: ReactNode;
+  actions?: ReactNode;
+  dismissible?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -280,14 +284,23 @@ export function Dialog({
     <dialog
       ref={ref}
       aria-labelledby={titleId}
-      onCancel={onClose}
+      onCancel={(event) => {
+        if (!dismissible) event.preventDefault();
+        else onClose();
+      }}
       onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (dismissible && event.target === event.currentTarget) onClose();
       }}
     >
       <div className="dialog-heading">
         <h2 id={titleId}>{title}</h2>
-        <Button variant="ghost" aria-label={t("close")} onClick={onClose}>
+        {actions}
+        <Button
+          variant="ghost"
+          aria-label={t("close")}
+          disabled={!dismissible}
+          onClick={onClose}
+        >
           <X size={20} />
         </Button>
       </div>

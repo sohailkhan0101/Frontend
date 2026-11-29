@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "../../../components/ui/primitives";
 import { BankPicker } from "./BankPicker";
-import { useFormsOperation } from "./Editors";
+import { QuestionEditor, useFormsOperation } from "./Editors";
 import {
   Bilingual,
   Check,
@@ -20,20 +20,28 @@ export function CategoryEditor({
   categories,
   onClose,
   onSaved,
-  onNewQuestion,
 }: {
   record?: Category;
   lookups: Lookups;
   categories: Category[];
   onClose: () => void;
   onSaved: (category: Category, continueAdding: boolean) => void;
-  onNewQuestion: (category: Category) => void;
 }) {
   const t = useFormsText();
   const name = useName();
   const operation = useFormsOperation();
   const [saved, setSaved] = useState(record);
   const [adding, setAdding] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [questionAdded, setQuestionAdded] = useState(false);
+  const client = useQueryClient();
+  const references = useQuery({
+    enabled: creating,
+    queryKey: ["dynamic-forms", "references"],
+    queryFn: formsStore.references,
+  });
+  const invalidateQuestions = () =>
+    void client.invalidateQueries({ queryKey: ["dynamic-forms"] });
   const [values, setValues] = useState(() => {
     if (record) {
       const { id: _id, ...fields } = record;
@@ -135,7 +143,38 @@ export function CategoryEditor({
           category={saved}
           categories={categories}
           onClose={() => setAdding(false)}
-          onNew={() => onNewQuestion(saved)}
+          onNew={() => {
+            setQuestionAdded(false);
+            setCreating(true);
+          }}
+        />
+      )}
+      {questionAdded && saved && (
+        <FormMessage>
+          {t(
+            `Question added to ${name(saved)}.`,
+            `تمت إضافة السؤال إلى ${name(saved)}.`,
+          )}
+        </FormMessage>
+      )}
+      {creating && saved && (
+        <QuestionEditor
+          categoryContext={saved}
+          categories={categories}
+          lookups={lookups}
+          references={references.data}
+          onClose={() => setCreating(false)}
+          onUpdate={(_, keepOpen) => {
+            invalidateQuestions();
+            if (!keepOpen) {
+              setCreating(false);
+              setQuestionAdded(true);
+            }
+          }}
+          onDeleted={() => {
+            invalidateQuestions();
+            setCreating(false);
+          }}
         />
       )}
     </section>

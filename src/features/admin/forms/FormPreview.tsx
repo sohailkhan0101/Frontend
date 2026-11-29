@@ -34,23 +34,23 @@ export function FormPreviewScreen({
   );
 }
 
-export function QuestionPreview({ question }: { question: Question }) {
+export function useQuestionPreview(question: Question) {
   const t = useFormsText();
   const [open, setOpen] = useState(false);
   const id = useId();
-  return (
-    <section className="forms-stack">
-      <div>
-        <Button
-          type="button"
-          variant="secondary"
-          aria-expanded={open}
-          aria-controls={id}
-          onClick={() => setOpen(!open)}
-        >
-          {t("Worker Preview", "معاينة العامل")}
-        </Button>
-      </div>
+  return {
+    toggle: (
+      <Button
+        type="button"
+        variant="secondary"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen(!open)}
+      >
+        {t("Worker Preview", "معاينة العامل")}
+      </Button>
+    ),
+    panel: (
       <div id={id} hidden={!open}>
         {open && (
           <FormPreview
@@ -62,6 +62,16 @@ export function QuestionPreview({ question }: { question: Question }) {
           />
         )}
       </div>
+    ),
+  };
+}
+
+export function QuestionPreview({ question }: { question: Question }) {
+  const { toggle, panel } = useQuestionPreview(question);
+  return (
+    <section className="forms-stack">
+      <div>{toggle}</div>
+      {panel}
     </section>
   );
 }

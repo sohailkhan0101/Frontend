@@ -105,6 +105,22 @@
 
 * {
   box-sizing: border-box;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+@supports not (scrollbar-width: thin) {
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: var(--border);
+    border-radius: 999px;
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
 }
 
 html {
@@ -2755,7 +2771,6 @@ dialog p {
   z-index: 100;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
   padding: 6px;
   border: 1px solid var(--border);
   border-radius: 10px;
@@ -4799,41 +4814,6 @@ dialog p {
   padding-inline-end: 4px;
 }
 
-/* Custom WebKit Scrollbar */
-.jobs-sidebar-category-list::-webkit-scrollbar {
-  width: 5px;
-}
-
-.jobs-sidebar-category-list::-webkit-scrollbar-track {
-  background: transparent;
-  border-radius: 999px;
-  margin-block: 4px;
-}
-
-.jobs-sidebar-category-list::-webkit-scrollbar-thumb {
-  background: var(--lav-300);
-  border-radius: 999px;
-  transition: background 0.2s ease;
-}
-
-.jobs-sidebar-category-list::-webkit-scrollbar-thumb:hover {
-  background: var(--lav-500);
-}
-
-.jobs-sidebar-category-list::-webkit-scrollbar-button {
-  display: none;
-  width: 0;
-  height: 0;
-}
-
-/* Firefox custom scrollbar */
-@supports not selector(::-webkit-scrollbar) {
-  .jobs-sidebar-category-list {
-    scrollbar-width: thin;
-    scrollbar-color: var(--lav-300) transparent;
-  }
-}
-
 @media (max-width: 1023px) {
   .jobs-top-search-bar {
     flex-direction: column;
@@ -5079,7 +5059,6 @@ dialog p {
   gap: 8px;
   overflow-x: auto;
   padding-bottom: 4px;
-  scrollbar-width: thin;
 }
 
 .category-chip,

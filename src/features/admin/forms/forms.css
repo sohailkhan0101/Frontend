@@ -1,7 +1,8 @@
 .forms-workspace {
   min-block-size: 0;
   overflow: auto;
-  padding: 4px 2px 18px;
+  padding: 8px 8px 18px;
+  scrollbar-gutter: stable;
 }
 .forms-stack {
   display: grid;
@@ -57,6 +58,7 @@
 }
 .forms-field {
   display: grid;
+  min-inline-size: 0;
   gap: 5px;
   font-weight: 600;
 }
@@ -434,4 +436,56 @@ ul.forms-error {
 .forms-preview-checks {
   display: grid;
   gap: 7px;
+}
+
+.forms-category-picker {
+  display: grid;
+  gap: 10px;
+  min-inline-size: 0;
+}
+.forms-category-picker > .field,
+.admin-main .forms-category-picker .forms-hint {
+  margin: 0;
+}
+.forms-category-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-block-size: 7rem;
+  overflow: auto;
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  margin-inline: -6px;
+}
+.forms-category-tags .forms-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-inline-size: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.forms-category-tags button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 2px;
+  border: 0;
+  border-radius: 50%;
+  color: var(--primary);
+  background: transparent;
+}
+.forms-category-tags button:hover {
+  background: var(--surface);
+}
+dialog:has(.forms-question-dialog) {
+  max-width: min(52rem, calc(100vw - 32px));
+  padding: clamp(14px, 3vw, 28px);
+}
+dialog:has(.forms-question-dialog) .dialog-heading {
+  flex-wrap: wrap;
+}
+dialog:has(.forms-question-dialog) .dialog-heading h2 {
+  flex: 1 1 10rem;
 }

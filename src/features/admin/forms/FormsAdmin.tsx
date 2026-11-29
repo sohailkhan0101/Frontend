@@ -109,10 +109,6 @@ export function FormsAdmin({
     setPage(1);
     setAdding(false);
   }
-  function addInCategory(category: Category) {
-    openCategory(category.id);
-    setEditor({ kind: "question" });
-  }
   function deleteForm() {
     setForm(undefined);
     closeEditor();
@@ -151,7 +147,6 @@ export function FormsAdmin({
         lookups={lookups}
         categories={categories}
         onClose={closeEditor}
-        onNewQuestion={addInCategory}
         onSaved={(record, continueAdding) => {
           client.setQueryData<Category[]>(
             ["dynamic-forms", "categories"],

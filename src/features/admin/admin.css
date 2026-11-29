@@ -50,7 +50,7 @@
 .admin-main:has(.admin-banner) { margin-block-start: 0; border-block-start: 0; }
 .admin-content:has(> .admin-banner) { padding-block-start: 0; }
 .admin-directory { container-type: inline-size; display: flex; flex-direction: column; overflow: hidden; }
-.staff-directory-body { flex: 1; min-height: 0; overflow-y: auto; margin-inline-end: -12px; scrollbar-width: thin; }
+.staff-directory-body { flex: 1; min-height: 0; overflow-y: auto; margin-inline-end: -12px; }
 .admin-banner {
   padding: clamp(24px, 4vw, 48px);
   border: 1px solid var(--card-border);
@@ -126,7 +126,7 @@
 .tax-directory .staff-tools .admin-create { margin-inline-start: auto; }
 .tax-filter-button { display: inline-flex; align-items: center; gap: 6px; }
 .tax-filters, .tax-pair { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit,minmax(min(100%, 170px), 1fr)); }
-.tax-filters { grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr)); max-height:30dvh; overflow:auto; scrollbar-width:thin; background:var(--page-bg); border:1px solid var(--border); border-radius:var(--field-radius); padding:12px; margin-block:2px 12px; }
+.tax-filters { grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr)); max-height:30dvh; overflow:auto; background:var(--page-bg); border:1px solid var(--border); border-radius:var(--field-radius); padding:12px; margin-block:2px 12px; }
 .tax-filters .field { margin:0; min-width:0; }
 .tax-filter-button { min-height:44px; padding-inline:14px; }
 .tax-filter-button[aria-expanded="true"] { background:var(--brand-soft); border-color:var(--primary); }
@@ -151,7 +151,7 @@
   .tax-directory .tax-table { min-width: 550px; }
 }
 
-.admin-side { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+.admin-side { }
 .tax-nav-toggle { width:100%; display:flex; align-items:center; gap:10px; border:0; padding:10px 12px; border-radius:var(--field-radius); color:inherit; background:transparent; cursor:pointer; font:inherit; font-size:14px; text-align:start; }
 .tax-nav-toggle:hover, .tax-nav-toggle[data-active="true"] { background:var(--brand-soft); color:var(--primary); }
 .tax-nav-toggle svg:last-child { margin-inline-start:auto; }

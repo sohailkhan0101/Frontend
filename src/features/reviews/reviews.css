@@ -3,7 +3,7 @@
 .review-directory .staff-search input { padding-inline:12px; }
 .review-link { cursor:pointer; color:var(--primary); border:0; background:none; padding:4px 0; font:inherit; text-align:start; }
 .review-link:hover { text-decoration:underline; }
-.review-body { overflow:auto; padding:12px 4px 24px; scrollbar-width:thin; }
+.review-body { overflow:auto; padding:12px 4px 24px; }
 .review-body section { margin-block:18px; }
 .review-body h2 { font-size:18px; }
 .review-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:16px; }

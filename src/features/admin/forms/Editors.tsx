@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronUp, Plus, Trash2, X } from "lucide-react";
 import { Button, Dialog } from "../../../components/ui/primitives";
 import { apiError } from "../../../api/client";
 import { BankPicker } from "./BankPicker";
-import { FormPreviewScreen, QuestionPreview } from "./FormPreview";
+import { FormPreviewScreen, useQuestionPreview } from "./FormPreview";
 import { QuestionFields } from "./QuestionFields";
 import { questionLabel, RulesEditor } from "./RulesEditor";
 import {
@@ -75,11 +75,13 @@ function ScopeField({
   onChange,
   lookups,
   context,
+  categoryScope,
 }: {
   value: Scope;
   onChange: (value: Scope) => void;
   lookups: Lookups;
   context?: Target;
+  categoryScope?: Scope;
 }) {
   const t = useFormsText();
   return (
@@ -87,10 +89,15 @@ function ScopeField({
       label={t("Usage", "الاستخدام")}
       value={value}
       disabled={!!context}
-      items={lookups.usage_scopes.map((row) => ({
-        value: row.code,
-        label: t(row.name_en, row.name_ar),
-      }))}
+      items={lookups.usage_scopes
+        .filter(
+          (row) =>
+            !categoryScope || scopeCompatible(categoryScope, row.code as Scope),
+        )
+        .map((row) => ({
+          value: row.code,
+          label: t(row.name_en, row.name_ar),
+        }))}
       onChange={(value) => {
         if (value === "role" || value === "job" || value === "both")
           onChange(value);
@@ -98,49 +105,81 @@ function ScopeField({
     />
   );
 }
+
 function Categories({
   selected,
   categories,
   scope,
   onChange,
+  locked,
 }: {
   selected: string[];
   categories: Category[];
   scope: Scope;
   onChange: (value: string[]) => void;
+  locked?: string;
 }) {
   const t = useFormsText();
   const name = useName();
+  const available = categories.filter(
+    (category) =>
+      !selected.includes(category.id) &&
+      category.is_active &&
+      scopeCompatible(category.usage_scope, scope),
+  );
+  const chosen = categories.filter((category) =>
+    selected.includes(category.id),
+  );
   return (
-    <fieldset className="forms-stack">
+    <fieldset className="forms-category-picker">
       <legend>{t("Save this question in", "حفظ هذا السؤال في")}</legend>
-      <p className="forms-hint">
-        {t(
-          "Choose one or more Question Bank categories. Leave them unchecked to save it in Uncategorized.",
-          "اختر فئة واحدة أو أكثر من بنك الأسئلة. اترك الخيارات دون تحديد لحفظ السؤال ضمن غير مصنف.",
-        )}
-      </p>
-      {categories
-        .filter(
-          (category) =>
-            selected.includes(category.id) ||
-            (category.is_active &&
-              scopeCompatible(category.usage_scope, scope)),
-        )
-        .map((category) => (
-          <Check
-            key={category.id}
-            label={name(category)}
-            checked={selected.includes(category.id)}
-            onChange={(checked) =>
-              onChange(
-                checked
-                  ? [...selected, category.id]
-                  : selected.filter((id) => id !== category.id),
-              )
-            }
-          />
-        ))}
+      <Dropdown
+        label={t("Add category", "إضافة فئة")}
+        value=""
+        searchable
+        empty={t("Choose a category", "اختر فئة")}
+        disabled={!available.length}
+        items={available.map((category) => ({
+          value: category.id,
+          label: name(category),
+        }))}
+        onChange={(id) => {
+          if (id && !selected.includes(id)) onChange([...selected, id]);
+        }}
+      />
+      {chosen.length > 0 ? (
+        <ul
+          className="forms-category-tags"
+          aria-label={t("Selected categories", "الفئات المحددة")}
+        >
+          {chosen.map((category) => (
+            <li key={category.id} className="forms-badge">
+              {name(category)}
+              {category.id !== locked && (
+                <button
+                  type="button"
+                  aria-label={t(
+                    "Remove " + name(category),
+                    "إزالة " + name(category),
+                  )}
+                  onClick={() =>
+                    onChange(selected.filter((id) => id !== category.id))
+                  }
+                >
+                  <X size={14} />
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="forms-hint">
+          {t(
+            "With no categories selected, this question goes to Uncategorized.",
+            "إذا لم تحدد فئة، فسيُحفظ هذا السؤال ضمن غير مصنف.",
+          )}
+        </p>
+      )}
     </fieldset>
   );
 }
@@ -173,6 +212,7 @@ export function QuestionEditor({
   onClose,
   onDeleted,
   defaultCategory,
+  categoryContext,
   settingsOnly = false,
 }: {
   record?: BankDetail;
@@ -183,20 +223,29 @@ export function QuestionEditor({
   onClose: () => void;
   onDeleted: () => void;
   defaultCategory?: string;
+  categoryContext?: Category;
   settingsOnly?: boolean;
 }) {
   const t = useFormsText();
   const [record, setRecord] = useState(initialRecord);
   const [question, setQuestion] = useState(record?.question ?? newQuestion);
-  const [scope, setScope] = useState<Scope>(record?.usage_scope ?? "both");
+  const [scope, setScope] = useState<Scope>(
+    record?.usage_scope ?? categoryContext?.usage_scope ?? "both",
+  );
   const [settings, setSettings] = useState(
     record?.settings ?? {
       row_version: 0,
-      category_ids: defaultCategory ? [defaultCategory] : [],
+      category_ids: categoryContext
+        ? [categoryContext.id]
+        : defaultCategory
+          ? [defaultCategory]
+          : [],
       is_active: true,
     },
   );
   const [validation, setValidation] = useState("");
+  const { toggle: previewToggle, panel: previewPanel } =
+    useQuestionPreview(question);
   const operation = useFormsOperation();
   const disabled = operation.busy || operation.stale;
   const editable = !record || record.status === "draft";
@@ -262,6 +311,7 @@ export function QuestionEditor({
       selected={settings.category_ids}
       categories={categories}
       scope={scope}
+      locked={categoryContext?.id}
       onChange={(category_ids) => setSettings({ ...settings, category_ids })}
     />
   );
@@ -278,11 +328,14 @@ export function QuestionEditor({
         initialRecord ? t("Back to question", "العودة إلى السؤال") : undefined
       }
       onClose={onClose}
+      dialog={!!categoryContext}
+      headerActions={editable && !settingsOnly ? previewToggle : undefined}
       operation={operation}
       reload={
         record && (() => formsStore.question(record.version_id).then(onUpdate))
       }
     >
+      {editable && !settingsOnly && previewPanel}
       {settingsOnly && record ? (
         <form
           className="forms-card forms-stack"
@@ -322,6 +375,7 @@ export function QuestionEditor({
                   <ScopeField
                     value={scope}
                     lookups={lookups}
+                    categoryScope={categoryContext?.usage_scope}
                     onChange={(value) => {
                       setScope(value);
                       setSettings({
@@ -381,7 +435,6 @@ export function QuestionEditor({
                 }
               />
             )}
-            <QuestionPreview question={question} />
           </>
         )
       )}
@@ -1289,6 +1342,8 @@ function EditorShell({
   backLabel,
   onClose,
   children,
+  headerActions,
+  dialog = false,
   operation,
   reload,
 }: {
@@ -1296,23 +1351,14 @@ function EditorShell({
   backLabel?: string;
   onClose: () => void;
   children: ReactNode;
+  headerActions?: ReactNode;
+  dialog?: boolean;
   operation: ReturnType<typeof useFormsOperation>;
   reload?: () => Promise<void>;
 }) {
   const t = useFormsText();
-  return (
-    <section className="forms-workspace forms-stack">
-      <div className="forms-between">
-        <h1>{heading}</h1>
-        <Button
-          type="button"
-          variant="secondary"
-          disabled={operation.busy}
-          onClick={onClose}
-        >
-          {backLabel ?? t("Back to list", "العودة إلى القائمة")}
-        </Button>
-      </div>
+  const content = (
+    <>
       {operation.error && <FormMessage error>{operation.error}</FormMessage>}
       {operation.stale && reload && (
         <div>
@@ -1337,6 +1383,37 @@ function EditorShell({
         </div>
       )}
       {children}
+    </>
+  );
+  if (dialog)
+    return (
+      <Dialog
+        open
+        title={heading}
+        onClose={onClose}
+        dismissible={!operation.busy}
+        actions={headerActions}
+      >
+        <div className="forms-stack forms-question-dialog">{content}</div>
+      </Dialog>
+    );
+  return (
+    <section className="forms-workspace forms-stack">
+      <div className="forms-between">
+        <h1>{heading}</h1>
+        <div className="forms-inline">
+          {headerActions}
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={operation.busy}
+            onClick={onClose}
+          >
+            {backLabel ?? t("Back to list", "العودة إلى القائمة")}
+          </Button>
+        </div>
+      </div>
+      {content}
     </section>
   );
 }
