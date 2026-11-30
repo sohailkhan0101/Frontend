@@ -73,7 +73,7 @@ it("shows all languages when only one language block exists with no selection", 
 it("excludes already selected languages from subsequent language block dropdowns", () => {
   const draft = createMockDraft();
   draft.languages = [
-    { key: "row-1", language: "lang-en", proficiency: "fluent_native" },
+    { key: "row-1", language: "lang-en", proficiency: "fluent" },
     { key: "row-2", language: "", proficiency: "" },
   ];
 
@@ -91,8 +91,8 @@ it("excludes already selected languages from subsequent language block dropdowns
 it("excludes languages selected across multiple blocks mutually", () => {
   const draft = createMockDraft();
   draft.languages = [
-    { key: "row-1", language: "lang-en", proficiency: "fluent_native" },
-    { key: "row-2", language: "lang-ar", proficiency: "intermediate" },
+    { key: "row-1", language: "lang-en", proficiency: "fluent" },
+    { key: "row-2", language: "lang-ar", proficiency: "working" },
     { key: "row-3", language: "", proficiency: "" },
   ];
 
@@ -114,8 +114,8 @@ it("excludes languages selected across multiple blocks mutually", () => {
 it("disables add button when all available languages are added", () => {
   const draft = createMockDraft();
   draft.languages = [
-    { key: "row-1", language: "lang-en", proficiency: "fluent_native" },
-    { key: "row-2", language: "lang-ar", proficiency: "intermediate" },
+    { key: "row-1", language: "lang-en", proficiency: "fluent" },
+    { key: "row-2", language: "lang-ar", proficiency: "working" },
     { key: "row-3", language: "lang-fr", proficiency: "basic" },
   ];
 
@@ -127,7 +127,7 @@ it("disables add button when all available languages are added", () => {
 
 it("renders the language section above the 'A little more to share?' optional intro", () => {
   const draft = createMockDraft();
-  draft.languages = [{ key: "row-1", language: "lang-en", proficiency: "fluent_native" }];
+  draft.languages = [{ key: "row-1", language: "lang-en", proficiency: "fluent" }];
 
   const vdom = LiveSkillsFields({ draft, changed: () => {} });
   const fragmentChildren = (vdom as any).props.children;
@@ -148,7 +148,7 @@ it("renders the language section above the 'A little more to share?' optional in
 
 it("does not render remove button when only one language is present because it is necessary", () => {
   const draft = createMockDraft();
-  draft.languages = [{ key: "row-1", language: "lang-en", proficiency: "fluent_native" }];
+  draft.languages = [{ key: "row-1", language: "lang-en", proficiency: "fluent" }];
 
   const vdom = LiveSkillsFields({ draft, changed: () => {} });
   const sectionChildren = getLanguageSectionChildren(vdom);
@@ -163,8 +163,8 @@ it("does not render remove button when only one language is present because it i
 it("renders remove button when multiple languages are present", () => {
   const draft = createMockDraft();
   draft.languages = [
-    { key: "row-1", language: "lang-en", proficiency: "fluent_native" },
-    { key: "row-2", language: "lang-ar", proficiency: "intermediate" },
+    { key: "row-1", language: "lang-en", proficiency: "fluent" },
+    { key: "row-2", language: "lang-ar", proficiency: "working" },
   ];
 
   const vdom = LiveSkillsFields({ draft, changed: () => {} });

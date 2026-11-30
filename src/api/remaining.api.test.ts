@@ -31,8 +31,8 @@ it("patches only changed bank fields plus the latest version, never saved masks"
     iban_masked: "**** 1234",
     account_holder_name_masked: "T***",
     iban_certificate_document_id: id,
-    account_status: "provided",
-    is_preferred: true,
+    review_status: "pending_review",
+    is_current: true,
     row_version: 3,
   };
   session.set("access", "test", 900);
@@ -68,7 +68,7 @@ it("keeps metadata and multipart replacement contracts separate", async () => {
   const doc = {
     id,
     document_type_id: id,
-    document_status: "uploaded",
+    file_status: "uploaded",
     original_filename: "file.png",
     mime_type: "image/png",
     size_bytes: 1,

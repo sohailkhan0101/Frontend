@@ -8,16 +8,23 @@ import {
   registrationSchema,
   verificationSchema,
 } from "../types/auth";
+import { z } from "zod";
 import type { Locale } from "../i18n/messages";
 
 export const authApi = {
-  register: (data: {
-    email: string;
-    password: string;
-    preferred_locale: Locale;
-  }) =>
+  setRegistrationLocale: (preferred_locale: Locale) =>
     request(
-      { method: "POST", url: "/auth/register", data },
+      {
+        method: "PATCH",
+        url: "/auth/preferred-locale",
+        data: { preferred_locale },
+      },
+      z.object({ preferred_locale: z.enum(["en", "ar"]) }),
+      "public",
+    ),
+  register: ({ email, password }: { email: string; password: string }) =>
+    request(
+      { method: "POST", url: "/auth/register", data: { email, password } },
       registrationSchema,
       "public",
     ),

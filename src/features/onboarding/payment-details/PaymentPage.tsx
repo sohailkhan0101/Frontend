@@ -84,9 +84,10 @@ function PaymentEditor() {
         documentsApi.types(),
         documentsApi.list(),
       ]);
-      if (accounts.bank_accounts.length > 1)
+      const currentAccounts = accounts.bank_accounts.filter(account => account.is_current);
+      if (currentAccounts.length > 1)
         throw new ApiError("bank_account_conflict", 409);
-      const saved = accounts.bank_accounts[0] || null;
+      const saved = currentAccounts[0] || null;
       setBank(saved);
       setName(saved?.bank_name || "");
       setIban("");

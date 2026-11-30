@@ -13,8 +13,8 @@ export const workerSchema = z.object({
   residence_country_id: z.uuid(),
   region_id: z.uuid(),
   city_id: z.uuid(),
-  height: decimal,
-  weight: decimal,
+  height_cm: decimal,
+  weight_kg: decimal,
   row_version: z.number().int().positive(),
   profile_status: z.string(),
 });
@@ -46,7 +46,7 @@ export const documentTypeSchema = z.object({
 export const documentSchema = z.object({
   id: z.uuid(),
   document_type_id: z.uuid(),
-  document_status: z.string(),
+  file_status: z.string(),
   original_filename: z.string(),
   mime_type: z.string(),
   size_bytes: z.number().int().nonnegative(),
@@ -70,8 +70,8 @@ export type PersonalPayload = Pick<
   | "residence_country_id"
   | "region_id"
   | "city_id"
-  | "height"
-  | "weight"
+  | "height_cm"
+  | "weight_kg"
 >;
 export type IdentityPayload = {
   identity_type: Identity["identity_type"];

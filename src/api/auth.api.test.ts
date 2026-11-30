@@ -60,40 +60,44 @@ function unauthorized(config: InternalAxiosRequestConfig) {
   });
 }
 describe("registration request contracts", () => {
-  it("sends locale with register, then token-only account context for email dispatch", async () => {
+  it("saves locale separately, registers with credentials only and uses the registration token for OTP", async () => {
     const seen: InternalAxiosRequestConfig[] = [];
     http.defaults.adapter = async (config) => {
       seen.push(config);
       return reply(
         config,
-        config.url === "/auth/register"
-          ? {
-              registration_token: "restricted",
-              expires_in: 1800,
-              account_status: "pending_verification",
-              email: "test@example.com",
-              phone_e164: null,
-              verification_complete: false,
-              onboarding_session_id: "test-session",
-            }
-          : { message: "Sent", resend_after: 60 },
+        config.url === "/auth/preferred-locale"
+          ? { preferred_locale: "en" }
+          : config.url === "/auth/register"
+            ? {
+                registration_token: "restricted",
+                expires_in: 1800,
+                account_status: "pending_verification",
+                email: "test@example.com",
+                phone_e164: null,
+                verification_complete: false,
+                onboarding_session_id: "test-session",
+              }
+            : { message: "Sent", resend_after: 60 },
       );
     };
+    await authApi.setRegistrationLocale("en");
     const result = await authApi.register({
       email: "test@example.com",
       password: "synthetic-password",
-      preferred_locale: "ar",
     });
     session.set("registration", result.registration_token, result.expires_in);
     await authApi.requestEmail();
-    expect(JSON.parse(seen[0].data)).toEqual({
+    expect(seen[0].method).toBe("patch");
+    expect(JSON.parse(seen[0].data)).toEqual({ preferred_locale: "en" });
+    expect(JSON.parse(seen[1].data)).toEqual({
       email: "test@example.com",
       password: "synthetic-password",
-      preferred_locale: "ar",
     });
     expect(seen[0].headers.get("Authorization")).toBeUndefined();
-    expect(seen[1].headers.get("Authorization")).toBe("Bearer restricted");
-    expect(JSON.parse(seen[1].data)).toEqual({});
+    expect(seen[1].headers.get("Authorization")).toBeUndefined();
+    expect(seen[2].headers.get("Authorization")).toBe("Bearer restricted");
+    expect(JSON.parse(seen[2].data)).toEqual({});
     expect(seen.every((config) => config.withCredentials)).toBe(true);
   });
   it("corrects only the requested contact, verifies phone on the phone route, and exchanges without a body", async () => {
@@ -154,7 +158,6 @@ describe("registration request contracts", () => {
       authApi.register({
         email: "test@example.com",
         password: "synthetic-password",
-        preferred_locale: "en",
       }),
     ).rejects.toMatchObject({ code: "network_error" });
     expect(adapter).toHaveBeenCalledTimes(1);

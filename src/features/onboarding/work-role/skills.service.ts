@@ -60,7 +60,7 @@ export async function loadSkills(): Promise<SkillsState> {
     })),
     languages: languages.languages.map((saved) => ({
       key: saved.id,
-      language: saved.language_reference_id,
+      language: saved.language_id,
       proficiency: saved.proficiency_level,
       saved,
     })),
@@ -199,13 +199,13 @@ export async function saveSkills(draft: SkillsState, checkpoint: () => void) {
     if (!row.proficiency) throw new ApiError("skills_incomplete", 422);
     if (
       !row.saved ||
-      row.language !== row.saved.language_reference_id ||
+      row.language !== row.saved.language_id ||
       row.proficiency !== row.saved.proficiency_level
     ) {
       const proficiency = row.proficiency;
       row.saved = await rowWrite(
         row.key,
-        { language_reference_id: "language", proficiency_level: "proficiency" },
+        { language_id: "language", proficiency_level: "proficiency" },
         "language",
         () => skillsApi.saveLanguage(row.language, proficiency, row.saved),
       );

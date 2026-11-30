@@ -26,7 +26,7 @@ export const reviewSchema = z.object({
     z.object({
       loc: z.array(z.union([z.string(), z.number()])).nullish(),
       msg: z.string(),
-      type: z.string(),
+      type: z.string().nullish(),
     }),
   ),
 });

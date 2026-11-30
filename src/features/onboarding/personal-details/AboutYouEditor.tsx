@@ -212,7 +212,7 @@ export function AboutYouEditor() {
       } else if (
         !doc ||
         !["uploaded", "pending_review", "accepted"].includes(
-          doc.document_status,
+          doc.file_status,
         ) ||
         (doc.expires_on &&
           doc.expires_on < new Date().toISOString().slice(0, 10))
@@ -263,8 +263,8 @@ export function AboutYouEditor() {
           region_id: "region",
           city_id: "city",
           gender: "gender",
-          height: "height",
-          weight: "weight",
+          height_cm: "height",
+          weight_kg: "weight",
           document_number: "idNumber",
           identity_type: "identityType",
           has_disability: "disability",

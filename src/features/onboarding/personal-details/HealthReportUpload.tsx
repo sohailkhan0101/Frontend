@@ -48,7 +48,7 @@ export function HealthReportUpload({
   const choices = documents.filter(
     (doc) =>
       doc.document_type_id === type.id &&
-      ["uploaded", "pending_review", "accepted"].includes(doc.document_status),
+      ["uploaded", "pending_review", "accepted"].includes(doc.file_status),
   );
   const saved = choices.find((doc) => doc.id === draft.documentId);
   const help = `${type.allowed_mime_types.map((mime) => (mime === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ? "DOCX" : mime.split("/")[1].toUpperCase())).join(", ")} · ${formatFileSize(type.max_size_bytes)}`;

@@ -68,8 +68,8 @@ export function aboutValues(snapshot: AboutSnapshot): AboutValues {
           fullNameAr: w.full_name_ar || "",
           gender: w.gender.toLowerCase(),
           birth: w.date_of_birth || "",
-          height: String(w.height),
-          weight: String(w.weight),
+          height: String(w.height_cm),
+          weight: String(w.weight_kg),
           nationality: w.nationality_country_id,
           residence: w.residence_country_id,
           region: w.region_id,
@@ -96,8 +96,8 @@ export function personalPayload(v: AboutValues): PersonalPayload {
     residence_country_id: v.residence,
     region_id: v.region,
     city_id: v.city,
-    height: Number(v.height),
-    weight: Number(v.weight),
+    height_cm: Number(v.height),
+    weight_kg: Number(v.weight),
   };
 }
 function changed(data: object, current: object | null) {

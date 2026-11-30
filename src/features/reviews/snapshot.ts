@@ -57,7 +57,7 @@ export function snapshot(
     education_level: "education_level_id",
     role: "taxonomy_role_id",
     country: "country_id",
-    language: "language_reference_id",
+    language: "language_id",
     document_type: "document_type_id",
   };
   function walk(
@@ -126,6 +126,7 @@ export function snapshot(
         "city_id",
         "region_id",
         "education_level_id",
+        "language_id",
         "language_reference_id",
         "document_type_id",
         "city_ids",

@@ -20,13 +20,19 @@ export const educationSchema = z.object({
 });
 export const proficiencySchema = z.enum([
   "basic",
-  "intermediate",
+  "elementary",
+  "working",
   "advanced",
-  "fluent_native",
+  "fluent",
 ]);
+export function proficiencyLabel(value: z.infer<typeof proficiencySchema>) {
+  if (value === "working") return "workingProficiency";
+  if (value === "fluent") return "fluentProficiency";
+  return value;
+}
 export const languageSchema = z.object({
   id: z.uuid(),
-  language_reference_id: z.uuid(),
+  language_id: z.uuid(),
   language: lookupSchema,
   proficiency_level: proficiencySchema,
   row_version: z.number().int().positive(),
@@ -97,7 +103,7 @@ export const skillsApi = {
         url: `/workers/me/languages${saved ? `/${saved.id}` : ""}`,
         method: saved ? "PATCH" : "POST",
         data: {
-          language_reference_id: reference,
+          language_id: reference,
           proficiency_level: proficiency,
           ...(saved ? { row_version: saved.row_version } : {}),
         },

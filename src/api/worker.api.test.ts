@@ -27,7 +27,7 @@ it("uploads browser FormData with access auth and without a JSON content type", 
       data: {
         id: "a0af8f41-c6c3-4b28-b357-a1c0bd54c317",
         document_type_id: "a0af8f41-c6c3-4b28-b357-a1c0bd54c317",
-        document_status: "uploaded",
+        file_status: "uploaded",
         original_filename: "test.pdf",
         mime_type: "application/pdf",
         size_bytes: 4,

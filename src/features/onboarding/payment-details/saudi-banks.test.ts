@@ -29,7 +29,7 @@ it.each(["en", "ar"] as const)("sends only the %s name string for the bank selec
   const saved: Bank = {
     id, bank_name: bankName, iban_masked: "**** 1234",
     account_holder_name_masked: "T***", iban_certificate_document_id: id,
-    account_status: "provided", is_preferred: true, row_version: 1,
+    review_status: "pending_review", is_current: true, row_version: 1,
   };
   const create = {
     bank_name: bankName, iban: "SA0380000000608010167519",

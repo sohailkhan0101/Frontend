@@ -75,7 +75,7 @@ it("keeps a successful replacement version when a later completion fails", async
   const doc = {
     id,
     document_type_id: id,
-    document_status: "uploaded",
+    file_status: "uploaded",
     original_filename: "test.png",
     mime_type: "image/png",
     size_bytes: 1,
@@ -111,7 +111,7 @@ it("deletes a removed language before adding its replacement", async () => {
   value.removedLanguages = [
     {
       id,
-      language_reference_id: id,
+      language_id: id,
       language: { id, name_en: "English", name_ar: null, is_active: true },
       proficiency_level: "basic",
       row_version: 1,
@@ -187,7 +187,7 @@ it("includes Resume in restored credentials and does not expose editable dates",
       {
         id,
         document_type_id: id,
-        document_status: "uploaded",
+        file_status: "uploaded",
         original_filename: "resume.png",
         mime_type: "image/png",
         size_bytes: 1,

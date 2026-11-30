@@ -8,7 +8,7 @@ export const option = z.object({
   name_en: z.string(),
   name_ar: z.string().nullish(),
   country_id: z.string().optional(),
-  region_id: z.string().optional(),
+  region_id: z.string().nullish(),
 });
 export type Option = z.infer<typeof option>;
 export const record = z

@@ -6,14 +6,13 @@ export const bankSchema = z.object({
   iban_masked: z.string(),
   account_holder_name_masked: z.string(),
   iban_certificate_document_id: z.uuid(),
-  account_status: z.enum([
-    "provided",
-    "pending_verification",
-    "verified",
-    "rejected",
-    "inactive",
+  review_status: z.enum([
+    "pending_review",
+    "under_review",
+    "changes_requested",
+    "approved",
   ]),
-  is_preferred: z.boolean(),
+  is_current: z.boolean(),
   row_version: z.number().int().positive(),
 });
 export type Bank = z.infer<typeof bankSchema>;

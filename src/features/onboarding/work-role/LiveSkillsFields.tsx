@@ -1,3 +1,4 @@
+import { proficiencyLabel, proficiencySchema } from "../../../api/skills.api";
 import { Plus, Trash2 } from "lucide-react";
 import { Button, Card, Select } from "../../../components/ui/primitives";
 import { OptionalSection } from "../../../components/forms/OptionalSection";
@@ -111,16 +112,9 @@ export function LiveSkillsFields({
                   }}
                 >
                   <option value="">{t("select")}</option>
-                  {(
-                    [
-                      "basic",
-                      "intermediate",
-                      "advanced",
-                      "fluent_native",
-                    ] as const
-                  ).map((value) => (
+                  {proficiencySchema.options.map((value) => (
                     <option key={value} value={value}>
-                      {t(value === "fluent_native" ? "fluent" : value)}
+                      {t(proficiencyLabel(value))}
                     </option>
                   ))}
                 </Select>

@@ -39,7 +39,7 @@ it.each(["en", "ar"])("resolves saved credential types after submission in %s, o
     editable: false, can_submit: false, issues: [],
     documents: [types[2], types[0], types[1]].map((type, index) => ({
       id: `10000000-0000-4000-8000-00000000000${index}`,
-      document_type_id: type.id, document_status: "uploaded",
+      document_type_id: type.id, file_status: "uploaded",
       original_filename: `document-${index}.pdf`, mime_type: "application/pdf",
       size_bytes: 10, uploaded_at: "2026-09-12T00:00:00Z",
       issued_on: null, expires_on: null, row_version: 1,

@@ -73,7 +73,7 @@ const reportType = {
 const doc: WorkerDocument = {
   id,
   document_type_id: id,
-  document_status: "uploaded",
+  file_status: "uploaded",
   original_filename: "test.pdf",
   mime_type: "application/pdf",
   size_bytes: 4,
@@ -257,7 +257,7 @@ describe("About you ordered saves", () => {
   it("patches existing rows with their versions and omits unchanged masked identity", async () => {
     vi.spyOn(workerApi, "save").mockResolvedValue({
       ...worker,
-      weight: 66,
+      weight_kg: 66,
       row_version: 3,
     });
     vi.spyOn(workerApi, "saveIdentity");
@@ -273,7 +273,7 @@ describe("About you ordered saves", () => {
       () => {},
     );
     expect(workerApi.save).toHaveBeenCalledWith(
-      expect.objectContaining({ weight: 66 }),
+      expect.objectContaining({ weight_kg: 66 }),
       2,
     );
     expect(workerApi.saveIdentity).not.toHaveBeenCalled();

@@ -8,7 +8,7 @@ import { usePreferences } from "../../stores/preferences";
 import type { MessageKey } from "../../i18n/messages";
 import type { RegistrationReview } from "../../api/onboarding.api";
 import { referenceDataApi } from "../../api/reference-data.api";
-import { skillsApi, type Lookup } from "../../api/skills.api";
+import { proficiencyLabel, skillsApi, type Lookup } from "../../api/skills.api";
 import { roleText } from "../../api/taxonomy.api";
 import { documentsApi } from "../../api/documents.api";
 import { DocumentPreviewRow } from "./DocumentPreviewRow";
@@ -127,8 +127,8 @@ export function LiveProfileDetails({
           {row("residence", ref(p?.residence_country_id))}
           {row("region", ref(p?.region_id))}
           {row("city", ref(p?.city_id))}
-          {row("height", p ? `${p.height} ${t("cm")}` : null)}
-          {row("weight", p ? `${p.weight} ${t("kg")}` : null)}
+          {row("height", p ? `${p.height_cm} ${t("cm")}` : null)}
+          {row("weight", p ? `${p.weight_kg} ${t("kg")}` : null)}
         </>,
       )}
       {section(
@@ -208,11 +208,7 @@ export function LiveProfileDetails({
                 {row("spokenLanguage", text(lang.language))}
                 {row(
                   "proficiency",
-                  t(
-                    lang.proficiency_level === "fluent_native"
-                      ? "fluent"
-                      : lang.proficiency_level,
-                  ),
+                  t(proficiencyLabel(lang.proficiency_level)),
                 )}
               </div>
             ))

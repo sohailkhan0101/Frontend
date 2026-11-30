@@ -189,7 +189,8 @@ export function useRegistration() {
     ) =>
       run(async () => {
         if (session.get().kind !== "anonymous" || contacts) return;
-        const registered = await authApi.register(values);
+        await authApi.setRegistrationLocale(values.preferred_locale);
+        const registered = await authApi.register({ email: values.email, password: values.password });
         session.set(
           "registration",
           registered.registration_token,
