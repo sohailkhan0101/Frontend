@@ -10,7 +10,8 @@
   grid-column: 1 / -1;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
   padding: 16px clamp(16px, 3vw, 40px);
   border-bottom: 1px solid var(--border);
   background: var(--surface);
@@ -22,6 +23,8 @@
   color: inherit;
   text-decoration: none;
 }
+.admin-brand { margin-inline-end: auto; }
+.admin-logout-error { flex-basis: 100%; text-align: end; color: var(--error); }
 .admin-brand img { width: 30px; height: 40px; object-fit: contain; }
 .admin-brand strong { font-size: 22px; }
 .admin-brand span { border-inline-start: 1px solid var(--border); padding-inline-start: 12px; color: var(--secondary); }

@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { expect, it, vi } from "vitest";
-import { PreferencesProvider } from "../../stores/preferences";
+import { Providers } from "../../app/providers";
 import { AdminRoute } from "./AdminRoute";
 import { AdminPanel } from "./AdminPanel";
 
@@ -10,11 +10,11 @@ vi.mock("../../app/guestPreview", () => ({ guestPreview: true }));
 function renderRoute(path: string, element = <AdminPanel />) {
   return renderToStaticMarkup(
     <MemoryRouter initialEntries={[path]}>
-      <PreferencesProvider>
+      <Providers>
         <Routes>
           <Route path="/admin/:section?" element={element} />
         </Routes>
-      </PreferencesProvider>
+      </Providers>
     </MemoryRouter>
   );
 }
@@ -22,6 +22,7 @@ function renderRoute(path: string, element = <AdminPanel />) {
 it("opens the overview with entry points for staff access and taxonomy", () => {
   const html = renderRoute("/admin");
   expect(html).toContain("<h1>Overview</h1>");
+  expect(html).toContain("Sign out</button>");
   expect(html).toContain('href="/admin/staff"');
   expect(html).toContain('href="/admin/taxonomy"');
   expect(html).toContain("Master data");

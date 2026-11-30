@@ -1,7 +1,10 @@
 import { PageMenu } from "../../development/PageMenu";
 import { useEffect, useState } from "react";
-import { Link, Navigate, NavLink, useLocation, useParams, useSearchParams } from "react-router-dom";
-import { ArrowUpRight, ChevronDown, Globe2, LayoutDashboard, Menu } from "lucide-react";
+import { Link, Navigate, NavLink, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { ArrowUpRight, ChevronDown, Globe2, LayoutDashboard, LogOut, Menu } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { loginApi } from "../../api/login.api";
+import { session } from "../../stores/session";
 import { usePreferences } from "../../stores/preferences";
 import { adminSections } from "./sections";
 import { StaffAccess } from "./StaffAccess";
@@ -26,7 +29,10 @@ const masterDataLinks = [
 export function AdminPanel() {
   const { section } = useParams();
   const location = useLocation();
-  const { locale, setLocale } = usePreferences();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [logoutState, setLogoutState] = useState<"idle" | "pending" | "failed">("idle");
+  const { locale, setLocale, t } = usePreferences();
   const [menuOpen, setMenuOpen] = useState(false);
   const [search] = useSearchParams();
   const [expanded, setExpanded] = useState<boolean>();
@@ -56,6 +62,19 @@ export function AdminPanel() {
   const overview = ar ? "نظرة عامة" : "Overview";
   if (section && !current) return <Navigate replace to="/admin" />;
 
+  async function signOut() {
+    setLogoutState("pending");
+    try {
+      await loginApi.logout();
+    } catch {
+      setLogoutState("failed");
+      return;
+    }
+    session.clear();
+    queryClient.clear();
+    navigate("/login", { replace: true });
+  }
+
   return (
     <div className="admin-shell">
       <header className="admin-header">
@@ -68,6 +87,10 @@ export function AdminPanel() {
         <button type="button" className="admin-language" onClick={() => setLocale(ar ? "en" : "ar")}>
           <Globe2 size={16} />{ar ? "English" : "العربية"}
         </button>
+        <button type="button" className="admin-language" disabled={logoutState === "pending"} onClick={signOut}>
+          <LogOut size={16} aria-hidden="true" />{t("signOut")}
+        </button>
+        {logoutState === "failed" && <span className="admin-logout-error" role="alert">{t("logoutFailure")}</span>}
       </header>
       <aside className="admin-side">
         <button type="button" className="admin-menu" aria-controls="admin-nav" aria-expanded={menuOpen}
