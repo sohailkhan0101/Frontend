@@ -105,6 +105,7 @@
 .staff-table th, .staff-table td { text-align: start; padding: 13px clamp(8px, 2vw, 20px); border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
 .staff-table th:first-child { width: 60%; }
 .staff-table th { background: var(--lav-100); font-size: 13px; }
+.staff-directory-body .staff-table thead { position: sticky; inset-block-start: 0; z-index: 1; }
 .staff-pagination { flex: none; border-top: 1px solid var(--border); padding-top: 12px; font-size: 13px; color: var(--secondary); }
 .staff-pagination nav button, .admin-pagination button { min-width: 30px; min-height: 30px; display: grid; place-items: center; padding: 7px; background: var(--surface); }
 .admin-staff button:disabled { opacity: .5; cursor: default; }

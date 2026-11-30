@@ -6,6 +6,6 @@ For Admin panel dropdowns, use the shared onboarding Select with search disabled
 
 ## Admin directory layout
 
-Use the Taxonomy screens in `src/features/admin/taxonomy/Taxonomy.tsx` as the reference for Admin lists and record details. Reuse the shared styles in `src/features/admin/admin.css`. Keep the heading separate, group search and optional filters beside Create, and place a square-edged, fixed-layout table directly below the toolbar. Keep row actions at the trailing edge and allow the records area to scroll within the panel.
+Use the Taxonomy screens in `src/features/admin/taxonomy/Taxonomy.tsx` as the reference for Admin lists and record details. Reuse the shared styles in `src/features/admin/admin.css`. Keep the heading separate, group search and optional filters beside Create, and place a square-edged, fixed-layout table directly below the toolbar. Keep row actions at the trailing edge and keep column headers visible while the records area scrolls within the panel.
 
 For directories with a known total, use `AdminPagination` in the bottom footer alongside the record range and rows-per-page Select. For record details, keep the same sidebar section active and use the Taxonomy Back link, breadcrumbs, heading actions and labeled detail grid. Check both English and Arabic layouts.
