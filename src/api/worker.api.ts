@@ -1,7 +1,7 @@
 import { ApiError, request } from "./client";
 import {
   workerSchema,
-  identitySchema,
+  editableIdentitySchema,
   healthSchema,
   type PersonalPayload,
   type IdentityPayload,
@@ -34,7 +34,7 @@ export const workerApi = {
     optional(
       request(
         { url: "/workers/me/identity-document" },
-        identitySchema,
+        editableIdentitySchema,
         "access",
       ),
       "identity_document_not_found",
@@ -65,7 +65,7 @@ export const workerApi = {
         url: "/workers/me/identity-document",
         data: { ...data, ...(rowVersion ? { row_version: rowVersion } : {}) },
       },
-      identitySchema,
+      editableIdentitySchema,
       "access",
     ),
   saveHealth: (data: HealthPayload, rowVersion?: number) =>

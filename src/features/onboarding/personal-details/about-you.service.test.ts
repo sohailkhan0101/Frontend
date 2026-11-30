@@ -8,6 +8,8 @@ import { latestAdultBirthDate } from "../../../utils/birth-date";
 import { allowsNumericInput } from "../../../utils/numeric-input";
 import {
   aboutValues,
+  healthReportType,
+  returnedDocumentNumber,
   loadAbout,
   personalPayload,
   saveAbout,
@@ -280,7 +282,11 @@ describe("About you ordered saves", () => {
     expect(workerApi.saveHealth).not.toHaveBeenCalled();
   });
   it("does not report success when onboarding has not completed the page", async () => {
-    vi.spyOn(authApi, "progress").mockResolvedValue({ ...progress, current_step:"personal_details", steps: [] });
+    vi.spyOn(authApi, "progress").mockResolvedValue({
+      ...progress,
+      current_step: "personal_details",
+      steps: [],
+    });
     await expect(
       saveAbout(
         values,
@@ -301,5 +307,98 @@ describe("About you ordered saves", () => {
     vi.spyOn(workerApi, "identity");
     expect(await loadAbout()).toEqual(empty);
     expect(workerApi.identity).not.toHaveBeenCalled();
+  });
+});
+
+describe("saved identity and chronic report catalogue responses", () => {
+  it("prefills only a complete document number explicitly provided for the worker", () => {
+    expect(returnedDocumentNumber(identity)).toBe("");
+    expect(
+      returnedDocumentNumber({ ...identity, document_number: "****7890" }),
+    ).toBe("");
+    expect(
+      returnedDocumentNumber({ ...identity, document_number: "1234567890" }),
+    ).toBe("1234567890");
+    expect(
+      returnedDocumentNumber({
+        ...identity,
+        identity_type: "passport",
+        document_number: "P0123456",
+      }),
+    ).toBe("P0123456");
+  });
+
+  const chronicType = {
+    ...reportType,
+    id: "dad62790-b25a-4f28-9a01-8fa29a831b39",
+    code: "chronic_disease_report",
+    name_en: "Chronic disease report",
+  };
+  it("uses the catalogue's type ID for upload and the uploaded document ID for the chronic declaration", async () => {
+    const file = new File(["test"], "health.pdf", { type: "application/pdf" });
+    vi.spyOn(documentsApi, "upload").mockResolvedValue({
+      ...doc,
+      document_type_id: chronicType.id,
+    });
+    vi.spyOn(workerApi, "saveHealth").mockResolvedValue({
+      ...health,
+      has_chronic_condition: true,
+      chronic_condition_report_document_id: doc.id,
+    });
+    vi.spyOn(authApi, "progress").mockResolvedValue(progress);
+    await saveAbout(
+      { ...values, chronic: "yes" },
+      { ...empty, worker, identity, health, types: [reportType, chronicType] },
+      { disability: reportDraft, chronic: { ...reportDraft, file } },
+      false,
+      new Map(),
+      () => {},
+      () => {},
+    );
+    expect(documentsApi.upload).toHaveBeenCalledWith(
+      chronicType.id,
+      file,
+      undefined,
+    );
+    expect(workerApi.saveHealth).toHaveBeenCalledWith(
+      expect.objectContaining({
+        chronic_condition_report_document_id: doc.id,
+        disability_report_document_id: null,
+      }),
+      health.row_version,
+    );
+  });
+
+  it("resolves a renamed type by Arabic label or a saved association and leaves ambiguous types unresolved", () => {
+    const arabic = {
+      ...chronicType,
+      code: "upload_12",
+      name_en: "Medical document",
+      name_ar: "تقرير الأمراض المزمنة",
+    };
+    expect(
+      healthReportType({ ...empty, types: [reportType, arabic] }, "chronic"),
+    ).toBe(arabic);
+    const renamed = { ...arabic, name_en: "Evidence", name_ar: null };
+    expect(
+      healthReportType(
+        {
+          ...empty,
+          health: { ...health, chronic_condition_report_document_id: doc.id },
+          documents: [{ ...doc, document_type_id: renamed.id }],
+          types: [reportType, renamed],
+        },
+        "chronic",
+      ),
+    ).toBe(renamed);
+    expect(
+      healthReportType({ ...empty, types: [reportType] }, "chronic"),
+    ).toBeUndefined();
+    expect(
+      healthReportType(
+        { ...empty, types: [arabic, { ...chronicType, id: reportType.id }] },
+        "chronic",
+      ),
+    ).toBeUndefined();
   });
 });

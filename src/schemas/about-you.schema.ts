@@ -18,6 +18,15 @@ export const aboutDefaults = {
   chronic: "",
 };
 export type AboutValues = typeof aboutDefaults;
+export function validDocumentNumber(type: string, raw: string) {
+  const number = raw.toUpperCase().replace(/[ -]/g, "");
+  return (
+    raw.length <= 50 &&
+    (type === "passport"
+      ? /^[A-Z0-9]{4,20}$/.test(number)
+      : /^\d{10}$/.test(number))
+  );
+}
 export function aboutSchema(
   t: (key: MessageKey) => string,
   identityRequired: boolean | ((value: AboutValues) => boolean),
@@ -46,10 +55,7 @@ export function aboutSchema(
         ),
       birth: z.iso
         .date(t("validBirthDate"))
-        .refine(
-          (date) => date <= latestAdultBirthDate(),
-          t("minimumAge"),
-        ),
+        .refine((date) => date <= latestAdultBirthDate(), t("minimumAge")),
       height: quantity(50, 250, "heightRange"),
       weight: quantity(20, 300, "weightRange"),
       nationality: id,
@@ -71,14 +77,13 @@ export function aboutSchema(
         .refine((value) => ["yes", "no"].includes(value), t("requiredField")),
     })
     .superRefine((value, ctx) => {
-      if (!(typeof identityRequired === "function" ? identityRequired(value) : identityRequired)) return;
-      const number = value.idNumber.toUpperCase().replace(/[ -]/g, "");
-      const valid =
-        value.idNumber.length <= 50 &&
-        (value.identityType === "passport"
-          ? /^[A-Z0-9]{4,20}$/.test(number)
-          : /^\d{10}$/.test(number));
-      if (!valid)
+      if (
+        !(typeof identityRequired === "function"
+          ? identityRequired(value)
+          : identityRequired)
+      )
+        return;
+      if (!validDocumentNumber(value.identityType, value.idNumber))
         ctx.addIssue({
           code: "custom",
           path: ["idNumber"],

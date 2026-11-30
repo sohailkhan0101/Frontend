@@ -5,6 +5,7 @@ import { authApi } from "../../../api/auth.api";
 import { ApiError } from "../../../api/client";
 import {
   aboutDefaults,
+  validDocumentNumber,
   type AboutValues,
 } from "../../../schemas/about-you.schema";
 import type {
@@ -17,7 +18,7 @@ import type {
 } from "../../../types/worker";
 
 export type ReportKind = "disability" | "chronic";
-export const reportCodes = {
+const reportCodes = {
   disability: "disability_report",
   chronic: "chronic_condition_report",
 } as const;
@@ -28,6 +29,49 @@ export type AboutSnapshot = {
   documents: WorkerDocument[];
   types: DocumentType[];
 };
+export function returnedDocumentNumber(identity?: Identity | null) {
+  if (!identity) return "";
+  const full = identity.document_number;
+  if (full && validDocumentNumber(identity.identity_type, full)) return full;
+  return "";
+}
+
+export function healthReportType(snapshot: AboutSnapshot, kind: ReportKind) {
+  const linkedId =
+    kind === "chronic"
+      ? snapshot.health?.chronic_condition_report_document_id
+      : snapshot.health?.disability_report_document_id;
+  const linked =
+    linkedId && snapshot.documents.find((doc) => doc.id === linkedId);
+  const linkedType =
+    linked &&
+    snapshot.types.find((type) => type.id === linked.document_type_id);
+  if (linkedType) return linkedType;
+
+  const standard = snapshot.types.find(
+    (type) => type.code === reportCodes[kind],
+  );
+  if (standard || kind === "disability") return standard;
+
+  // Codes can be generated from editable catalogue names. Resolve a uniquely
+  // identifiable chronic report, retaining the API's file rules and UUID.
+  const candidates = snapshot.types.filter((type) => {
+    const text = [type.code, type.name_en, type.name_ar]
+      .join(" ")
+      .normalize("NFKC")
+      .replace(/[\p{M}ـ]/gu, "")
+      .replace(/[_-]/g, " ")
+      .toLowerCase();
+    return (
+      (/\bchronic\b/.test(text) || text.includes("مزمن")) &&
+      (/\b(reports?|certificates?|documents?)\b/.test(text) ||
+        /تقرير|تقارير|شهادة|مستند/.test(text)) &&
+      !/disability|إعاقة|اعاقة/.test(text)
+    );
+  });
+  return candidates.length === 1 ? candidates[0] : undefined;
+}
+
 export type ReportDraft = {
   file?: File;
   documentId: string;
@@ -160,7 +204,7 @@ export async function saveAbout(
   for (const kind of ["disability", "chronic"] as const) {
     if (v[kind] !== "yes") continue;
     const draft = reports[kind];
-    const type = snapshot.types.find((item) => item.code === reportCodes[kind]);
+    const type = healthReportType(snapshot, kind);
     if (!type) throw new ApiError("report_type_unavailable");
     if (draft.file) {
       stage("savingReports");
@@ -201,10 +245,7 @@ export async function saveAbout(
     });
   }
   const progress = await authApi.progress("access");
-  if (
-    progress.status !== "in_progress" ||
-    !completedPages(progress)[0]
-  )
+  if (progress.status !== "in_progress" || !completedPages(progress)[0])
     throw new ApiError("about_not_complete");
   return { snapshot, progress };
 }

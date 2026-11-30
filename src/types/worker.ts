@@ -26,6 +26,16 @@ export const identitySchema = z.object({
   document_number_masked: z.string(),
   row_version: z.number().int().positive(),
 });
+// Only the worker's own identity endpoint can supply an editable number.
+export const editableIdentitySchema = identitySchema
+  .extend({
+    document_number: z.string().nullish(),
+    document_number_masked: z.string().optional(),
+  })
+  .refine(
+    (identity) =>
+      !!(identity.document_number_masked || identity.document_number),
+  );
 export const healthSchema = z.object({
   id: z.uuid(),
   has_disability: z.boolean(),
@@ -56,7 +66,7 @@ export const documentSchema = z.object({
   row_version: z.number().int().positive(),
 });
 export type Worker = z.infer<typeof workerSchema>;
-export type Identity = z.infer<typeof identitySchema>;
+export type Identity = z.infer<typeof editableIdentitySchema>;
 export type Health = z.infer<typeof healthSchema>;
 export type WorkerDocument = z.infer<typeof documentSchema>;
 export type DocumentType = z.infer<typeof documentTypeSchema>;

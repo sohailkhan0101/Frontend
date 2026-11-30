@@ -124,9 +124,9 @@ The module IDs are stable planning identifiers. A contributor can take one modul
 **Important behavior.**
 
 - Date of birth must reject dates that make the worker younger than 18. Use the project date format and a simple inline date picker.
-- Identity numbers remain editable inputs on return. Existing values are masked by the display contract, but the field does not turn into a non-editable detail row.
+- Identity numbers remain editable inputs on return. The worker identity contract returns `document_number_masked` for display. Registration can populate the editable field when the worker endpoint explicitly supplies the full number. Masked values are never submitted as replacements.
 - Identity, health, education, language, certification, and bank evidence retain their row versions and file associations.
-- Disability and chronic-condition reports are separate documents. Bank transfer requires a bank, account holder details, IBAN, and the IBAN certificate. Cash does not.
+- Disability and chronic-condition reports are separate documents. Registration resolves the chronic report from the worker’s document-type catalogue and uses its returned ID, allowed formats, size limit and expiry rules through upload and save. Bank transfer requires a bank, account holder details, IBAN, and the IBAN certificate. Cash does not.
 - Optional education can contain one record in the current product decision. Languages can contain multiple records.
 - Submission is one complete profile review. Corrections allow any editable profile field to be updated before resubmission.
 - Files are listed with a preview action that opens a modal. Keep the upload area aligned with the surrounding fields.

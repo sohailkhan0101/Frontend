@@ -23,7 +23,8 @@ import {
   aboutValues,
   loadAbout,
   saveAbout,
-  reportCodes,
+  healthReportType,
+  returnedDocumentNumber,
   type AboutSnapshot,
   type ReportDraft,
   type ReportKind,
@@ -33,7 +34,7 @@ import { session } from "../../../stores/session";
 import type { Identity, WorkerDocument } from "../../../types/worker";
 import type { MessageKey } from "../../../i18n/messages";
 
-// The API returns only the masked value. Retain the number typed during this access session.
+// For masked-only responses, reuse the number entered for this revision during this session.
 let enteredIdentity:
   { id: string; version: number; number: string } | undefined;
 session.subscribe(() => {
@@ -41,6 +42,8 @@ session.subscribe(() => {
 });
 
 function enteredNumber(identity: Identity | null | undefined) {
+  const returned = returnedDocumentNumber(identity);
+  if (returned) return returned;
   return enteredIdentity &&
     identity &&
     enteredIdentity.id === identity.id &&
@@ -182,9 +185,7 @@ export function AboutYouEditor() {
           if (next.documents !== saved.current?.documents) {
             for (const kind of ["disability", "chronic"] as const) {
               const { file, expiresOn } = reports[kind];
-              const type = next.types.find(
-                (type) => type.code === reportCodes[kind],
-              );
+              const type = healthReportType(next, kind);
               const document =
                 file &&
                 type &&
@@ -239,9 +240,7 @@ export function AboutYouEditor() {
     for (const kind of ["disability", "chronic"] as const) {
       if (input[kind] !== "yes") continue;
       const draft = reports[kind];
-      const type = saved.current.types.find(
-        (item) => item.code === reportCodes[kind],
-      );
+      const type = healthReportType(saved.current, kind);
       const doc = saved.current.documents.find(
         (item) =>
           item.id === draft.documentId && item.document_type_id === type?.id,
@@ -399,13 +398,15 @@ export function AboutYouEditor() {
           values={values}
           set={set}
           errors={errors}
-          savedIdentityNumber={snapshot.identity?.document_number_masked}
+          savedIdentityNumber={
+            (values.identityType === "nationalId" ? "national_id" : values.identityType) === snapshot.identity?.identity_type
+              ? snapshot.identity?.document_number_masked
+              : undefined
+          }
           renderReport={(kind) => (
             <HealthReportUpload
               kind={kind}
-              type={snapshot.types.find(
-                (type) => type.code === reportCodes[kind],
-              )}
+              type={healthReportType(snapshot, kind)}
               documents={snapshot.documents}
               draft={reports[kind]}
               error={reportErrors[kind]}
