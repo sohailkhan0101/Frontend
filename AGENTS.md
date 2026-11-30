@@ -3,3 +3,9 @@
 The owner reviews UI changes in GitHub Codespaces. Before editing, pull the latest changes from the target GitHub branch and integrate them while preserving local work. For every repository change, verify the result, commit the task's changes, and push the commit to GitHub before handing it back. Use the branch requested for the task. If no branch is specified and the checkout is a temporary cloud branch based on main, push to the repository's main branch. Preserve unrelated local changes and follow any GitHub branch protections.
 
 For Admin panel dropdowns, use the shared onboarding Select with search disabled by default. Enable search when explicitly requested.
+
+## Admin directory layout
+
+Use the Taxonomy screens in `src/features/admin/taxonomy/Taxonomy.tsx` as the reference for Admin lists and record details. Reuse the shared styles in `src/features/admin/admin.css`. Keep the heading separate, group search and optional filters beside Create, and place a square-edged, fixed-layout table directly below the toolbar. Keep row actions at the trailing edge and allow the records area to scroll within the panel.
+
+For directories with a known total, use `AdminPagination` in the bottom footer alongside the record range and rows-per-page Select. For record details, keep the same sidebar section active and use the Taxonomy Back link, breadcrumbs, heading actions and labeled detail grid. Check both English and Arabic layouts.
