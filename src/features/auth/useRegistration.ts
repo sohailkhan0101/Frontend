@@ -4,6 +4,7 @@ import { authApi } from "../../api/auth.api";
 import { ApiError, apiError, refreshAccess } from "../../api/client";
 import { session, useSession } from "../../stores/session";
 import type { Contacts, Progress, Verification } from "../../types/auth";
+import { usePreferences } from "../../stores/preferences";
 import type { Locale } from "../../i18n/messages";
 
 type ContactState = Pick<
@@ -16,6 +17,7 @@ type ContactState = Pick<
 >;
 export function useRegistration() {
   const auth = useSession();
+  const { locale } = usePreferences();
   const [contacts, setContacts] = useState<ContactState | null>(null);
   const [page, setPage] = useState<"email" | "phone">("email");
   const [progress, setProgress] = useState<Progress | null>(null);
@@ -23,6 +25,7 @@ export function useRegistration() {
   const [initializing, setInitializing] = useState(true);
   const [error, setError] = useState<ApiError | null>(null);
   const [uncertain, setUncertain] = useState(false);
+  const [phoneSent, setPhoneSent] = useState(false);
   const [sent, setSent] = useState(false);
   const [deadline, setDeadline] = useState(0);
   const [retryDeadline, setRetryDeadline] = useState(0);
@@ -72,6 +75,14 @@ export function useRegistration() {
         setContacts(saved);
         setProgress(saved);
         setPage(saved.email_verified ? "phone" : "email");
+        if (
+          state.kind === "registration" &&
+          saved.email_verified &&
+          saved.phone_e164 &&
+          !saved.phone_verified
+        ) {
+          await requestPhone();
+        }
         if (state.kind === "access") {
           const user = await authApi.me();
           if (!active) return;
@@ -91,7 +102,7 @@ export function useRegistration() {
   }, []);
 
   function cooldown(value = 60) {
-    setDeadline(Date.now() + Math.max(60, value) * 1000);
+    setDeadline(Date.now() + Math.max(0, value) * 1000);
     setClock(Date.now());
   }
   function applyFlags(flags: Verification) {
@@ -128,7 +139,25 @@ export function useRegistration() {
       mutation.reset();
     }
   }
+  async function requestPhone() {
+    setPhoneSent(false);
+    try {
+      const result = await authApi.requestPhone();
+      setPhoneSent(true);
+      cooldown(result.resend_after ?? 60);
+      setCodeRevision((v) => v + 1);
+    } catch (error) {
+      const failure = apiError(error);
+      if (failure.status === 429) {
+        // A previous dispatch can still be verified while resend is rate limited.
+        setPhoneSent(true);
+        cooldown(failure.retryAfter);
+      }
+      throw error;
+    }
+  }
   async function requestEmail() {
+    await authApi.setPreferredLocale(locale);
     const result = await authApi.requestEmail();
     setSent(true);
     cooldown(result.resend_after ?? 60);
@@ -175,6 +204,8 @@ export function useRegistration() {
     initializing,
     error,
     sent,
+    phoneSent,
+    resendPhone: () => run(requestPhone),
     seconds,
     retrySeconds,
     expired,
@@ -189,8 +220,11 @@ export function useRegistration() {
     ) =>
       run(async () => {
         if (session.get().kind !== "anonymous" || contacts) return;
-        await authApi.setRegistrationLocale(values.preferred_locale);
-        const registered = await authApi.register({ email: values.email, password: values.password });
+        await authApi.setPreferredLocale(values.preferred_locale);
+        const registered = await authApi.register({
+          email: values.email,
+          password: values.password,
+        });
         session.set(
           "registration",
           registered.registration_token,
@@ -203,6 +237,11 @@ export function useRegistration() {
         });
         setPage("email");
         clearPassword();
+        try {
+          sessionStorage.removeItem("matloob.registration.email");
+        } catch {
+          /* storage unavailable */
+        }
         await requestEmail();
       }),
     resendEmail: () =>
@@ -269,14 +308,17 @@ export function useRegistration() {
           return;
         if (contacts?.phone_e164 === phone) return;
         try {
+          setPhoneSent(false);
           const result = contacts?.phone_e164
             ? await authApi.changePhone(phone)
             : await authApi.savePhone(phone);
           setContacts(result);
+          setPhoneSent(false);
           setCodeRevision((v) => v + 1);
           if (!result.email_verified) {
             setPage("email");
             setSent(!result.email_otp_required);
+            return;
           }
         } catch (problem) {
           try {
@@ -286,12 +328,14 @@ export function useRegistration() {
           }
           throw problem;
         }
+        await requestPhone();
       }),
     verifyPhone: (code: string) =>
       run(async () => {
         if (
           !contacts?.email_verified ||
           !contacts.phone_e164 ||
+          !phoneSent ||
           contacts.phone_verified ||
           uncertain
         )

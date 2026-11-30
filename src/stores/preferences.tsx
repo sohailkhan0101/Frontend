@@ -5,18 +5,20 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { session } from "./session";
+import { authApi } from "../api/auth.api";
 import { messages, type Locale, type MessageKey } from "../i18n/messages";
 type Theme = "light";
-function read(key: string) {
+export function readPreference(key: string) {
   try {
-    return localStorage.getItem(key);
+    return sessionStorage.getItem(key);
   } catch {
     return null;
   }
 }
 function write(key: string, value: string) {
   try {
-    localStorage.setItem(key, value);
+    sessionStorage.setItem(key, value);
   } catch {
     /* Preference persistence is optional. */
   }
@@ -32,15 +34,16 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   const [locale, updateLocale] = useState<Locale>(() => {
     try {
       const search = window.location.search;
-      if (search.includes("lang=ar") || search.includes("locale=ar")) return "ar";
-      if (search.includes("lang=en") || search.includes("locale=en")) return "en";
+      if (search.includes("lang=ar") || search.includes("locale=ar"))
+        return "ar";
+      if (search.includes("lang=en") || search.includes("locale=en"))
+        return "en";
     } catch {
       /* ignore */
     }
-    return (read("preferred_locale") || read("matloob-language")) === "ar"
-      ? "ar"
-      : "en";
+    return readPreference("preferred_locale") === "en" ? "en" : "ar";
   });
+  const [syncFailed, setSyncFailed] = useState(false);
   const [theme] = useState<Theme>("light");
   useEffect(() => {
     document.documentElement.lang = locale;
@@ -61,13 +64,35 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
         theme,
         setLocale: (value) => {
           updateLocale(value);
-          write("matloob-language", value);
+
           write("preferred_locale", value);
+          if (session.get().kind !== "anonymous" && value !== locale)
+            void authApi.setPreferredLocale(value).then(
+              () => setSyncFailed(false),
+              () => setSyncFailed(true),
+            );
         },
-        setTheme: () => { },
+        setTheme: () => {},
         t: (key) => messages[key][locale === "ar" ? 1 : 0],
       }}
     >
+      {syncFailed && (
+        <p role="alert">
+          {locale === "ar"
+            ? "تعذر حفظ اللغة في حسابك."
+            : "Could not save the language to your account."}{" "}
+          <button
+            onClick={() =>
+              void authApi.setPreferredLocale(locale).then(
+                () => setSyncFailed(false),
+                () => setSyncFailed(true),
+              )
+            }
+          >
+            {messages.retry[locale === "ar" ? 1 : 0]}
+          </button>
+        </p>
+      )}
       {children}
     </PreferencesContext.Provider>
   );

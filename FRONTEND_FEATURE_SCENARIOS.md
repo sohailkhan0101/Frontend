@@ -1,6 +1,8 @@
 # Matloob approved frontend scenarios
 
-The foundation section summarizes the worker journeys already in place when Admin development began. Phases 1–9 follow the scenario lists reviewed in the project chat. Where a later clarification changed a scenario, the entry gives the final decision. Use it when designing a journey or checking whether a screen covers the agreed behavior. For request fields, response structures, permissions and error codes, use the companion [Frontend API Integration Guide](FRONTEND_API_INTEGRATION_GUIDE.md).
+The foundation section summarizes the worker journeys already in place when Admin development began. Phases 1–11 follow the scenario lists reviewed in the project chat. Where a later clarification changed a scenario, the entry gives the final decision. Use it when designing a journey or checking whether a screen covers the agreed behavior. For request fields, response structures, permissions and error codes, use the companion [Frontend API Integration Guide](FRONTEND_API_INTEGRATION_GUIDE.md).
+
+Defer frontend work on privacy requests, retention rules, and record holds until explicitly requested.
 
 | Module or phase | Main question for the user |
 | --- | --- |
@@ -14,12 +16,14 @@ The foundation section summarizes the worker journeys already in place when Admi
 | [Phase 7 · Private assessments, external payments and reporting](#private-assessments-external-payments-and-reporting) | How do staff record feedback, track payments and report on completed work? |
 | [Phase 8 · Dynamic Forms](#dynamic-forms-and-reusable-questions) | How does an Admin design a form, and what happens as a worker answers it? |
 | [Phase 9 · Policy and consent management](#policy-and-consent-management) | Which terms has the worker accepted, and what consent choices have they made? |
+| [Phase 10 · Notifications, email and WhatsApp](#notifications-email-and-whatsapp) | When will I receive a code, receipt or decision, and where can I read my updates? |
+| [Phase 11 · Admin access management and overview](#admin-access-management-and-overview) | Who has access, who changed it, and what needs my attention? |
 
 ## Worker accounts and onboarding
 
 **Choose a language and create an account.** A visitor starts in Arabic and can switch to English before registering. The choice carries into the account and can be changed later. A worker can register with email and password, then return to unfinished registration. Google and Apple sign-in are supported when the provider is configured. A verified provider email satisfies the email check. The worker still verifies their phone and completes the profile.
 
-**Verify contacts and correct mistakes.** The worker provides a phone number and verifies email and phone with codes. They can request another email code after the resend interval. If the worker notices a typo in their registration email, correcting it starts verification for the new address. They can also correct an unverified phone number. An immediate email delivery failure can prompt a retry or correction. An address can also bounce after the mail server accepts the message, so successful sending alone cannot mark an email verified. Phone verification and phone-code login currently use a development code.
+**Verify contacts and correct mistakes.** The worker provides a phone number and verifies email and phone with codes. They can request another email code after the resend interval. If the worker notices a typo in their registration email, correcting it starts verification for the new address. They can also correct an unverified phone number. An immediate email delivery failure can prompt a retry or correction. An address can also bounce after the mail server accepts the message, so successful sending alone cannot mark an email verified. Phone verification and phone-code login each send a separate WhatsApp Authentication code.
 
 **Complete the personal section.** The worker saves their name in Arabic and English, date of birth, gender, nationality, residence and relevant personal measurements. They choose a country, region and city from the location catalogue, and provide the applicable identity document. Returning workers see masked identity details. Reporting a disability or chronic condition requires the corresponding private medical report. Reporting both requires a separate report for each.
 
@@ -35,7 +39,7 @@ The foundation section summarizes the worker journeys already in place when Admi
 
 ## Admin access and taxonomy
 
-**Provision staff accounts.** The first Super Admin is provisioned during setup. In the business Admin UI, only a Super Admin can create another Admin, including another Super Admin. They enter an email and initial password and choose a business Admin role by its localized name. The role list includes Super Admin, Profile Review Admin, Operations Admin, Finance Admin and Policy/Compliance Admin. The creator shares the credentials directly. Staff sign in, can change their password and keep their assigned email. Staff provisioning asks for no name and creates no worker profile. The internal Developer role stays hidden from all user-facing role lists and selectors.
+**Provision staff accounts.** The first Super Admin is provisioned during setup. In the business Admin UI, only a Super Admin can create another Admin, including another Super Admin. They enter an email and initial password and choose one or more business Admin roles by their localized names. The role list includes Super Admin, Profile Review Admin, Operations Admin, Finance Admin and Policy/Compliance Admin. The creator shares the credentials directly. Staff sign in, can change their password and keep their assigned email. Staff provisioning asks for no name and creates no worker profile. The internal Developer role stays hidden from all user-facing role lists and selectors.
 
 | Scenario | What happens |
 | --- | --- |
@@ -252,3 +256,53 @@ A worker may skip an untouched optional form. If they keep answers in it, they c
 | 14 | **Review decisions by purpose or version** | Authorized staff can find the history for a particular policy version or consent purpose. For example, they can establish that a worker granted a purpose in March and withdrew it in June. When checking current acceptance, Matloob distinguishes **“hasn’t responded yet”** from an explicit decline. |
 
 **Returning workers.** The frontend checks for outstanding documents when the worker opens or resumes Matloob. It presents them before continuing to ordinary screens. The worker can still authenticate and the backend keeps their existing account, roles, review decisions, applications and assignments intact. Initial registration submission checks this worker’s own outstanding required decisions.
+
+## Notifications, email and WhatsApp
+
+### A. Account verification and sign-in
+
+| # | Scenario | What the user experiences |
+|---|---|---|
+| 1 | **Verify an email address · T01** | The worker receives a code at the email address being verified. If they correct a typo or request another code, they use the latest code. The email shows the actual expiry. Verification accepts only the issued code. |
+| 2 | **Verify a mobile number · T02** | During registration, the worker receives a WhatsApp authentication code at the number they entered. Entering it verifies that number. If delivery fails, the worker can check the number and retry after the resend interval. An email cannot verify ownership of the phone. |
+| 3 | **Sign in by phone · T03** | A worker choosing the existing phone-code sign-in receives a WhatsApp code. Email-and-password sign-in continues as it does today. The document also suggests email-code sign-in, which would be a separate authentication feature. |
+| 4 | **Recover or change a password · T04, O01** | Password recovery continues to send its code by email. A security email is sent **after** a successful password reset or password change. Someone merely requesting a reset does not trigger a “password changed” message. |
+
+### B. Profile and occupational-role reviews
+
+| # | Scenario | What the worker experiences |
+|---|---|---|
+| 5 | **Submit or resubmit a profile · T05, T07** | The first submission produces the existing profile-submitted email. After corrections, resubmission produces the revised-profile receipt instead. Saving a draft or retrying a successful submission produces no extra receipt. |
+| 6 | **Receive a Profile Review decision · T06, T08** | When the reviewer requests changes or approves the profile, the worker receives the existing in-app notice plus an email linking to the review. If the IBAN certificate is blurred, the email asks them to open their Profile Review. The private correction instructions stay inside Matloob. This produces one profile decision, including the registration role and bank evidence. |
+| 7 | **Submit and review an additional role · T09–T11** | Submitting an additional role or its revision produces an email naming that role. A request for corrections or approval produces an email and an in-app notice linking to its Role Review. Adding AV Technician as an unfinished draft sends nothing. Approval of AV Technician does not imply selection for a job. |
+
+### C. Applications, invitations and assignments
+
+| # | Scenario | What the worker experiences |
+|---|---|---|
+| 8 | **Apply for or withdraw from a job · T15, T18** | The worker receives an email receipt when they actually submit an application, and a withdrawal confirmation if they later withdraw it. Opening a job’s dynamic form or saving its answers does not trigger an application receipt. |
+| 9 | **Receive an applicant decision · T16, T17, O06** | Moving an applicant to the shortlist, placing them on reserve, or marking them as not selected can send the corresponding email. A shortlist or reserve email makes clear that selection is pending. Internal notes, reserve rank and private ratings stay out of the message. Editing a note or changing the reserve rank alone sends nothing. |
+| 10 | **Receive and respond to an invitation · T19, O05a, O05b** | The invited worker gets the existing in-app invitation plus an email opening that invitation. The worker receives an email receipt for accepting or declining. Accepting expresses interest; the worker still applies through the job. Invitations use email and in-app. |
+| 11 | **Receive final selection · T21** | Once the Admin finalizes selection, the worker receives an in-app notice and an email with the event, job, venue, confirmed dates, shifts and timezone. For someone assigned Friday and Sunday morning, the notice lists those two mornings. Shortlisting, holding a place or recording a call does not send this confirmation. |
+| 12 | **Receive a confirmed assignment change · T23** | If Operations proposes moving a worker from Friday morning to Friday evening, Friday morning remains their booking during the discussion. Once Operations records acceptance and finalizes the change, the worker receives the revised schedule. The worker receives the confirmed revision. The agreed workflow uses external contact and an Admin records the response. |
+| 13 | **Receive a cancellation that identifies exactly what changed · T24, T25** | Releasing Sunday alone tells the worker that **Sunday** was cancelled and Friday remains booked. Cancelling the entire job sends affected assigned workers an assignment cancellation. Applicants whose applications can no longer proceed receive the job-cancellation email. One person should not receive both alerts for the same cancellation. Pausing intake or reaching the application deadline sends neither. |
+
+### D. Notification centre and delivery
+
+| # | Scenario | What happens |
+|---|---|---|
+| 14 | **Open one notification centre** | A signed-in worker sees their review decisions, invitations and assignment updates together, newest first, with read/unread status. Each entry opens the relevant record. Reading an invitation notice marks the notice as read; accepting the invitation is a separate action. Authentication codes stay out of the notification centre. |
+| 15 | **Receive a message in the preferred language** | Matloob uses the worker’s preferred Arabic or English and the relevant role, job, event and shift names. Dates and times use the job’s timezone. Links to private records require sign-in and open only for the recipient. |
+| 16 | **Handle delayed or failed delivery** | A saved approval, selection or cancellation remains valid if an external message fails. Matloob tracks delivery per channel, retries temporary failures and avoids duplicate sends when a request or delivery update is repeated. For authentication, a failed or expired code leaves the verification step pending. |
+
+## Admin access management and overview
+
+| # | Approved scenario | What the user experiences |
+|---|---|---|
+| 1 | **Find an existing Admin** | The Super Admin searches by email or filters by role and access status. A person appears once with all their business roles. The internal Developer account and role stay hidden from lists, search and role selectors. |
+| 2 | **Assign and edit multiple Admin roles** | A Super Admin can assign Profile Review and Finance to one person during creation or later. The person signs in once and can perform both duties. Removing Finance revokes Finance permissions on the next request while Profile Review remains available. Their email and password stay the same. |
+| 3 | **Deactivate and restore staff access** | The Super Admin records why a colleague is leaving and deactivates access. Existing sessions end. Reviews and selections retain their attribution. On return, the Super Admin can check the roles and restore access with a reason. The colleague signs in again. |
+| 4 | **Keep a Super Admin available** | The sole active Super Admin grants the role to a successor before stepping down. Matloob protects the last active Super Admin even when two managers attempt handovers simultaneously. |
+| 5 | **Suspend or restore a worker** | An authorized Admin finds the worker and records a reason. Suspension ends account access. Profile and role reviews, applications, confirmed shifts and payments keep their state. Operations handles any booking cancellation separately. Restoration returns the worker to their prior verification state and requires a new sign-in. |
+| 6 | **See who changed access and why** | An authorized manager opens the account history and sees the actor, time, previous and resulting access, and the reason for suspension or restoration. Policy acceptance and consent do not trigger these actions. |
+| 7 | **Open an overview tailored to assigned duties** | Profile Review sees separate pending profile and role queues. Operations sees published jobs, applications and staffing coverage and can inspect individual shifts. Finance sees payment records and Policy sees draft versions. A Super Admin also sees worker registrations. Multi-role staff see their combined overview. |

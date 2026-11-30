@@ -10,6 +10,7 @@ import { RegistrationError } from "../auth/RegistrationError";
 import { RegistrationStepper } from "../../components/common/RegistrationStepper";
 import type { Progress } from "../../types/auth";
 import { pagePaths, progressDestination } from "./routing";
+import { DraftOwner, activateDraftOwner } from "./stepDraft";
 import { completedPages } from "./onboarding-progress";
 export function OnboardingPage({
   stepIndex,
@@ -63,7 +64,9 @@ export function OnboardingPage({
         return;
       }
       if (!disposed) {
-        setOwner(me.id);
+        const scope = me.id + ":" + me.session_id;
+        activateDraftOwner(scope, me.session_expires_at);
+        setOwner(scope);
         setProgress(progress);
       }
     })()
@@ -120,7 +123,9 @@ export function OnboardingPage({
           </Button>
         </div>
       ) : (
-        <div key={owner}>{children}</div>
+        <DraftOwner.Provider value={owner}>
+          <div key={owner}>{children}</div>
+        </DraftOwner.Provider>
       )}
     </AccountShell>
   );

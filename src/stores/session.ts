@@ -7,17 +7,58 @@ type Session =
       token: string;
       expiresAt: number;
     };
-let current: Session = { kind: "anonymous" };
+const key = "matloob.session";
+function restore(): Session {
+  try {
+    const value = JSON.parse(sessionStorage.getItem(key) || "null");
+    if (
+      value?.kind === "registration" &&
+      typeof value.token === "string" &&
+      value.token &&
+      Number.isFinite(value.expiresAt) &&
+      value.expiresAt > Date.now()
+    )
+      return value;
+    sessionStorage.removeItem(key);
+  } catch {
+    /* Storage can be unavailable. */
+  }
+  return { kind: "anonymous" };
+}
+let current: Session = restore();
+let accountGeneration = 0;
 const listeners = new Set<() => void>();
-// Tokens never leave memory. No persistence, URL parameters or diagnostic logging.
+// Pending accounts have no refresh cookie until contact verification and exchange.
 export const session = {
   get: () => current,
-  set(kind: "registration" | "access", token: string, expiresIn: number) {
+  generation: () => accountGeneration,
+  set(
+    kind: "registration" | "access",
+    token: string,
+    expiresIn: number,
+    renewal = false,
+  ) {
+    if (!renewal) accountGeneration++;
     current = { kind, token, expiresAt: Date.now() + expiresIn * 1000 };
+    try {
+      if (!renewal) sessionStorage.removeItem("matloob.registration.contact");
+      if (kind === "registration")
+        sessionStorage.setItem(key, JSON.stringify(current));
+      else sessionStorage.removeItem(key);
+    } catch {
+      /* memory fallback */
+    }
     listeners.forEach((listener) => listener());
   },
   clear() {
+    accountGeneration++;
     current = { kind: "anonymous" };
+    try {
+      sessionStorage.removeItem(key);
+      sessionStorage.removeItem("matloob.registration.contact");
+    } catch {
+      /* memory fallback */
+    }
     listeners.forEach((listener) => listener());
   },
   subscribe(listener: () => void) {

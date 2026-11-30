@@ -1,3 +1,4 @@
+import { RegistrationError } from "./RegistrationError";
 import { ProviderButtons } from "./OAuth";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -5,7 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Mail, Smartphone, LockKeyhole } from "lucide-react";
 import type { CountryCode } from "libphonenumber-js";
 import { loginApi } from "../../api/login.api";
-import { ApiError, refreshAccess } from "../../api/client";
+import { ApiError, apiError, refreshAccess } from "../../api/client";
 import { authApi } from "../../api/auth.api";
 import { session } from "../../stores/session";
 import { usePreferences } from "../../stores/preferences";
@@ -30,7 +31,7 @@ import {
 import { accountDestination } from "./SessionStart";
 type Mode = "login" | "phone" | "forgot" | "change";
 export function LoginPage({ mode }: { mode: Mode }) {
-  const { t } = usePreferences(),
+  const { t, locale } = usePreferences(),
     navigate = useNavigate(),
     task = useApiTask(),
     query = useQueryClient();
@@ -47,20 +48,26 @@ export function LoginPage({ mode }: { mode: Mode }) {
   const [deadline, setDeadline] = useState(0),
     [now, setNow] = useState(Date.now());
   const [ready, setReady] = useState(mode !== "change");
+  const [restoreError, setRestoreError] = useState<ApiError | null>(null);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (mode !== "change") return;
+    setRestoreError(null);
     let active = true;
     void (async () => {
       if (session.get().kind === "anonymous") await refreshAccess();
       await authApi.me();
       if (active) setReady(true);
-    })().catch(() => {
-      if (active) navigate("/login", { replace: true });
+    })().catch((problem) => {
+      if (!active) return;
+      const failure = apiError(problem);
+      if (failure.status === 401) navigate("/login", { replace: true });
+      else setRestoreError(failure);
     });
     return () => {
       active = false;
     };
-  }, [mode, navigate]);
+  }, [mode, navigate, attempt]);
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
@@ -80,6 +87,7 @@ export function LoginPage({ mode }: { mode: Mode }) {
   }) => {
     query.clear();
     session.set("access", value.access_token, value.expires_in);
+    await authApi.setPreferredLocale(locale);
     return value.must_change_password
       ? "/change-password"
       : await accountDestination();
@@ -99,6 +107,7 @@ export function LoginPage({ mode }: { mode: Mode }) {
             value.registration_token,
             value.expires_in,
           );
+          await authApi.setPreferredLocale(locale);
           navigate("/register");
         } else {
           navigate(await accept(value));
@@ -179,6 +188,13 @@ export function LoginPage({ mode }: { mode: Mode }) {
     });
   }
   const reset = mode === "forgot" && sent;
+  if (restoreError)
+    return (
+      <>
+        <RegistrationError error={restoreError} />
+        <Button onClick={() => setAttempt((n) => n + 1)}>{t("retry")}</Button>
+      </>
+    );
   if (!ready) return <p role="status">{t("working")}</p>;
   const title =
     mode === "change"

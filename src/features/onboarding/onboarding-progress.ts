@@ -8,12 +8,24 @@ const pageSteps = [
   ["review_submission"],
 ] as const;
 
-export function completedPages(progress?: Pick<Progress, "steps">) {
-  return pageSteps.map((codes) =>
-    codes.every((code) =>
-      progress?.steps.some(
-        (step) => step.code === code && step.status === "completed",
+export function completedPages(
+  progress?: Pick<Progress, "steps"> & Partial<Pick<Progress, "current_step">>,
+) {
+  const currentIndex = pageSteps.findIndex((codes) =>
+    codes.some((code) => code === progress?.current_step),
+  );
+  return pageSteps.map(
+    (codes, index) =>
+      (currentIndex > index &&
+        !progress?.steps.some(
+          (step) =>
+            step.status === "reopened" &&
+            codes.some((code) => code === step.code),
+        )) ||
+      codes.every((code) =>
+        progress?.steps.some(
+          (step) => step.code === code && step.status === "completed",
+        ),
       ),
-    ),
   );
 }

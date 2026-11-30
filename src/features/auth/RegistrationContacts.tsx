@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
 import type { CountryCode } from "libphonenumber-js";
-import { Button, Input, Alert } from "../../components/ui/primitives";
+import { Button, Input } from "../../components/ui/primitives";
 import { OtpInput } from "../../components/forms/OtpInput";
 import { PhoneInput } from "../../components/forms/PhoneInput";
-import { usePreferences } from "../../stores/preferences";
+import { readPreference, usePreferences } from "../../stores/preferences";
 import {
   codeSchema,
   emailSchema,
@@ -24,15 +24,52 @@ export function RegistrationContacts({
   const { t } = usePreferences();
   const email = flow.page === "email";
   const saved = flow.contacts!;
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState("");
-  const [country, setCountry] = useState<CountryCode>("SA");
+  const owner = JSON.stringify([saved.email, saved.phone_e164, flow.page]);
+  const [restored] = useState(() => {
+    try {
+      const entry = JSON.parse(
+        readPreference("matloob.registration.contact") || "null",
+      );
+      return entry?.owner === owner
+        ? (entry as { value: string; country: CountryCode })
+        : null;
+    } catch {
+      return null;
+    }
+  });
+  const [editing, setEditing] = useState(!!restored);
+  const [draft, setDraft] = useState(restored?.value ?? "");
+  const [country, setCountry] = useState<CountryCode>(
+    restored?.country ?? "SA",
+  );
+  const previousOwner = useRef(owner);
+  function rememberContact(value: string, nextCountry: CountryCode) {
+    setDraft(value);
+    setCountry(nextCountry);
+    try {
+      sessionStorage.setItem(
+        "matloob.registration.contact",
+        JSON.stringify({ owner, value, country: nextCountry }),
+      );
+    } catch {
+      /* Optional tab storage. */
+    }
+  }
+  function closeEditor() {
+    setEditing(false);
+    try {
+      sessionStorage.removeItem("matloob.registration.contact");
+    } catch {
+      /* Optional tab storage. */
+    }
+  }
   const [code, setCode] = useState("");
   const [invalid, setInvalid] = useState(false);
   const [invalidContact, setInvalidContact] = useState(false);
   const [localPhoneError, setLocalPhoneError] = useState(false);
   const verified = email ? saved.email_verified : saved.phone_verified;
   const disabled = flow.busy || flow.retrySeconds > 0;
+  const attemptedFinish = useRef(false);
   const lastSubmitted = useRef("");
   useEffect(() => {
     setCode("");
@@ -40,16 +77,20 @@ export function RegistrationContacts({
     lastSubmitted.current = "";
   }, [flow.codeRevision, flow.page]);
   useEffect(() => {
-    setEditing(false);
+    if (previousOwner.current !== owner) {
+      closeEditor();
+      previousOwner.current = owner;
+    }
     setInvalidContact(false);
-  }, [saved.email, saved.phone_e164]);
+  }, [owner]);
   useEffect(() => {
     if (email && saved.email_verified) {
       flow.continueEmail();
     } else if (!email && saved.phone_verified) {
       if (flow.ready) {
         onComplete();
-      } else if (!flow.busy) {
+      } else if (!flow.busy && !flow.error && !attemptedFinish.current) {
+        attemptedFinish.current = true;
         void flow.finish();
       }
     }
@@ -70,9 +111,7 @@ export function RegistrationContacts({
       return;
     }
     lastSubmitted.current = normalized;
-    void (email
-      ? flow.verifyEmail(normalized)
-      : flow.verifyPhone(normalized));
+    void (email ? flow.verifyEmail(normalized) : flow.verifyPhone(normalized));
   };
   const contactEditor = editing || (!email && !saved.phone_e164);
   return (
@@ -100,7 +139,7 @@ export function RegistrationContacts({
                 return;
               }
               if (result.data === saved.email) {
-                setEditing(false);
+                closeEditor();
                 return;
               }
               void flow.changeEmail(result.data);
@@ -108,7 +147,7 @@ export function RegistrationContacts({
               try {
                 const phone = validPhone(draft, country);
                 if (phone === saved.phone_e164) {
-                  setEditing(false);
+                  closeEditor();
                   return;
                 }
                 void flow.savePhone(phone);
@@ -127,7 +166,7 @@ export function RegistrationContacts({
               value={draft}
               disabled={disabled}
               onChange={(event) => {
-                setDraft(event.target.value);
+                rememberContact(event.target.value, country);
                 setInvalidContact(false);
               }}
               error={
@@ -143,8 +182,7 @@ export function RegistrationContacts({
               value={draft}
               disabled={disabled}
               onChange={(value, nextCountry) => {
-                setDraft(value);
-                setCountry(nextCountry);
+                rememberContact(value, nextCountry);
                 setLocalPhoneError(false);
               }}
               error={
@@ -165,7 +203,7 @@ export function RegistrationContacts({
                 variant="ghost"
                 disabled={flow.busy}
                 onClick={() => {
-                  setEditing(false);
+                  closeEditor();
                   flow.clearError();
                 }}
               >
@@ -220,7 +258,7 @@ export function RegistrationContacts({
             >
               <fieldset
                 className="registration-code-controls"
-                disabled={disabled}
+                disabled={disabled || (!email && !flow.phoneSent)}
               >
                 <OtpInput
                   value={code}
@@ -251,7 +289,6 @@ export function RegistrationContacts({
           {!verified &&
             (email ? (
               <>
-                <Alert>{t("verificationDemo")}</Alert>
                 <p className="resend">
                   <button
                     type="button"
@@ -271,13 +308,19 @@ export function RegistrationContacts({
               </>
             ) : (
               <>
-                <Alert>{t("phoneTestingNote")}</Alert>
                 <p className="resend">
-                  <button type="button" className="text-link" disabled>
-                    {t("resend")}
+                  <button
+                    type="button"
+                    className="text-link"
+                    disabled={disabled || (flow.phoneSent && flow.seconds > 0)}
+                    onClick={() => void flow.resendPhone()}
+                  >
+                    {t(flow.phoneSent ? "resend" : "sendVerification")}{" "}
+                    {flow.phoneSent && flow.seconds > 0 && (
+                      <span dir="ltr">{flow.seconds}s</span>
+                    )}
                   </button>
                 </p>
-                <p className="field-hint">{t("phoneResendUnavailable")}</p>
               </>
             ))}
           {!email && verified && !flow.ready && (

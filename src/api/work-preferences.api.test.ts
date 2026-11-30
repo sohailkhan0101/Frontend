@@ -6,7 +6,10 @@ import {
 } from "axios";
 import { http } from "./client";
 import { roleText, searchRoles, type TaxonomyRole } from "./taxonomy.api";
-import { workPreferencesApi } from "./work-preferences.api";
+import {
+  locationScheduleApi,
+  workPreferencesApi,
+} from "./work-preferences.api";
 import { workPreferencesSchema } from "../schemas/work-preferences.schema";
 import { session } from "../stores/session";
 const original = http.defaults.adapter;
@@ -201,4 +204,30 @@ it("requires a role and enforces the backend experience bounds without requiring
   expect(
     workPreferencesSchema.safeParse({ roleId: "", experience: "" }).success,
   ).toBe(false);
+});
+
+it("creates and revises city and time selections with the returned profile version", async () => {
+  session.set("access", "worker", 900);
+  let stored: Awaited<ReturnType<typeof locationScheduleApi.get>> = {
+    cities: [],
+    city_ids: [],
+    time_periods: [],
+    row_version: 1,
+  };
+  const methods: string[] = [];
+  http.defaults.adapter = async (config) => {
+    expect(config.url).toBe("/workers/me/work-preferences");
+    methods.push(config.method!);
+    if (config.data) {
+      const body = JSON.parse(config.data);
+      expect(body.row_version).toBe(stored.row_version);
+      stored = { ...stored, ...body, row_version: stored.row_version + 1 };
+    }
+    return reply(config, stored);
+  };
+  let saved = await locationScheduleApi.get();
+  saved = await locationScheduleApi.save(saved, [id], ["morning"]);
+  saved = await locationScheduleApi.save(saved, [id], ["night"]);
+  expect(saved.time_periods).toEqual(["night"]);
+  expect(methods).toEqual(["get", "post", "patch"]);
 });

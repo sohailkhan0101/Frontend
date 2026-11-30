@@ -54,7 +54,7 @@ export function AboutYouFields({
             value={values.idNumber || ""}
             onChange={(e) => set("idNumber", e.target.value)}
             error={errors.idNumber}
-            required
+            required={!savedIdentityNumber}
             label={t("idNumber")}
             placeholder={!values.idNumber ? savedIdentityNumber : undefined}
             hint={!values.idNumber && savedIdentityNumber ? t("identitySaved") : undefined}

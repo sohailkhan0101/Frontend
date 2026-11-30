@@ -1,8 +1,9 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { staffRole } from "../../api/admin-staff.api";
 import { authApi } from "../../api/auth.api";
-import { refreshAccess } from "../../api/client";
+import { RegistrationError } from "./RegistrationError";
+import { apiError, type ApiError, refreshAccess } from "../../api/client";
 import { session } from "../../stores/session";
 import { progressDestination } from "../onboarding/routing";
 import { usePreferences } from "../../stores/preferences";
@@ -12,24 +13,38 @@ export async function accountDestination() {
   if (state.kind === "anonymous") await refreshAccess();
   const me = await authApi.me();
   if (me.must_change_password) return "/change-password";
-  if (me.roles.some(role => staffRole.safeParse(role).success)) return "/admin";
+  if (me.roles.some((role) => staffRole.safeParse(role).success))
+    return "/admin";
   return progressDestination(await authApi.progress("access"));
 }
 export function SessionStart() {
   const navigate = useNavigate(),
     { t } = usePreferences();
+  const [error, setError] = useState<ApiError | null>(null);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
+    setError(null);
     let active = true;
     void accountDestination()
       .then((path) => {
         if (active) navigate(path, { replace: true });
       })
-      .catch(() => {
-        if (active) navigate("/login", { replace: true });
+      .catch((problem) => {
+        if (!active) return;
+        const failure = apiError(problem);
+        if (failure.status === 401) navigate("/login", { replace: true });
+        else setError(failure);
       });
     return () => {
       active = false;
     };
-  }, [navigate]);
+  }, [navigate, attempt]);
+  if (error)
+    return (
+      <>
+        <RegistrationError error={error} />
+        <button onClick={() => setAttempt((n) => n + 1)}>{t("retry")}</button>
+      </>
+    );
   return <p role="status">{t("working")}</p>;
 }

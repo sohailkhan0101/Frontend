@@ -35,6 +35,7 @@ export function RegistrationError({
   if (error.code === "about_not_complete") key = "aboutProgressPending";
   if (error.code === "skills_incomplete") key = "skillsIncomplete";
   if (error.code === "form_incomplete") key = "formIncomplete";
+  if (error.code === "work_locations_incomplete") key = "workLocationsIncomplete";
   if (error.code === "work_progress_pending") key = "workProgressPending";
   if (error.code === "payment_invalid") key = "paymentInvalid";
   if (error.code === "auth_fields_invalid") key = "authFieldsInvalid";

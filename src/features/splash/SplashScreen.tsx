@@ -11,6 +11,7 @@ export interface SplashScreenProps {
   ready?: boolean;
   /** Custom destination override (defaults to the jobs language chooser) */
   destination?: string;
+  onComplete?: () => void;
   /** Force display in preview mode even if seen in session */
   preview?: boolean;
 }
@@ -18,7 +19,8 @@ export interface SplashScreenProps {
 export function SplashScreen({
   minDurationMs = 3500,
   ready = true,
-  destination = "/jobs?langSelect=1",
+  destination = "/jobs",
+  onComplete,
   preview = false,
 }: SplashScreenProps) {
   const navigate = useNavigate();
@@ -45,8 +47,9 @@ export function SplashScreen({
     } catch {
       /* The entry flow also works with storage disabled. */
     }
-    navigate(destination, { replace: true });
-  }, [alreadySeen, destination, elapsed, navigate, preview, ready]);
+    if (onComplete) onComplete();
+    else navigate(destination, { replace: true });
+  }, [alreadySeen, destination, elapsed, navigate, onComplete, preview, ready]);
 
   if (alreadySeen) return null;
 

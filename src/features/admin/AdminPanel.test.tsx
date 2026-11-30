@@ -1,11 +1,14 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { Providers } from "../../app/providers";
 import { AdminRoute } from "./AdminRoute";
 import { AdminPanel } from "./AdminPanel";
 
 vi.mock("../../app/guestPreview", () => ({ guestPreview: true }));
+
+beforeEach(() => vi.stubGlobal("sessionStorage", { getItem: (key: string) => key === "preferred_locale" ? "en" : null }));
+afterEach(() => vi.unstubAllGlobals());
 
 function renderRoute(path: string, element = <AdminPanel />) {
   return renderToStaticMarkup(

@@ -149,6 +149,7 @@ export const messages = {
   registration: ["Worker registration", "تسجيل العامل"],
   identityShort: ["Identity", "الهوية"],
   healthShort: ["Health", "الصحة"],
+  workLocationsIncomplete: ["Select at least one preferred city and work time.", "اختر مدينة واحدة على الأقل ووقت عمل مفضلاً."],
   sendVerification: ["Send verification code", "إرسال رمز التحقق"],
   requiredHint: ["Required information", "معلومات مطلوبة"],
   uploadErrorLabel: ["Upload error", "خطأ رفع الملف"],

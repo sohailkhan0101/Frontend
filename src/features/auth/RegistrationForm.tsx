@@ -1,7 +1,7 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowRight } from "lucide-react";
-import { usePreferences } from "../../stores/preferences";
+import { readPreference, usePreferences } from "../../stores/preferences";
 import { Button, Input, PasswordInput } from "../../components/ui/primitives";
 import {
   PASSWORD_MAX,
@@ -28,7 +28,10 @@ export function RegistrationForm({
   const form = useForm({
     resolver: zodResolver(registerFormSchema),
     mode: "onTouched",
-    defaultValues: { email: "", password: "" },
+    defaultValues: {
+      email: readPreference("matloob.registration.email") || "",
+      password: "",
+    },
   });
   const lengthHint = t("passwordLength")
     .replace("{min}", String(PASSWORD_MIN))
@@ -54,7 +57,18 @@ export function RegistrationForm({
         required
         disabled={busy}
         placeholder={t("emailPlaceholder")}
-        {...form.register("email")}
+        {...form.register("email", {
+          onChange: (e) => {
+            try {
+              sessionStorage.setItem(
+                "matloob.registration.email",
+                e.target.value,
+              );
+            } catch {
+              /* optional storage */
+            }
+          },
+        })}
         error={
           emailError
             ? t(emailError as MessageKey)

@@ -6,7 +6,13 @@ import {
 } from "axios";
 import { z } from "zod";
 import { authApi } from "./auth.api";
-import { apiError, http, parseRetryAfter, request } from "./client";
+import {
+  apiError,
+  http,
+  parseRetryAfter,
+  request,
+  refreshAccess,
+} from "./client";
 import { session } from "../stores/session";
 import {
   codeSchema,
@@ -81,7 +87,7 @@ describe("registration request contracts", () => {
             : { message: "Sent", resend_after: 60 },
       );
     };
-    await authApi.setRegistrationLocale("en");
+    await authApi.setPreferredLocale("en");
     const result = await authApi.register({
       email: "test@example.com",
       password: "synthetic-password",
@@ -273,4 +279,43 @@ describe("strict input and error handling", () => {
     expect(failure.requestId).toBe("support-id");
     expect(JSON.stringify(failure)).not.toContain("never retain");
   });
+});
+
+
+it("updates the new account locale before dispatching codes with a registration bearer", async () => {
+  session.set("registration", "pending", 600);
+  const calls: unknown[] = [];
+  http.defaults.adapter = async (config) => {
+    calls.push([
+      config.method,
+      config.url,
+      config.headers.get("Authorization"),
+      config.data,
+    ]);
+    return reply(
+      config,
+      config.method === "patch"
+        ? { preferred_locale: "en" }
+        : { message: "sent", resend_after: 45 },
+    );
+  };
+  await authApi.setPreferredLocale("en");
+  await authApi.requestPhone();
+  expect(calls).toEqual([
+    [
+      "patch",
+      "/auth/preferred-locale",
+      "Bearer pending",
+      JSON.stringify({ preferred_locale: "en" }),
+    ],
+    ["post", "/auth/otp/phone/request", "Bearer pending", undefined],
+  ]);
+});
+it("preserves the access session on a transient refresh failure", async () => {
+  session.set("access", "current", 60);
+  http.defaults.adapter = async () => {
+    throw new AxiosError("Network Error", "ERR_NETWORK");
+  };
+  await expect(refreshAccess()).rejects.toMatchObject({ status: 0 });
+  expect(session.get()).toMatchObject({ kind: "access", token: "current" });
 });

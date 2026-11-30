@@ -46,3 +46,44 @@ export const workPreferencesApi = {
       "access",
     ),
 };
+
+
+const locationSchedule = z.object({
+  city_ids: z.array(z.uuid()),
+  cities: z.array(
+    z.object({
+      id: z.uuid(),
+      name_en: z.string(),
+      name_ar: z.string().nullable(),
+    }),
+  ),
+  time_periods: z.array(z.enum(["morning", "night"])),
+  row_version: z.number().int(),
+});
+export type LocationSchedule = z.infer<typeof locationSchedule>;
+export const locationScheduleApi = {
+  get: () =>
+    request(
+      { url: "/workers/me/work-preferences" },
+      locationSchedule,
+      "access",
+    ),
+  save: (
+    current: LocationSchedule,
+    city_ids: string[],
+    time_periods: LocationSchedule["time_periods"],
+  ) => {
+    const created =
+      current.city_ids.length > 0 || current.time_periods.length > 0;
+    return request(
+      {
+        url: "/workers/me/work-preferences",
+        method: created ? "PATCH" : "POST",
+        data: { city_ids, time_periods, row_version: current.row_version },
+      },
+      locationSchedule,
+      "access",
+      false,
+    );
+  },
+};

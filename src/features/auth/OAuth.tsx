@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
+import { authApi } from "../../api/auth.api";
 import { loginApi } from "../../api/login.api";
 import { ApiError } from "../../api/client";
 import { session } from "../../stores/session";
@@ -66,6 +67,7 @@ export function ProviderButtons({
 }
 
 export function OAuthCallback() {
+  const { locale } = usePreferences();
   const navigate = useNavigate();
   const query = useQueryClient();
   const [params] = useState(() => {
@@ -100,10 +102,12 @@ export function OAuthCallback() {
             value.registration_token,
             value.expires_in,
           );
+          await authApi.setPreferredLocale(locale);
           navigate("/register", { replace: true });
           return;
         }
         session.set("access", value.access_token, value.expires_in);
+        await authApi.setPreferredLocale(locale);
         const path = value.must_change_password
           ? "/change-password"
           : value.next_action === "open_application"

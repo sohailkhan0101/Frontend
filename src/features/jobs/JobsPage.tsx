@@ -99,34 +99,11 @@ export function JobsPage({
   const onboardingPath = signedInPreview ? "/preview/profile" : signedIn ? "/profile" : "/register";
   const onboardingLabel = t(signedIn ? "myProfile" : "signUpAction");
 
-  // Language Selection Pop-up Modal State
-  const [languageModalOpen, setLanguageModalOpen] = useState<boolean>(() => {
-    if (initialLanguageModalOpen) return true;
-    const q = searchParams.get("langSelect");
-    const q2 = searchParams.get("selectLanguage");
-    if (q === "1" || q === "true" || q2 === "1" || q2 === "true") return true;
-    if (typeof window !== "undefined" && window.location.pathname === "/language") return true;
-    return false;
-  });
-
-  useEffect(() => {
-    const q = searchParams.get("langSelect");
-    const q2 = searchParams.get("selectLanguage");
-    if (
-      initialLanguageModalOpen ||
-      q === "1" ||
-      q === "true" ||
-      q2 === "1" ||
-      q2 === "true" ||
-      (typeof window !== "undefined" && window.location.pathname === "/language")
-    ) {
-      setLanguageModalOpen(true);
-    }
-  }, [initialLanguageModalOpen, searchParams]);
+  const languageModalOpen = initialLanguageModalOpen ||
+    ["langSelect", "selectLanguage"].some(key => ["1", "true"].includes(searchParams.get(key) || ""));
 
   const handleLanguageContinue = (chosenLocale: "en" | "ar") => {
     setLocale(chosenLocale);
-    setLanguageModalOpen(false);
     if (searchParams.has("langSelect") || searchParams.has("selectLanguage")) {
       setSearchParams((prev) => {
         const next = new URLSearchParams(prev);
@@ -141,7 +118,6 @@ export function JobsPage({
   };
 
   const handleLanguageClose = () => {
-    setLanguageModalOpen(false);
     if (searchParams.has("langSelect") || searchParams.has("selectLanguage")) {
       setSearchParams((prev) => {
         const next = new URLSearchParams(prev);

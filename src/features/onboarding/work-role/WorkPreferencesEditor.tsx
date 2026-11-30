@@ -2,11 +2,18 @@ import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
-import { Sun, Moon } from "lucide-react";
+import {
+  referenceDataApi,
+  type LocationOption,
+} from "../../../api/reference-data.api";
+import { completedPages } from "../onboarding-progress";
+import { useStepDraft } from "../stepDraft";
 import { authApi } from "../../../api/auth.api";
 import { ApiError, apiError, needsReconciliation } from "../../../api/client";
 import {
   workPreferencesApi,
+  locationScheduleApi,
+  type LocationSchedule,
   type WorkPreference,
 } from "../../../api/work-preferences.api";
 import type { TaxonomyRole } from "../../../api/taxonomy.api";
@@ -17,7 +24,7 @@ import {
   Card,
   Dialog,
   Input,
-  RadioCards,
+  Checkbox,
   Select,
 } from "../../../components/ui/primitives";
 import { usePreferences } from "../../../stores/preferences";
@@ -38,6 +45,14 @@ import {
 } from "./skills.service";
 
 export function WorkPreferencesEditor() {
+  const cache = useStepDraft<{
+    selected: TaxonomyRole | null;
+    experience: string;
+    skills: SkillsState;
+    location: string[];
+    time: LocationSchedule["time_periods"];
+  }>("work");
+  const dirty = useRef(false);
   const { t, locale } = usePreferences();
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -59,9 +74,10 @@ export function WorkPreferencesEditor() {
   const [reconcile, setReconcile] = useState(false);
   const [reloadDialog, setReloadDialog] = useState(false);
   const [success, setSuccess] = useState(false);
-  // These controls are intentionally transient. Only role/experience belong to the API contract.
-  const [location, setLocation] = useState("");
-  const [time, setTime] = useState("");
+  const [schedule, setSchedule] = useState<LocationSchedule>();
+  const [cities, setCities] = useState<LocationOption[]>([]);
+  const [location, setLocation] = useState<string[]>([]);
+  const [time, setTime] = useState<LocationSchedule["time_periods"]>([]);
   const [retryAt, setRetryAt] = useState(0);
   const [now, setNow] = useState(Date.now());
   const lock = useRef(false);
@@ -71,23 +87,50 @@ export function WorkPreferencesEditor() {
     resolver: zodResolver(workPreferencesSchema),
   });
   const { reset } = form;
+  const experience = form.watch("experience");
+  useEffect(() => {
+    if (dirty.current && loaded && skills)
+      cache.write({ selected, experience, skills, location, time });
+  }, [cache, selected, experience, skills, location, time, loaded]);
   useEffect(() => {
     let disposed = false;
     setLoading(true);
     setError(null);
     setSuccess(false);
-    void Promise.all([workPreferencesApi.get(), loadSkills()])
-      .then(([value, extras]) => {
+    void Promise.all([
+      workPreferencesApi.get(),
+      loadSkills(),
+      cache.read(),
+      locationScheduleApi.get(),
+      referenceDataApi.cities(),
+    ])
+      .then(([value, extras, draft, preferences, options]) => {
         if (disposed) return;
-        setSkills(extras);
+        setSkills(
+          draft
+            ? {
+                ...draft.skills,
+                levels: extras.levels,
+                types: extras.types,
+                languageOptions: extras.languageOptions,
+              }
+            : extras,
+        );
+        setSchedule(preferences);
+        setCities(options.cities);
+        setLocation(draft?.location ?? preferences.city_ids);
+        setTime(draft?.time ?? preferences.time_periods);
         setValidated(false);
         setServerErrors({});
         setSaved(value);
-        setSelected(value?.role || null);
+        setSelected(draft ? draft.selected : value?.role || null);
         reset({
-          roleId: value?.taxonomy_role_id || "",
-          experience:
-            value?.experience_years == null
+          roleId: draft
+            ? draft.selected?.id || ""
+            : value?.taxonomy_role_id || "",
+          experience: draft
+            ? draft.experience
+            : value?.experience_years == null
               ? ""
               : String(value.experience_years),
         });
@@ -137,7 +180,14 @@ export function WorkPreferencesEditor() {
   const save = form.handleSubmit(
     async (values) => {
       if (lock.current || !loaded || reconcile || cooldown) return;
-      if (!skills) return;
+      if (!skills || !schedule) return;
+      const preferencesChanged =
+        location.join() !== schedule.city_ids.join() ||
+        time.join() !== schedule.time_periods.join();
+      if (preferencesChanged && (!location.length || !time.length)) {
+        setError(new ApiError("work_locations_incomplete", 422));
+        return;
+      }
       setValidated(true);
       setServerErrors({});
       try {
@@ -151,6 +201,8 @@ export function WorkPreferencesEditor() {
       setSuccess(false);
       let committed = false;
       try {
+        if (preferencesChanged)
+          setSchedule(await locationScheduleApi.save(schedule, location, time));
         const value = await mutation.mutateAsync(values);
         setSaved(value);
         setSelected(value.role);
@@ -164,14 +216,10 @@ export function WorkPreferencesEditor() {
         await saveSkills(skills, () => setSkills({ ...skills }));
         committed = true;
         const progress = await authApi.progress("access");
-        if (
-          !["work_role", "education_documents", "languages"].every((code) =>
-            progress.steps.some(
-              (step) => step.code === code && step.status === "completed",
-            ),
-          )
-        )
+        if (!completedPages(progress)[1])
           throw new ApiError("work_progress_pending");
+        dirty.current = false;
+        await cache.clear();
         setSuccess(true);
         navigate(
           params.get("return") === "review"
@@ -239,6 +287,7 @@ export function WorkPreferencesEditor() {
             {...results}
             selected={selected}
             onSelect={(role) => {
+              dirty.current = true;
               setSelected(role);
               setSearch("");
               form.setValue("roleId", role ? role.id : "", {
@@ -270,6 +319,7 @@ export function WorkPreferencesEditor() {
                 value={form.watch("experience")}
                 onChange={(e) => {
                   if (allowsNumericInput(e.target.value, true)) {
+                    dirty.current = true;
                     form.setValue("experience", e.target.value, {
                       shouldDirty: true,
                       shouldValidate: true,
@@ -283,32 +333,76 @@ export function WorkPreferencesEditor() {
                     : undefined
                 }
               />
-              <Select
-                label={t("preferredLocation")}
-                value={location}
-                onValueChange={setLocation}
-              >
-                <option value="">{t("select")}</option>
-                {(["riyadh", "jeddah", "makkah"] as const).map((key) => (
-                  <option value={key} key={key}>
-                    {t(key)}
+              <div className="form-stack">
+                <Select
+                  searchable
+                  label={t("preferredLocation")}
+                  value=""
+                  onValueChange={(id) => {
+                    if (id && !location.includes(id)) {
+                      dirty.current = true;
+                      setLocation([...location, id]);
+                    }
+                  }}
+                >
+                  <option value="" disabled>
+                    {t("select")}
                   </option>
-                ))}
-              </Select>
+                  {cities
+                    .filter((c) => !location.includes(c.id))
+                    .map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {locale === "ar" ? c.name_ar || c.name_en : c.name_en}
+                      </option>
+                    ))}
+                </Select>
+                <div className="forms-inline">
+                  {location.map((id) => {
+                    const city =
+                      cities.find((c) => c.id === id) ??
+                      schedule?.cities.find((c) => c.id === id);
+                    if (!city) return null;
+                    const name =
+                      locale === "ar"
+                        ? city.name_ar || city.name_en
+                        : city.name_en;
+                    return (
+                      <Button
+                        key={id}
+                        variant="secondary"
+                        aria-label={
+                          (locale === "ar" ? "إزالة " : "Remove ") + name
+                        }
+                        onClick={() => {
+                          dirty.current = true;
+                          setLocation(location.filter((c) => c !== id));
+                        }}
+                      >
+                        {name} ×
+                      </Button>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
-            <RadioCards
-              label={t("preferredTime")}
-              value={time}
-              onChange={setTime}
-              options={[
-                {
-                  value: "morning",
-                  label: t("morning"),
-                  icon: <Sun size={20} />,
-                },
-                { value: "night", label: t("night"), icon: <Moon size={20} /> },
-              ]}
-            />
+            <fieldset>
+              <legend>{t("preferredTime")}</legend>
+              {(["morning", "night"] as const).map((period) => (
+                <Checkbox
+                  key={period}
+                  checked={time.includes(period)}
+                  label={t(period)}
+                  onChange={(e) => {
+                    dirty.current = true;
+                    setTime(
+                      e.target.checked
+                        ? [...time, period]
+                        : time.filter((v) => v !== period),
+                    );
+                  }}
+                />
+              ))}
+            </fieldset>
           </Card>
           {skills && (
             <LiveSkillsFields
@@ -328,6 +422,7 @@ export function WorkPreferencesEditor() {
                     ),
                   ),
                 );
+                dirty.current = true;
                 setSkills({ ...skills });
                 setSuccess(false);
               }}
@@ -370,7 +465,8 @@ export function WorkPreferencesEditor() {
         <Button
           onClick={() => {
             setReloadDialog(false);
-            setAttempt((value) => value + 1);
+            dirty.current = false;
+            void cache.clear().then(() => setAttempt((value) => value + 1));
           }}
         >
           {t("reloadWorkPreferences")}

@@ -1,3 +1,4 @@
+import { completedPages } from "../onboarding-progress";
 import { workerApi } from "../../../api/worker.api";
 import { documentsApi } from "../../../api/documents.api";
 import { authApi } from "../../../api/auth.api";
@@ -202,8 +203,7 @@ export async function saveAbout(
   const progress = await authApi.progress("access");
   if (
     progress.status !== "in_progress" ||
-    progress.steps.find((step) => step.code === "personal_details")?.status !==
-      "completed"
+    !completedPages(progress)[0]
   )
     throw new ApiError("about_not_complete");
   return { snapshot, progress };

@@ -1,3 +1,4 @@
+import { completedPages } from "../onboarding-progress";
 import { DateField } from "../../../components/forms/DateField";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -22,6 +23,7 @@ import { PageHeading } from "../../../components/common/PageHeading";
 import { OnboardingPage } from "../OnboardingPage";
 import { validReportFile } from "../personal-details/HealthReportUpload";
 import { normalizeIban } from "../../../utils/iban";
+import { useStepDraft } from "../stepDraft";
 import { paymentFieldErrors, type PaymentErrors } from "./payment-validation";
 import { BankNameSelect } from "./BankNameSelect";
 import { localizedBankName } from "./saudi-banks";
@@ -33,6 +35,15 @@ export function PaymentPage() {
   );
 }
 function PaymentEditor() {
+  const cache = useStepDraft<{
+    name: string;
+    holder: string;
+    iban: string;
+    expires: string;
+    file?: File;
+    certificateId?: string | null;
+  }>("payment");
+  const dirty = useRef(false);
   const { t, locale } = usePreferences();
   const navigate = useNavigate();
   const task = useApiTask();
@@ -68,8 +79,28 @@ function PaymentEditor() {
   const [name, setName] = useState(""),
     [holder, setHolder] = useState(""),
     [iban, setIban] = useState("");
+  useEffect(() => {
+    if (loaded && dirty.current)
+      cache.write({
+        name,
+        holder,
+        iban,
+        expires,
+        file,
+        certificateId: certificate?.id ?? null,
+      });
+  }, [cache, loaded, name, holder, iban, expires, file, certificate]);
   const bankName = localizedBankName(name, locale);
-  const values = { name: bankName, holder, iban, bank, type, certificate, file, expires };
+  const values = {
+    name: bankName,
+    holder,
+    iban,
+    bank,
+    type,
+    certificate,
+    file,
+    expires,
+  };
   const errors = {
     ...serverErrors,
     ...(validated ? paymentFieldErrors(values) : {}),
@@ -79,27 +110,35 @@ function PaymentEditor() {
   );
   const reload = () =>
     void task.run(async () => {
-      const [accounts, types, docs] = await Promise.all([
+      const [accounts, types, docs, draft] = await Promise.all([
         paymentApi.get(),
         documentsApi.types(),
         documentsApi.list(),
+        cache.read(),
       ]);
-      const currentAccounts = accounts.bank_accounts.filter(account => account.is_current);
+      const currentAccounts = accounts.bank_accounts.filter(
+        (account) => account.is_current,
+      );
       if (currentAccounts.length > 1)
         throw new ApiError("bank_account_conflict", 409);
       const saved = currentAccounts[0] || null;
       setBank(saved);
-      setName(saved?.bank_name || "");
-      setIban("");
-      setHolder("");
-      setFile(undefined);
+      setName(draft?.name ?? saved?.bank_name ?? "");
+      setIban(draft?.iban ?? "");
+      setHolder(draft?.holder ?? "");
+      setFile(draft?.file);
+      setExpires(draft?.expires ?? "");
       uploaded.current = undefined;
       setType(
         types.document_types.find((item) => item.code === "iban_certificate"),
       );
       setCertificate(
         docs.documents.find(
-          (item) => item.id === saved?.iban_certificate_document_id,
+          (item) =>
+            item.id ===
+            (draft?.certificateId === undefined
+              ? saved?.iban_certificate_document_id
+              : draft.certificateId),
         ),
       );
       setValidated(false);
@@ -123,6 +162,8 @@ function PaymentEditor() {
           uploaded.current = { file, document: doc };
         }
         setCertificate(doc);
+        setFile(undefined);
+        cache.write({ name, holder, iban, expires, certificateId: doc.id });
       }
       const data: Partial<BankInput> = {};
       if (!bank || bankName !== bank.bank_name) data.bank_name = bankName;
@@ -135,17 +176,14 @@ function PaymentEditor() {
           ? await paymentApi.update(bank, data)
           : bank
         : await paymentApi.create(data as BankInput);
+      dirty.current = false;
+      await cache.clear();
       setBank(result);
       setFile(undefined);
       setIban("");
       setHolder("");
       const progress = await authApi.progress("access");
-      if (
-        !progress.steps.some(
-          (step) =>
-            step.code === "payment_details" && step.status === "completed",
-        )
-      )
+      if (!completedPages(progress)[2])
         throw new ApiError("payment_incomplete");
       navigate("/onboarding/review");
     }, true);
@@ -153,7 +191,13 @@ function PaymentEditor() {
   return (
     <>
       <PageHeading required title={t("paymentTitle")} body={t("paymentBody")} />
-      <SaveFeedback task={task} reload={reload} />
+      <SaveFeedback
+        task={task}
+        reload={() => {
+          dirty.current = false;
+          void cache.clear().then(reload);
+        }}
+      />
       <form
         noValidate
         onSubmit={(e) => {
@@ -171,6 +215,7 @@ function PaymentEditor() {
                 error={errors.bank_name ? t(errors.bank_name) : undefined}
                 value={name}
                 onChange={(value) => {
+                  dirty.current = true;
                   setName(value);
                   clearServerError("bank_name");
                 }}
@@ -179,6 +224,7 @@ function PaymentEditor() {
                 required={!bank}
                 value={iban}
                 onChange={(value) => {
+                  dirty.current = true;
                   setIban(value);
                   clearServerError("iban");
                 }}
@@ -199,6 +245,7 @@ function PaymentEditor() {
                 hint={bank ? t("retainSavedValue") : undefined}
                 maxLength={200}
                 onChange={(e) => {
+                  dirty.current = true;
                   setHolder(e.target.value);
                   clearServerError("account_holder_name");
                 }}
@@ -222,6 +269,7 @@ function PaymentEditor() {
                     : t("reportFileInvalid")
                 }
                 onChange={(value) => {
+                  dirty.current = true;
                   setFile(value);
                   clearServerError("iban_certificate_document_id");
                   if (!value) setCertificate(undefined);
@@ -235,6 +283,7 @@ function PaymentEditor() {
                   min={new Date().toISOString().slice(0, 10)}
                   value={expires}
                   onChange={(value) => {
+                    dirty.current = true;
                     setExpires(value);
                     clearServerError("expires_on");
                   }}

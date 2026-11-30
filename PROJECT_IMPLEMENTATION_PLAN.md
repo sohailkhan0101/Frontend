@@ -62,7 +62,7 @@ Statuses used below are deliberately conservative:
 ### Shared frontend behavior
 
 - Arabic is the default locale. Language selection is available before registration and remains changeable after sign-in.
-- Keep access and registration tokens in memory. Never put tokens, passwords, OTPs, or personal drafts in URLs or logs.
+- Keep access tokens in memory. During contact verification alone, retain the restricted registration token until its expiry in tab session storage so a reload can resume verification. The refresh token stays in the backend-issued HttpOnly cookie. Never put tokens, passwords, OTPs, or personal drafts in URLs or logs.
 - Send browser credentials on API calls so the HttpOnly refresh cookie works. Use one browser/API host consistently, either `localhost` or `127.0.0.1`.
 - Restore progress from `GET /onboarding/me` after login, token exchange, refresh, and page reload. Local UI state cannot determine the current server step.
 - Use the latest `row_version` for mutable records. A 409 conflict requires reloading the current record and showing the user what changed before retrying.
@@ -102,8 +102,8 @@ The module IDs are stable planning identifiers. A contributor can take one modul
 
 **User and staff journeys.**
 
-- Language selection defaults to Arabic and is persisted through the locale API.
-- Email/password registration creates a pending account and an in-memory registration session.
+- First visits to any route show the splash and language choice before opening the original URL. The tab retains preferred_locale. Registration sets the locale cookie and updates the account with its bearer before requesting the verification email.
+- Email/password registration creates a pending account and a tab-scoped registration session.
 - Email and phone verification support correction and resend cooldowns. A sent email is not treated as verified until the code is accepted.
 - Google and Apple use browser authorization and a one-time callback-code exchange. A verified provider email satisfies email verification, but the worker still verifies a phone and completes onboarding.
 - Login can return a registration session or an access session. The next destination comes from server progress and `must_change_password`.
@@ -111,7 +111,7 @@ The module IDs are stable planning identifiers. A contributor can take one modul
 
 **Primary API surface.** `GET/PATCH /auth/preferred-locale`, `POST /auth/register`, `POST /auth/login`, `POST /auth/registration/contacts`, `PATCH /auth/registration/contacts`, email and phone OTP endpoints, `POST /auth/registration/exchange`, OAuth authorize/callback/exchange/link endpoints, `GET /auth/me`, `POST /auth/refresh`, `POST /auth/logout`, `POST /auth/password/forgot`, `POST /auth/password/reset`, and `POST /auth/change-password`.
 
-**Definition of done.** A refreshed browser returns to the server-selected screen. Tokens remain in memory. OAuth cancellation and missing-email cases are recoverable. Provider buttons report backend unavailability without pretending to authenticate. Protected routes and Admin routes enforce the session and permission returned by the backend.
+**Definition of done.** A refreshed browser returns to the server-selected screen. A pending registration survives same-tab reloads until its restricted token expires. Only the backend can renew the session using its HttpOnly refresh cookie. OAuth cancellation and missing-email cases are recoverable. Provider buttons report backend unavailability without pretending to authenticate. Protected routes and Admin routes enforce the session and permission returned by the backend.
 
 **Current repository coverage.** `src/features/auth`, `src/api/login.api.ts`, `src/api/auth.api.ts`, `src/stores/session.ts`, and the OAuth callback are present. Live provider completion still requires backend credentials and callback configuration.
 
@@ -135,19 +135,19 @@ The module IDs are stable planning identifiers. A contributor can take one modul
 
 **Definition of done.** A worker can leave and return on another device, see the server's current step, update a saved record without losing unrelated fields, preview private files, submit only when required evidence is present, and understand correction instructions in the selected language.
 
-**Current repository coverage.** The onboarding flow, profile preview/live profile, date picker, file preview modal, and responsive shell are present. Live backend validation and full evidence journeys require integration testing.
+**Current repository coverage.** Preferred cities and work times are saved with the versioned work-preferences API. Unsaved personal, skills, payment and review inputs are scoped to the authenticated session and cleared on successful save. The onboarding flow, profile preview/live profile, date picker, file preview modal, and responsive shell are present. Live backend validation and full evidence journeys require integration testing.
 
 ### M03 · Staff access and permissions
 
 **Purpose.** Give the Super Admin a safe way to provision business Admin accounts and make every Admin workflow follow effective permissions.
 
-**Rules.** Only a Super Admin can create an Admin, including another Super Admin. The form asks for email, initial password, and a business role. It asks for no worker name and creates no worker profile. Hide the internal Developer role. Staff can change their password after sign-in.
+**Rules.** Only a Super Admin can create an Admin, including another Super Admin. The form asks for email, initial password, and business roles. It asks for no worker name and creates no worker profile. Hide the internal Developer role. Staff can change their password after sign-in.
 
 **Primary API surface.** Admin role lookup and Admin account creation endpoints in the auth/admin contract, plus `/auth/me`, refresh, logout, and change-password.
 
 **Definition of done.** Navigation hides actions the current user cannot perform, direct URL access still receives backend permission errors, validation is field-specific, duplicate email and stale session states are clear, and the created role is shown with its localized name.
 
-**Current repository coverage.** The Admin shell and Staff Access screen are present with a responsive sidebar, search, pagination, create flow, and planned states. Direct Admin routes restore the session and verify the staff role before rendering the shell, including in development. Signed-out visitors go to sign-in. The backend enforces individual permissions.
+**Current repository coverage.** Staff Access reads the paginated directory and individual accounts via GET /auth/admins and GET /auth/admins/{id}. Creation uses the role lookup and submits the selected roles. Access changes, history and role editing require separate implementation.
 
 ### M04 · Taxonomy
 

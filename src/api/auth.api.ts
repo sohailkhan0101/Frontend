@@ -1,3 +1,4 @@
+import { session } from "../stores/session";
 import { request } from "./client";
 import {
   accessSchema,
@@ -12,16 +13,18 @@ import { z } from "zod";
 import type { Locale } from "../i18n/messages";
 
 export const authApi = {
-  setRegistrationLocale: (preferred_locale: Locale) =>
-    request(
+  setPreferredLocale: (preferred_locale: Locale) => {
+    const kind = session.get().kind;
+    return request(
       {
         method: "PATCH",
         url: "/auth/preferred-locale",
         data: { preferred_locale },
       },
       z.object({ preferred_locale: z.enum(["en", "ar"]) }),
-      "public",
-    ),
+      kind === "anonymous" ? "public" : kind,
+    );
+  },
   register: ({ email, password }: { email: string; password: string }) =>
     request(
       { method: "POST", url: "/auth/register", data: { email, password } },
@@ -64,6 +67,12 @@ export const authApi = {
         data: { phone_e164 },
       },
       contactsSchema,
+      "registration",
+    ),
+  requestPhone: () =>
+    request(
+      { method: "POST", url: "/auth/otp/phone/request" },
+      dispatchSchema,
       "registration",
     ),
   verifyPhone: (code: string) =>

@@ -22,27 +22,6 @@ export function progressDestination(progress: Progress) {
   return paths[progress.current_step || ""] || pagePaths[0];
 }
 
-/**
- * Returns "/language" when no language has been chosen yet (neither preferred_locale nor matloob-language exists in localStorage),
- * and JOBS_HOME when one has. Safely handles unavailable localStorage.
- */
-export function nextAfterSplash(storage?: Storage | null): string {
-  try {
-    const s =
-      storage !== undefined
-        ? storage
-        : typeof window !== "undefined"
-          ? window.localStorage
-          : null;
-    if (!s) return "/language";
-    const pref = s.getItem("preferred_locale");
-    const matloob = s.getItem("matloob-language");
-    const hasChosen =
-      Boolean((pref && (pref === "en" || pref === "ar")) ||
-      (matloob && (matloob === "en" || matloob === "ar")));
-    return hasChosen ? JOBS_HOME : "/language";
-  } catch {
-    return "/language";
-  }
+export function hasSelectedLanguage(value: string | null) {
+  return value === "ar" || value === "en";
 }
-

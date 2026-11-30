@@ -1,6 +1,8 @@
 # Matloob Frontend API Integration Guide
 
-This guide covers the implemented backend through policy publishing and consent. Use the [approved scenarios](FRONTEND_FEATURE_SCENARIOS.md) to design the screens and the running backend’s OpenAPI schema (`/openapi.json`) for typed request and response fields. Some endpoints, including the form-builder lookups, return objects without a detailed response schema. Their field names and behaviour are described here.
+This guide covers the implemented backend through Admin access management and the dashboard. Use the [approved scenarios](FRONTEND_FEATURE_SCENARIOS.md) to design the screens and the running backend’s OpenAPI schema (`/openapi.json`) for typed request and response fields. Some endpoints, including the form-builder lookups, return objects without a detailed response schema. Their field names and behaviour are described here.
+
+Defer frontend integration of privacy requests, retention rules, and record holds until explicitly requested.
 
 | Phase | Integration details |
 | --- | --- |
@@ -14,6 +16,8 @@ This guide covers the implemented backend through policy publishing and consent.
 | Private assessments, external payments and reports | [Rate workers, record payments and export reports](#private-assessments-external-payments-and-reports) |
 | Dynamic Forms | [Author and publish forms](#authoring-and-lookups) and [render and save worker answers](#rendering-and-saving-worker-answers) |
 | Policy and consent management | [Publish policies, prompt returning workers and track decisions](#policy-publishing-and-consent) |
+| Notifications | [Request a WhatsApp verification code](#verify-the-phone), [sign in by phone](#13-login-and-session-apis) and [open the notification centre](#notifications) |
+| Admin access and overview | [Manage account access and read dashboard figures](#admin-access-management-and-overview) |
 
 ## 1. API Basics
 
@@ -202,8 +206,9 @@ POST /auth/registration/contacts
 }
 ```
 
-Send the phone exactly as formatted by the frontend. Do not send the email in this body.
-The backend reads it from the registered account.
+The frontend can send an international number with display spaces. Both POST and PATCH
+save and return compact E.164 (for example, `+966551234567`). The backend reads the
+email from the registered account.
 
 The request saves the phone and sends the first email OTP. The response includes
 `email_verified`, `phone_verified`, and `verification_complete`.
@@ -254,10 +259,15 @@ POST /auth/otp/email/verify
 }
 ```
 
-The user may enter the real code received by email. The fixed code `123456` is
-also accepted for testing.
+Enter the latest code delivered to that address. Example codes in this guide are placeholders.
 
 ### Verify the Phone
+
+For local testing with `LOCAL_PHONE_VERIFICATION_TEST_MODE=true`, the registration
+screen can submit `123456` directly after saving the phone number, including when
+resuming an account that already has an unverified number.
+
+After saving the number, call `POST /auth/otp/phone/request` with the registration bearer token and no body. Use the same endpoint for resend. The `202` response contains `message`, `destination_masked`, `expires_in` and `resend_after` (seconds). Use the resend countdown. A `429` means the request limit was reached; `503 whatsapp_delivery_unavailable` means delivery could not be confirmed. Let the worker check the saved number or request another code after the cooldown.
 
 ```http
 POST /auth/otp/phone/verify
@@ -269,8 +279,7 @@ POST /auth/otp/phone/verify
 }
 ```
 
-The current demo phone code is `123456`. Keep the OTP input on the frontend because a real
-phone provider will replace this temporary backend check later.
+Submit the six digits from the WhatsApp Authentication message as a string, including leading zeros. A successful delivery receipt alone does not verify a number.
 
 ### Exchange the Token
 
@@ -826,7 +835,7 @@ POST /auth/login/phone/verify
 }
 ```
 
-Use the same phone formatting in both requests. The current demo code is `123456`.
+Request a sign-in code and submit the six digits delivered by WhatsApp. An eligible account must already have verified that number. The public request returns the same acknowledgment for unknown or ineligible numbers. Registration and sign-in codes are scoped to separate challenges.
 
 Each successful login becomes the user's only active session. An older access token on
 another device will stop working.
@@ -957,13 +966,7 @@ Seed the first Super Admin with `python -m scripts.seed_users --role super_admin
 Populate the Admin role selector from `GET /auth/admins/roles` using the same
 authorization as account creation. The response is an array of configured roles.
 For example, an item is `{"code":"operations_admin","name_en":"Operations Admin","name_ar":"مسؤول العمليات"}`.
-Display the name for the selected language and send its `code` as the `role` field.
-A signed-in Super Admin can provision another business Admin by calling
-`POST /auth/admins` with `email`, `password`, and `role`. The internal Developer
-also has this access. Allowed target roles are `super_admin`, `profile_review_admin`,
-`operations_admin`, `finance_admin`, and `policy_compliance_admin`.
-The 201 response contains `id`, normalized `email`, and `role`. An existing email
-returns 409. The caller shares the initial credentials directly with the Admin.
+Display localized names in a multi-select. Send `POST /auth/admins` with `email`, `password` and `roles`, for example `["profile_review_admin","finance_admin"]`. The 201 response includes `id`, normalized `email` and the assigned `roles`. An existing email returns 409. Existing clients can still provide a single `role` and receive their original response. Supply exactly one format. The Super Admin shares the initial credentials directly with the new Admin.
 Staff sign in at `POST /auth/login` and can use `POST /auth/change-password`.
 Their login opens the application directly. Staff accounts use a fixed email.
 
@@ -1337,3 +1340,44 @@ Use `declined` to decline and `withdrawn` to withdraw an existing withdrawable g
 | Find evidence | `GET /admin/policy-history/users?q=...` finds users with recorded decisions by email or worker name. `GET /admin/policy-history` accepts `user_id`, `purpose_id`, `version_id`, `page` and `page_size`. `GET /admin/policy-history/versions/{version_id}?locale=en` reopens historical published wording. Use the locale on the receipt. |
 
 Authoring requires `policy.manage`, publishing and retirement require `policy.publish`, and staff evidence access requires `consent.read`.
+
+## Notifications
+
+Use the application bearer token for the notification centre. `GET /workers/me/notifications?page=1&page_size=20` returns `pagination` followed by `items` in newest-first order. Each item has `id`, localized `title` and `body`, `entity_type`, `entity_id`, `internal_path`, `created_at` and nullable `read_at`. Display schedule line breaks as written.
+
+`PATCH /workers/me/notifications/{notice_id}/read` takes no body. It returns 204 on first and repeat reads, and 404 for an unavailable notice. Read status is independent of responding to an invitation or opening a review.
+
+Handle these signed-in frontend routes in both email links and the centre. Preserve the destination across sign-in and load it through the current user's API.
+
+| Frontend path | Record |
+|---|---|
+| `/reviews/{id}` | Profile or Role Review |
+| `/applications/{id}` | Job application |
+| `/invitations/{id}` | Job invitation |
+| `/assignments/{id}` | Assignment |
+
+Email delivery runs after the business transaction. The successful workflow response is authoritative even if the email is delayed. WhatsApp is used only for phone verification and phone-code sign-in.
+
+## Admin access management and overview
+
+| Action | API contract |
+|---|---|
+| Find staff | `GET /auth/admins` takes `search` (email), `role`, `status`, `page` and `page_size`. Each matching person appears once with all their roles. `GET /auth/admins/{id}` reloads one account. Fields are `id`, `email`, `roles`, `account_status` and `row_version`. |
+| Edit roles | `PATCH /auth/admins/{id}/roles` with `{"roles":["profile_review_admin","finance_admin"],"row_version":4}`. Send the complete selection of distinct business role codes. Omitted roles are revoked. The next protected request uses the new permissions. Refresh `GET /auth/me` to update navigation. |
+| Deactivate or reactivate staff | `PATCH /auth/admins/{id}/access` with `{"enabled":false,"reason":"Left the team","row_version":4}`. Use `true` and a reason for restoration. Changes return the updated account. Old sessions cannot be reused. |
+| Find or suspend workers | `GET /admin/worker-accounts` takes `search` (email or English/Arabic profile name), `status` and pagination. `GET /admin/worker-accounts/{id}` returns the account with available profile names. Use the **account ID** for `PATCH /admin/worker-accounts/{id}/access` with the same body as staff access. Requires `worker.access_manage`. |
+| Read access history | Append `/{id}/history` to either directory path. GET returns management actions recorded by these workflows, newest first, with `action`, `occurred_at`, `actor_email`, previous and resulting roles and account status, and `reason`. A null actor email can be displayed as “Internal administrator”. |
+| Open the overview | `GET /admin/dashboard` returns the union of counters the signed-in Admin may see. Display a returned zero and omit a card whose field is absent. Worker accounts receive 403. |
+
+Directory and history responses use `pagination` followed by `items`. A deactivated or suspended account has status `suspended`. Stale edits or removal of the last active Super Admin return 409. Reload the detail before retrying. Hidden or out-of-scope targets return 404 to an authorized manager.
+
+| Dashboard field | Definition and drill-down |
+|---|---|
+| `registrations` | Worker accounts across statuses, including registrations with no profile yet. Open the worker account directory. |
+| `pending_profile_reviews`, `pending_role_reviews` | Use `GET /admin/reviews?scope=profile&status=pending_review` or `scope=role`. Reviews already under way have their own status. |
+| `published_jobs` | Use `GET /admin/jobs?status=published`. |
+| `applications` | Non-draft applications across jobs, including decisions and withdrawals. Use the operational report and per-job applicant lists. |
+| `staffing` | `required_slots`, `assigned_slots` and `pending_slots` across published jobs. Open the staffing report for coverage by job and shift. A worker booked for two dates can fill two slots. |
+| `payment_records`, `draft_policies` | Total records in the Finance ledger and draft versions in the policy catalogue, respectively. |
+
+The existing master seed (`python -m scripts.seed_master_data`) adds `worker.access_manage` and its initial grants to Super Admin and the internal Developer.

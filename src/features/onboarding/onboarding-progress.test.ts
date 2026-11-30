@@ -55,3 +55,15 @@ it("does not show completion for missing or reopened steps", () => {
     ),
   ).toEqual([false, false, false, false]);
 });
+
+it("opens Work when the server has advanced there and preserves explicitly reopened steps", () => {
+  expect(
+    completedPages({ ...progress({}), current_step: "work_role" })[0],
+  ).toBe(true);
+  expect(
+    completedPages({
+      ...progress({ personal_details: "reopened" }),
+      current_step: "work_role",
+    })[0],
+  ).toBe(false);
+});

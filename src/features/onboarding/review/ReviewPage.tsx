@@ -7,6 +7,7 @@ import {
   onboardingApi,
   type RegistrationReview,
 } from "../../../api/onboarding.api";
+import {useStepDraft} from "../stepDraft";
 import { authApi } from "../../../api/auth.api";
 import { apiError } from "../../../api/client";
 import { useApiTask } from "../../../hooks/useApiTask";
@@ -39,6 +40,7 @@ const REVIEW_CONSENT_KEYS = [
 ] as const;
 
 function ReviewEditor() {
+  const cache=useStepDraft<Record<string,boolean>>("review");
   const { t, locale } = usePreferences(),
     navigate = useNavigate(),
     task = useApiTask();
@@ -52,6 +54,7 @@ function ReviewEditor() {
   const reload = () =>
     void task.run(async () => {
       const review = await onboardingApi.review();
+      setChecks((await cache.read()) ?? {});
       setData(review);
       setRefs(await loadDisplayReferences(review));
       if (review.progress.status === "submitted")
@@ -69,6 +72,7 @@ function ReviewEditor() {
       for (const key of REVIEW_CONSENT_KEYS) {
         next[key] = checked;
       }
+      cache.write(next);
       return next;
     });
   }
@@ -79,11 +83,13 @@ function ReviewEditor() {
       if (!agreed || !data?.can_submit || !data.editable) return;
       try {
         await onboardingApi.submit();
+        await cache.clear();
         navigate("/confirmation", { replace: true });
       } catch (error) {
         try {
           const progress = await authApi.progress("access");
           if (progress.status === "submitted") {
+            await cache.clear();
             navigate("/confirmation", { replace: true });
             return;
           }
@@ -146,9 +152,11 @@ function ReviewEditor() {
                 label={t(key)}
                 checked={!!checks[key]}
                 disabled={!data.editable || task.busy}
-                onChange={(e) =>
-                  setChecks((old) => ({ ...old, [key]: e.target.checked }))
-                }
+                onChange={(e) => {
+                  const next = { ...checks, [key]: e.target.checked };
+                  cache.write(next);
+                  setChecks(next);
+                }}
               />
             ))}
             <div className="legal-links">

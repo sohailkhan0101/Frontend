@@ -96,10 +96,21 @@ export function refreshAccess() {
       const parsed = accessSchema.safeParse(response.data);
       if (!parsed.success) throw new ApiError("invalid_response");
       if (session.get() !== before) throw new ApiError("session_changed");
-      session.set("access", parsed.data.access_token, parsed.data.expires_in);
+      session.set(
+        "access",
+        parsed.data.access_token,
+        parsed.data.expires_in,
+        true,
+      );
     } catch (error) {
-      if (session.get() === before && before.kind === "access") session.clear();
-      throw apiError(error);
+      const failure = apiError(error);
+      if (
+        failure.status === 401 &&
+        session.get() === before &&
+        before.kind === "access"
+      )
+        session.clear();
+      throw failure;
     }
   })().finally(() => {
     refreshing = undefined;
@@ -114,6 +125,7 @@ export async function request<T>(
 ): Promise<T> {
   requireConfig();
   let before = session.get();
+  const generation = session.generation();
   if (policy !== "public" && before.kind !== policy)
     throw new ApiError("session_expired", 401);
   if (
@@ -166,12 +178,18 @@ export async function request<T>(
       throw problem;
     // One shared refresh, and at most one retry. Mutations have no network retries.
     if (session.get() === before) await refreshAccess();
-    else if (session.get().kind !== "access") throw problem;
+    else if (
+      session.generation() !== generation ||
+      session.get().kind !== "access"
+    )
+      throw problem;
+    const retrySession = session.get();
     try {
       return await execute();
     } catch (retryError) {
       const final = apiError(retryError);
-      if (final.status === 401) session.clear();
+      if (final.status === 401 && session.get() === retrySession)
+        session.clear();
       throw final;
     }
   }

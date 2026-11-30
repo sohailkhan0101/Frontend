@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
-import { refreshAccess } from "../../api/client";
+import { RegistrationError } from "../auth/RegistrationError";
+import { apiError, type ApiError, refreshAccess } from "../../api/client";
 import { usePreferences } from "../../stores/preferences";
 import { session, useSession } from "../../stores/session";
 import { accountDestination } from "../auth/SessionStart";
@@ -14,7 +15,10 @@ export function AdminRoute() {
     path: string;
   }>();
 
+  const [error, setError] = useState<ApiError | null>(null);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
+    setError(null);
     let active = true;
     async function check() {
       // A successful refresh changes the session and triggers a fresh access check.
@@ -26,14 +30,24 @@ export function AdminRoute() {
       if (active && session.get() === auth)
         setDecision({ session: auth, path });
     }
-    void check().catch(() => {
-      if (active && session.get() === auth)
+    void check().catch((problem) => {
+      if (!active || session.get() !== auth) return;
+      const failure = apiError(problem);
+      if (failure.status === 401)
         setDecision({ session: auth, path: "/login" });
+      else setError(failure);
     });
     return () => {
       active = false;
     };
-  }, [auth]);
+  }, [auth, attempt]);
+  if (error)
+    return (
+      <>
+        <RegistrationError error={error} />
+        <button onClick={() => setAttempt((n) => n + 1)}>{t("retry")}</button>
+      </>
+    );
 
   if (decision?.session !== auth) return <p role="status">{t("working")}</p>;
   if (decision.path !== "/admin")

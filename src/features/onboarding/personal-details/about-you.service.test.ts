@@ -280,7 +280,7 @@ describe("About you ordered saves", () => {
     expect(workerApi.saveHealth).not.toHaveBeenCalled();
   });
   it("does not report success when onboarding has not completed the page", async () => {
-    vi.spyOn(authApi, "progress").mockResolvedValue({ ...progress, steps: [] });
+    vi.spyOn(authApi, "progress").mockResolvedValue({ ...progress, current_step:"personal_details", steps: [] });
     await expect(
       saveAbout(
         values,

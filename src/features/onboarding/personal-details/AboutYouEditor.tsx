@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { authApi } from "../../../api/auth.api";
+import { completedPages } from "../onboarding-progress";
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -26,31 +28,47 @@ import {
   type ReportDraft,
   type ReportKind,
 } from "./about-you.service";
+import { useStepDraft } from "../stepDraft";
 import { session } from "../../../stores/session";
 import type { Identity, WorkerDocument } from "../../../types/worker";
 import type { MessageKey } from "../../../i18n/messages";
 
 // The API returns only the masked value. Retain the number typed during this access session.
-let enteredIdentity: { id: string; version: number; number: string } | undefined;
+let enteredIdentity:
+  { id: string; version: number; number: string } | undefined;
 session.subscribe(() => {
   if (session.get().kind !== "access") enteredIdentity = undefined;
 });
 
 function enteredNumber(identity: Identity | null | undefined) {
-  return enteredIdentity && identity &&
+  return enteredIdentity &&
+    identity &&
     enteredIdentity.id === identity.id &&
     enteredIdentity.version === identity.row_version
     ? enteredIdentity.number
     : "";
 }
 
-function identityChanged(value: AboutValues, identity: Identity | null | undefined) {
-  const type = value.identityType === "nationalId" ? "national_id" : value.identityType;
-  return !identity || type !== identity.identity_type ||
-    (value.idNumber !== "" && value.idNumber !== enteredNumber(identity));
+function identityChanged(
+  value: AboutValues,
+  identity: Identity | null | undefined,
+) {
+  const type =
+    value.identityType === "nationalId" ? "national_id" : value.identityType;
+  return (
+    !identity ||
+    type !== identity.identity_type ||
+    (value.idNumber !== "" && value.idNumber !== enteredNumber(identity))
+  );
 }
 
 export function AboutYouEditor() {
+  type Draft = {
+    fields: Partial<AboutValues>;
+    reports: Partial<Record<ReportKind, ReportDraft>>;
+  };
+  const cache = useStepDraft<Draft>("personal");
+  const edits = useRef<Draft>({ fields: {}, reports: {} });
   const { t } = usePreferences();
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -77,7 +95,9 @@ export function AboutYouEditor() {
   const form = useForm<AboutValues>({
     defaultValues: aboutDefaults,
     resolver: zodResolver(
-      aboutSchema(t, (value) => identityChanged(value, saved.current?.identity)),
+      aboutSchema(t, (value) =>
+        identityChanged(value, saved.current?.identity),
+      ),
     ),
   });
   const values = form.watch();
@@ -87,7 +107,11 @@ export function AboutYouEditor() {
   };
   const hydrate = (next: AboutSnapshot) => {
     checkpoint(next);
-    form.reset({ ...aboutValues(next), idNumber: enteredNumber(next.identity) });
+    form.reset({
+      ...aboutValues(next),
+      idNumber: enteredNumber(next.identity),
+      ...edits.current.fields,
+    });
     setReportErrors({});
     uploaded.current.clear();
     setReports({
@@ -99,6 +123,7 @@ export function AboutYouEditor() {
         documentId: next.health?.chronic_condition_report_document_id || "",
         expiresOn: "",
       },
+      ...edits.current.reports,
     });
   };
   async function reload() {
@@ -107,8 +132,9 @@ export function AboutYouEditor() {
     setLoading(true);
     setError(null);
     try {
-      const next = await loadAbout();
+      const [next, draft] = await Promise.all([loadAbout(), cache.read()]);
       if (mounted.current) {
+        edits.current = draft ?? { fields: {}, reports: {} };
         hydrate(next);
         setReconcile(false);
       }
@@ -143,13 +169,32 @@ export function AboutYouEditor() {
         uploaded.current,
         (next) => {
           if (next.identity && next.identity !== saved.current?.identity) {
-            const number = input.idNumber || enteredNumber(saved.current?.identity);
+            const number =
+              input.idNumber || enteredNumber(saved.current?.identity);
             if (number && session.get().kind === "access") {
               enteredIdentity = {
                 id: next.identity.id,
                 version: next.identity.row_version,
                 number,
               };
+            }
+          }
+          if (next.documents !== saved.current?.documents) {
+            for (const kind of ["disability", "chronic"] as const) {
+              const { file, expiresOn } = reports[kind];
+              const type = next.types.find(
+                (type) => type.code === reportCodes[kind],
+              );
+              const document =
+                file &&
+                type &&
+                uploaded.current.get(file)?.get(type.id + ":" + expiresOn);
+              if (document) {
+                const report = { documentId: document.id, expiresOn };
+                edits.current.reports[kind] = report;
+                setReports((current) => ({ ...current, [kind]: report }));
+                cache.write(edits.current);
+              }
             }
           }
           checkpoint(next);
@@ -169,6 +214,8 @@ export function AboutYouEditor() {
       !allowsNumericInput(value, false)
     )
       return;
+    edits.current.fields[name as keyof AboutValues] = value;
+    cache.write(edits.current);
     form.setValue(name as keyof AboutValues, value, {
       shouldDirty: true,
       shouldValidate: form.formState.isSubmitted,
@@ -211,9 +258,7 @@ export function AboutYouEditor() {
           issues[kind] = t("reportExpiryRequired");
       } else if (
         !doc ||
-        !["uploaded", "pending_review", "accepted"].includes(
-          doc.file_status,
-        ) ||
+        !["uploaded", "pending_review", "accepted"].includes(doc.file_status) ||
         (doc.expires_on &&
           doc.expires_on < new Date().toISOString().slice(0, 10))
       )
@@ -229,6 +274,8 @@ export function AboutYouEditor() {
     setSuccess(false);
     try {
       const result = await mutation.mutateAsync(input);
+      await cache.clear();
+      edits.current = { fields: {}, reports: {} };
       if (mounted.current) {
         hydrate(result.snapshot);
         setSuccess(true);
@@ -282,6 +329,36 @@ export function AboutYouEditor() {
       mutation.reset();
     }
   }
+  async function continuePersonal() {
+    if (lock.current || busy || reconcile || cooldown) return;
+    const unchanged =
+      !Object.keys(edits.current.fields).length &&
+      !Object.keys(edits.current.reports).length;
+    if (unchanged && snapshot?.worker && snapshot.identity && snapshot.health) {
+      lock.current = true;
+      setLoading(true);
+      try {
+        const progress = await authApi.progress("access");
+        if (progress.status === "in_progress" && completedPages(progress)[0]) {
+          await cache.clear();
+          if (mounted.current)
+            navigate(
+              params.get("return") === "review"
+                ? "/onboarding/review"
+                : "/onboarding/work",
+            );
+          return;
+        }
+      } catch (problem) {
+        if (mounted.current) setError(apiError(problem));
+        return;
+      } finally {
+        lock.current = false;
+        if (mounted.current) setLoading(false);
+      }
+    }
+    await form.handleSubmit(submit, focusError)();
+  }
   if (!snapshot)
     return loading ? (
       <p role="status">{t("working")}</p>
@@ -298,11 +375,17 @@ export function AboutYouEditor() {
     ]),
   );
   return (
-    <form noValidate onSubmit={form.handleSubmit(submit, focusError)}>
+    <form
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        void continuePersonal();
+      }}
+    >
       <RegistrationError error={error} />
-      {error && error.code !== "about_not_complete" && saved.current?.worker && (
-        <Alert>{t("aboutPartialSaved")}</Alert>
-      )}
+      {error &&
+        error.code !== "about_not_complete" &&
+        saved.current?.worker && <Alert>{t("aboutPartialSaved")}</Alert>}
       {reconcile && (
         <Alert tone="warning">
           <p>{t("aboutReconcile")}</p>
@@ -327,6 +410,8 @@ export function AboutYouEditor() {
               draft={reports[kind]}
               error={reportErrors[kind]}
               onChange={(draft) => {
+                edits.current.reports[kind] = draft;
+                cache.write(edits.current);
                 setReports((old) => ({ ...old, [kind]: draft }));
                 setReportErrors((old) => ({ ...old, [kind]: undefined }));
                 setSuccess(false);
@@ -356,7 +441,7 @@ export function AboutYouEditor() {
         <Button
           onClick={() => {
             setReloadDialog(false);
-            void reload();
+            void cache.clear().then(reload);
           }}
         >
           {t("reloadSavedDetails")}
