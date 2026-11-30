@@ -1,5 +1,5 @@
 import { WorkerReviews } from "../features/reviews/WorkerReviews";
-import { AdminPanel } from "../features/admin/AdminPanel";
+import { AdminRoute } from "../features/admin/AdminRoute";
 import { PaymentPage } from "../features/onboarding/payment-details/PaymentPage";
 import { ReviewPage } from "../features/onboarding/review/ReviewPage";
 import { ProfilePage } from "../features/profile/ProfilePage";
@@ -41,7 +41,7 @@ export function AppRouter() {
       <Routes>
         {/* Public Routes outside AccountShell */}
         <Route path="/profile/reviews" element={<WorkerReviews/>}/>
-        <Route path="/admin/:section?" element={<AdminPanel />} />
+        <Route path="/admin/:section?" element={<AdminRoute />} />
         {import.meta.env.DEV && (["signed-out", "signed-in"] as const).map(state => (
           <Route key={state} path={`/preview/jobs-${state}`} element={
             <PublicShell preview={state}><JobsPage signedInPreview={state === "signed-in"} /></PublicShell>

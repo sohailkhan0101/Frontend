@@ -2,14 +2,15 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { expect, it } from "vitest";
 import { PreferencesProvider } from "../../stores/preferences";
+import { AdminRoute } from "./AdminRoute";
 import { AdminPanel } from "./AdminPanel";
 
-function renderRoute(path: string) {
+function renderRoute(path: string, element = <AdminPanel />) {
   return renderToStaticMarkup(
     <MemoryRouter initialEntries={[path]}>
       <PreferencesProvider>
         <Routes>
-          <Route path="/admin/:section?" element={<AdminPanel />} />
+          <Route path="/admin/:section?" element={element} />
         </Routes>
       </PreferencesProvider>
     </MemoryRouter>
@@ -25,7 +26,7 @@ it("opens the overview with entry points for staff access and taxonomy", () => {
 });
 
 it.each([["staff", "Staff access"], ["taxonomy", "Occupational roles"]])(
-  "opens the %s workspace directly without a session",
+  "renders the %s workspace inside the Admin panel",
   (slug, title) => {
     const html = renderRoute(`/admin/${slug}`);
     expect(html).toContain(`<h1>${title}</h1>`);
@@ -41,3 +42,12 @@ it("expands master data with editable reference lists and no location management
   expect(html).toContain("Upload document types");
   expect(html).not.toContain("Locations");
 });
+
+it.each(["/admin", "/admin/staff", "/admin/taxonomy?view=categories"])(
+  "withholds the Admin shell at %s while verifying access",
+  (path) => {
+    const html = renderRoute(path, <AdminRoute />);
+    expect(html).toContain('role="status"');
+    expect(html).not.toContain("admin-shell");
+  },
+);

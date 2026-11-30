@@ -147,7 +147,7 @@ The module IDs are stable planning identifiers. A contributor can take one modul
 
 **Definition of done.** Navigation hides actions the current user cannot perform, direct URL access still receives backend permission errors, validation is field-specific, duplicate email and stale session states are clear, and the created role is shown with its localized name.
 
-**Current repository coverage.** The Admin shell and Staff Access screen are present with a responsive sidebar, search, pagination, create flow, and planned states. The shell is deliberately accessible in the development preview while live permission enforcement remains a backend responsibility.
+**Current repository coverage.** The Admin shell and Staff Access screen are present with a responsive sidebar, search, pagination, create flow, and planned states. Direct Admin routes restore the session and verify the staff role before rendering the shell, including in development. Signed-out visitors go to sign-in. The backend enforces individual permissions.
 
 ### M04 · Taxonomy
 
