@@ -243,7 +243,7 @@ export function AboutYouEditor() {
       if (mounted.current) {
         setError(failure);
         if (
-          !failure.status ||
+          (!failure.status && failure.code !== "about_not_complete") ||
           failure.status >= 500 ||
           (failure.status === 409 &&
             failure.code !== "identity_number_conflict") ||
@@ -300,7 +300,7 @@ export function AboutYouEditor() {
   return (
     <form noValidate onSubmit={form.handleSubmit(submit, focusError)}>
       <RegistrationError error={error} />
-      {error && saved.current?.worker && (
+      {error && error.code !== "about_not_complete" && saved.current?.worker && (
         <Alert>{t("aboutPartialSaved")}</Alert>
       )}
       {reconcile && (

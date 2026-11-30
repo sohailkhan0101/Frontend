@@ -52,6 +52,10 @@ export const aboutYouMessages = {
   savingHealth: ["Saving health information…", "جارٍ حفظ المعلومات الصحية…"],
   backToAccount: ["Back to my account", "العودة إلى حسابي"],
   checkField: ["Please check this field.", "يرجى التحقق من هذا الحقل."],
+  aboutProgressPending: [
+    "Your details are saved. Onboarding hasn’t confirmed this step is complete yet. Review your details and select Save and continue to check again.",
+    "حُفظت بياناتك. لم يتأكد اكتمال هذه الخطوة بعد. راجع بياناتك ثم اختر «حفظ ومتابعة» للتحقق مجددًا.",
+  ],
   aboutPartialSaved: [
     "Your completed saves have been kept. Please resolve the issue before continuing.",
     "تم الاحتفاظ بالبيانات التي حُفظت بنجاح. يرجى حل المشكلة قبل المتابعة.",

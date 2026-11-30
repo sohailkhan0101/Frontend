@@ -32,6 +32,7 @@ export function RegistrationError({
   if (error.code === "registration_conflict") key = "accountConflictError";
   if (error.code === "invalid_otp") key = "accountInvalidCode";
   if (error.code === "otp_expired") key = "accountExpiredCode";
+  if (error.code === "about_not_complete") key = "aboutProgressPending";
   if (error.code === "skills_incomplete") key = "skillsIncomplete";
   if (error.code === "form_incomplete") key = "formIncomplete";
   if (error.code === "work_progress_pending") key = "workProgressPending";
