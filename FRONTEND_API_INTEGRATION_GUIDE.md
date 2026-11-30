@@ -1122,7 +1122,7 @@ All routes below are relative to `/api/v1` and require an access token. Registra
 
 | Action | Endpoint | How to use it |
 | --- | --- | --- |
-| Find reviews | `GET /admin/reviews` | Filter by `scope` (profile or role), `status`, or worker name using `search`. Pagination uses `offset` and `limit` (default 50, maximum 100). |
+| Find reviews | `GET /admin/reviews` | Combine `scope` (profile or role), `status`, worker-name `search`, and `taxonomy_role_id` from `GET /taxonomy/roles`. The role filter matches the registration role submitted for a Profile Review or the specific role submitted for a Role Review. Pagination uses `offset` and `limit` (default 50, maximum 100). |
 | Read submitted details | `GET /admin/reviews/{id}` | Defaults to the latest full submission. Use a `submission_id` from the history for an earlier revision. |
 | Compare submissions | `GET /admin/reviews/{id}?view=changes` | Each difference contains a field path, previous value and submitted value. A null differences list means there is no comparable baseline. |
 | Open submitted evidence | `GET /admin/reviews/{id}/documents/{document_id}?submission_id={submission_id}` | Downloads the file associated with that submission, subject to the reviewer's permissions and the file's availability. |
@@ -1190,7 +1190,8 @@ All paths below use the `/api/v1` prefix. Worker endpoints use the authenticated
 
 | Admin action | Endpoint and behavior |
 | --- | --- |
-| Invite a worker | With `invitation.send`, search `GET /admin/jobs/{id}/invitation-candidates`, then send `worker_profile_id` to `POST /admin/jobs/{id}/invitations`. This creates an in-app invitation. `GET` on the same invitations path lists responses. |
+| Find invitation candidates | With `invitation.send`, call `GET /admin/jobs/{id}/invitation-candidates`. Optionally send worker-name `search`, repeated `city_ids` from `GET /reference-data/cities`, and repeated `time_periods` (`morning`, `night`). For example, `?city_ids=CITY_A&city_ids=CITY_B&time_periods=night` finds workers with the job role who prefer either city and night work. Omit a parameter to clear that filter. Each worker appears once, and pagination totals reflect all active filters. |
+| Invite a worker | Send `worker_profile_id` to `POST /admin/jobs/{id}/invitations`. This creates an in-app invitation. `GET` on the same invitations path lists responses. |
 | Review applicants | With `application.review`, open `GET /admin/jobs/{id}/applications` or `GET /admin/applications/{id}`. The list accepts `status` and `approvals_current=true/false`. Rows include worker name, role experience, both review statuses, current approval flags, and open review request IDs. The existing review endpoints enforce their own permissions. |
 | Shortlist or reserve | `PATCH /admin/applications/{id}/review` accepts `row_version`, a review status, optional internal notes and optional reserve priority. `GET /admin/applications/options` supplies bilingual choices. Reserves occupy zero places. `GET /admin/applications/{id}/history` lists decisions. |
 | Propose exact terms | With `application.select`, read `GET /admin/jobs/{id}/staffing` for dated choices and `GET /admin/applications/{id}/contact` for the applicant's contact details. `POST /admin/applications/{id}/proposals` takes `row_version`, `contact_method`, optional pay amount/basis and a list of `occurrence_ids`. Omit the list for a single-period job. A proposal holds capacity. Changing dates or pay requires a fresh confirmation. |

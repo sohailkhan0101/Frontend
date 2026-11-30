@@ -34,6 +34,30 @@ const names: Record<MasterResource, [string, string]> = {
   "identity-document-types": ["Identity document types", "أنواع وثائق الهوية"],
   "document-types": ["Upload document types", "أنواع مستندات الرفع"],
 };
+type DocumentFormat = Awaited<ReturnType<typeof masterDataApi.formats>>[number];
+
+const previewFormats: DocumentFormat[] = [
+  { label: "PDF", mime_type: "application/pdf" },
+  {
+    label: "DOCX",
+    mime_type:
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  },
+  { label: "JPEG", mime_type: "image/jpeg" },
+  { label: "PNG", mime_type: "image/png" },
+];
+
+function formatNames(value: unknown, formats: DocumentFormat[], ar: boolean) {
+  if (!Array.isArray(value) || value.length === 0) return "—";
+  const labels = value.map((mime) => {
+    const match =
+      formats.find((format) => format.mime_type === mime) ??
+      previewFormats.find((format) => format.mime_type === mime);
+    return match?.label ?? (ar ? "صيغة غير مدرجة" : "Unlisted format");
+  });
+  return labels.join(ar ? "، " : ", ");
+}
+
 const previewRows: Record<MasterResource, MasterRecord[]> = {
   languages: [
     {
@@ -147,9 +171,7 @@ function Directory({ resource }: { resource: MasterResource }) {
   const [query, setQuery] = useState("");
   const [country, setCountry] = useState("");
   const [countries, setCountries] = useState<MasterRecord[]>([]);
-  const [formats, setFormats] = useState<
-    { label: string; mime_type: string }[]
-  >([]);
+  const [formats, setFormats] = useState<DocumentFormat[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [editor, setEditor] = useState<MasterRecord | null>(null);
@@ -213,23 +235,28 @@ function Directory({ resource }: { resource: MasterResource }) {
     };
   }, [resource, preview, query, country, record, revision, ar]);
   useEffect(() => {
-    if (preview) {
-      setFormats([
-        { label: "PDF", mime_type: "application/pdf" },
-        { label: "JPEG", mime_type: "image/jpeg" },
-        { label: "PNG", mime_type: "image/png" },
-      ]);
-      return;
+    if (resource === "document-types") {
+      if (preview) {
+        setFormats(previewFormats);
+        return;
+      }
+      let active = true;
+      void masterDataApi
+        .formats()
+        .then((options) => {
+          if (active) setFormats(options);
+        })
+        .catch(() => {});
+      return () => {
+        active = false;
+      };
     }
-    void masterDataApi
-      .countries()
-      .then((r) => setCountries(r.countries as MasterRecord[]))
-      .catch(() => {});
-    void masterDataApi
-      .formats()
-      .then(setFormats)
-      .catch(() => {});
-  }, [preview]);
+    if (!preview && resource === "banks")
+      void masterDataApi
+        .countries()
+        .then((r) => setCountries(r.countries as MasterRecord[]))
+        .catch(() => {});
+  }, [preview, resource]);
   const pages = Math.max(1, Math.ceil(rows.length / size));
   const current = Math.min(page, pages);
   const start = (current - 1) * size;
@@ -327,7 +354,9 @@ function Directory({ resource }: { resource: MasterResource }) {
           busy ? (
             <p role="status">{ar ? "جارٍ التحميل…" : "Loading…"}</p>
           ) : (
-            inspect?.id === record && <Details row={inspect} ar={ar} />
+            inspect?.id === record && (
+              <Details row={inspect} ar={ar} formats={formats} />
+            )
           )
         ) : (
           <>
@@ -443,9 +472,9 @@ function Directory({ resource }: { resource: MasterResource }) {
                         )}
                         {resource === "document-types" && (
                           <td>
-                            {((row.allowed_mime_types as string[]) || [])
-                              .map((m) => m.split("/").pop())
-                              .join(", ")}
+                            <bdi>
+                              {formatNames(row.allowed_mime_types, formats, ar)}
+                            </bdi>
                           </td>
                         )}
                         <td>{status(row)}</td>
@@ -549,7 +578,7 @@ function Editor({
   resource: MasterResource;
   value: MasterRecord;
   countries: MasterRecord[];
-  formats: { label: string; mime_type: string }[];
+  formats: DocumentFormat[];
   preview: boolean;
   onClose: () => void;
   onSaved: () => void;
@@ -737,7 +766,15 @@ function Editor({
     </Dialog>
   );
 }
-function Details({ row, ar }: { row: MasterRecord; ar: boolean }) {
+function Details({
+  row,
+  ar,
+  formats,
+}: {
+  row: MasterRecord;
+  ar: boolean;
+  formats: DocumentFormat[];
+}) {
   const fields = [
     ["name_en", "English name", "الاسم بالإنجليزية"],
     ["name_ar", "Arabic name", "الاسم بالعربية"],
@@ -757,6 +794,7 @@ function Details({ row, ar }: { row: MasterRecord; ar: boolean }) {
   ];
   function display(key: string) {
     const v = row[key];
+    if (key === "allowed_mime_types") return formatNames(v, formats, ar);
     if (key === "is_active")
       return row.is_deleted
         ? ar
