@@ -441,10 +441,7 @@ it("uses the version ID and latest version lock to save and publish a complete b
       "/admin/forms/definitions/versions/version",
       {
         row_version: 1,
-        blueprint: {
-          ...blueprint,
-          eligibility: [{ ...blueprint.eligibility[0], is_strict: false }],
-        },
+        blueprint,
       },
     ],
     [
@@ -523,4 +520,52 @@ it("edits a single follow-up independently when siblings use the same trigger", 
       (q) => q.question_key,
     ),
   ).toEqual([parent.question_key, sibling.question_key]);
+});
+
+it("opens a published bank question from a named directory row whose detail omits scope", async () => {
+  const question = {
+    ...newQuestion(),
+    text_en: "Available?",
+    text_ar: "متاح؟",
+  };
+  const row = {
+    id: "availability-template",
+    version_id: "availability-version",
+    version_number: 1,
+    usage_scope: "job",
+    name_en: question.text_en,
+    name_ar: question.text_ar,
+    status: "published",
+  };
+  http.defaults.adapter = async (config) => ({
+    config,
+    status: 200,
+    statusText: "OK",
+    headers: {},
+    data: config.url?.endsWith("/questions")
+      ? { items: [row], pagination: { page: 1, page_size: 20, total_items: 1 } }
+      : {
+          id: row.version_id,
+          template_id: row.id,
+          question,
+          settings: { category_ids: [], is_active: true, row_version: 4 },
+          status: row.status,
+          row_version: 2,
+          version_number: 1,
+        },
+  });
+  const directory = await formsApi.questions({
+    page: 1,
+    page_size: 20,
+    status: "published",
+    scope: "job",
+  });
+  expect(directory.items[0].text_en).toBe(question.text_en);
+  expect(await formsApi.question(directory.items[0].version_id)).toMatchObject({
+    id: row.id,
+    version_id: row.version_id,
+    usage_scope: "job",
+    row_version: 2,
+    question,
+  });
 });

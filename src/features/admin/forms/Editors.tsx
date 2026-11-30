@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, ChevronUp, Plus, Trash2, X } from "lucide-react";
 import { Button, Dialog } from "../../../components/ui/primitives";
 import { apiError } from "../../../api/client";
+import { useFormsAccess } from "./access";
 import { BankPicker } from "./BankPicker";
 import { FormPreviewScreen, useQuestionPreview } from "./FormPreview";
 import {
@@ -16,7 +17,11 @@ import {
 } from "./placements";
 import { FollowUp } from "./FollowUp";
 import { QuestionFields } from "./QuestionFields";
-import { questionLabel, ConditionGroupFields } from "./RulesEditor";
+import {
+  EligibilityEditor,
+  questionLabel,
+  ConditionGroupFields,
+} from "./RulesEditor";
 import {
   Bilingual,
   Check,
@@ -32,7 +37,6 @@ import {
   newQuestion,
   type BankDetail,
   type Blueprint,
-  preferencesOnly,
   type Category,
   type FormDetail,
   type Lookups,
@@ -238,6 +242,7 @@ export function QuestionEditor({
   settingsOnly?: boolean;
 }) {
   const t = useFormsText();
+  const { publish: canPublish } = useFormsAccess();
   const [record, setRecord] = useState(initialRecord);
   const [question, setQuestion] = useState(record?.question ?? newQuestion);
   const [scope, setScope] = useState<Scope>(
@@ -421,15 +426,17 @@ export function QuestionEditor({
                 onChange={setQuestion}
                 lookups={lookups}
                 references={references}
-                showSectionHeading={false}
+                placement={false}
               />
               {validation && <FormMessage>{validation}</FormMessage>}
-              <p className="forms-hint">
-                {t(
-                  "Save and publish makes this version available in the Question Bank. Save draft keeps it available for editing.",
-                  "الحفظ والنشر يتيح هذه النسخة في بنك الأسئلة. حفظ المسودة يبقيها قابلة للتعديل.",
-                )}
-              </p>
+              {canPublish && (
+                <p className="forms-hint">
+                  {t(
+                    "Save and publish makes this version available in the Question Bank. Save draft keeps it available for editing.",
+                    "الحفظ والنشر يتيح هذه النسخة في بنك الأسئلة. حفظ المسودة يبقيها قابلة للتعديل.",
+                  )}
+                </p>
+              )}
               <div className="forms-inline">
                 <Button
                   type="submit"
@@ -438,15 +445,17 @@ export function QuestionEditor({
                 >
                   {t("Save draft", "حفظ المسودة")}
                 </Button>
-                <Button
-                  type="submit"
-                  value="publish"
-                  disabled={
-                    disabled || (record?.status === "published" && !dirty)
-                  }
-                >
-                  {t("Save and publish", "حفظ ونشر")}
-                </Button>
+                {canPublish && (
+                  <Button
+                    type="submit"
+                    value="publish"
+                    disabled={
+                      disabled || (record?.status === "published" && !dirty)
+                    }
+                  >
+                    {t("Save and publish", "حفظ ونشر")}
+                  </Button>
+                )}
               </div>
             </form>
             {record && (
@@ -547,7 +556,7 @@ export function DefinitionEditor({
     start?.kind === "new-question" ? newQuestion() : undefined,
   );
   const [blueprint, setBlueprint] = useState(() => {
-    const saved = preferencesOnly(record?.blueprint ?? blankBlueprint);
+    const saved = record?.blueprint ?? blankBlueprint;
     return newEntry
       ? { ...saved, questions: [...saved.questions, newEntry] }
       : saved;
@@ -600,9 +609,7 @@ export function DefinitionEditor({
       start?.kind === "follow-up"
         ? blueprint.questions.find(
             (q) =>
-              q.question_key === start.key &&
-              supportsFollowUps(q) &&
-              (q.question_type === "boolean" || q.options.length > 0),
+              q.question_key === start.key && supportsFollowUps(q, lookups),
           )
         : undefined,
   );
@@ -981,12 +988,19 @@ export function DefinitionEditor({
                             { value: true, label: t("Yes", "نعم") },
                             { value: false, label: t("No", "لا") },
                           ]
-                        : followUpParent.options.map((opt, i) => ({
-                            value: opt.option_key,
-                            label:
-                              t(opt.label_en, opt.label_ar) ||
-                              t("Choice", "الخيار") + " " + (i + 1),
-                          }))
+                        : !choice(followUpParent.question_type)
+                          ? [
+                              {
+                                value: null,
+                                label: t("Has an answer", "تمت الإجابة"),
+                              },
+                            ]
+                          : followUpParent.options.map((opt, i) => ({
+                              value: opt.option_key,
+                              label:
+                                t(opt.label_en, opt.label_ar) ||
+                                t("Choice", "الخيار") + " " + (i + 1),
+                            }))
                       ).map((answer) => (
                         <Button
                           key={String(answer.value)}
@@ -1129,6 +1143,39 @@ export function DefinitionEditor({
                           references={references}
                         />
                         <div className="forms-inline">
+                          {!question.visibility_group &&
+                            blueprint.questions.length > 1 && (
+                              <Button
+                                type="button"
+                                variant="secondary"
+                                onClick={() => {
+                                  const key = crypto.randomUUID();
+                                  setBlueprint({
+                                    ...blueprint,
+                                    groups: [
+                                      ...blueprint.groups,
+                                      {
+                                        key,
+                                        match_mode: "all",
+                                        conditions: [
+                                          { source_key: "", operator: "" },
+                                        ],
+                                      },
+                                    ],
+                                    questions: blueprint.questions.map((q) =>
+                                      q === question
+                                        ? { ...q, visibility_group: key }
+                                        : q,
+                                    ),
+                                  });
+                                }}
+                              >
+                                {t(
+                                  "Show this question when…",
+                                  "إظهار السؤال عندما…",
+                                )}
+                              </Button>
+                            )}
                           {question.visibility_group && (
                             <Button
                               type="button"
@@ -1170,7 +1217,7 @@ export function DefinitionEditor({
                         </div>
                       </>
                     )}
-                    {supportsFollowUps(question) && (
+                    {supportsFollowUps(question, lookups) && (
                       <div className="forms-question-footer">
                         <button
                           type="button"
@@ -1190,6 +1237,11 @@ export function DefinitionEditor({
                 );
               })}
             </section>
+            <EligibilityEditor
+              blueprint={blueprint}
+              lookups={lookups}
+              onChange={setBlueprint}
+            />
             {bankSave && (
               <section className="forms-card forms-stack">
                 <h3>
@@ -1223,6 +1275,9 @@ export function DefinitionEditor({
                         const question = {
                           ...bankSave,
                           question_key: crypto.randomUUID(),
+                          is_required: false,
+                          section_title_en: null,
+                          section_title_ar: null,
                           source_template_version_id: null,
                           visibility_group: null,
                         };
@@ -1287,7 +1342,7 @@ export function DefinitionEditor({
                 (!!record && !contentDirty)
               }
             >
-              {t("Save form", "حفظ النموذج")}
+              {t("Save draft", "حفظ المسودة")}
             </Button>
             <Button
               type="button"
@@ -1429,6 +1484,7 @@ export function VersionBar({
   actionsOnly?: boolean;
 }) {
   const t = useFormsText();
+  const { publish: canPublish } = useFormsAccess();
   const state = lookups.version_statuses.find(
     (row) => row.code === record.status,
   );
@@ -1441,7 +1497,7 @@ export function VersionBar({
         </span>
       )}
       <div className={actionsOnly ? "forms-action-list" : "forms-inline"}>
-        {record.status === "draft" && (
+        {canPublish && record.status === "draft" && (
           <Button
             type="button"
             disabled={busy || blockPublish}
@@ -1452,7 +1508,7 @@ export function VersionBar({
               : t("Publish", "نشر")}
           </Button>
         )}
-        {record.status === "published" && (
+        {canPublish && record.status === "published" && (
           <>
             <Button
               type="button"

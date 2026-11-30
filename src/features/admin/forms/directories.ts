@@ -58,11 +58,15 @@ export async function bankDirectory(
   scope?: Filters["scope"],
   publishedOnly = false,
 ) {
-  const rows = await latestRecords(formsStore.questions, {
-    scope,
+  const listed = await latestRecords(formsStore.questions, {
+    scope: scope === "both" ? undefined : scope,
     category_id: category && category !== uncategorized ? category : undefined,
     status: publishedOnly ? "published" : undefined,
   });
+  const rows =
+    scope === "both"
+      ? listed.filter((row) => row.usage_scope === "both")
+      : listed;
   return category === uncategorized
     ? (await withCategories(rows)).filter((row) => !row.category_ids.length)
     : rows;

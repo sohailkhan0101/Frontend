@@ -210,22 +210,25 @@ ul.forms-error {
   }
 }
 
-/* Size metadata columns to their content and let the first column take the remaining room. */
+.forms-table-wrap:has(.forms-directory-table) {
+  border-radius: 0;
+  overflow: auto;
+  max-block-size: 55dvh;
+}
 .forms-table-wrap .forms-directory-table {
-  table-layout: auto;
+  table-layout: fixed;
   inline-size: 100%;
-  max-inline-size: none;
 }
 .forms-table-wrap .forms-directory-table th:first-child {
-  width: auto;
+  width: 40%;
 }
-.forms-directory-table :is(th, td):not(:first-child) {
-  inline-size: 1%;
-  white-space: nowrap;
-  overflow-wrap: normal;
+.forms-directory-table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
 }
-.forms-directory-table :is(th, td):first-child {
-  min-inline-size: 10rem;
+.forms-directory-table :is(th, td) {
+  overflow-wrap: anywhere;
 }
 .forms-badge {
   display: inline-block;

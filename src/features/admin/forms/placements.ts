@@ -1,13 +1,15 @@
 import {
   newQuestion,
   type Blueprint,
+  type Lookups,
   type Condition,
   type Question,
 } from "./model";
 import { choice } from "./rules";
 
-export function supportsFollowUps(question: Question) {
-  return choice(question.question_type) || question.question_type === "boolean";
+export function supportsFollowUps(question: Question, lookups: Lookups) {
+  return !!lookups.answer_formats.find((f) => f.code === question.question_type)
+    ?.operators.length;
 }
 
 export type OutlineRow = {
@@ -107,7 +109,7 @@ export function updateTrigger(
 export function addFollowUp(
   blueprint: Blueprint,
   parent: Question,
-  answer: string | boolean,
+  answer: string | boolean | null,
 ) {
   const index = blueprint.questions.findIndex(
     (q) => q.question_key === parent.question_key,
@@ -131,6 +133,8 @@ export function addFollowUp(
       option_key: answer,
       comparison_value: null,
     };
+  } else if (answer === null) {
+    condition = { source_key: parent.question_key, operator: "answered" };
   } else return;
   const group = {
     key: crypto.randomUUID(),

@@ -10,7 +10,7 @@ import {
   pageOf,
   uncategorized,
 } from "./directories";
-import { AttachmentWorkspace } from "./Attachments";
+import { useFormsAccess } from "./access";
 import { Pager } from "./BankPicker";
 import { CategoryEditor, CategoryQuestionsPicker } from "./CategoryEditor";
 import {
@@ -36,7 +36,6 @@ import type {
   Question,
   Scope,
 } from "./model";
-import { preferencesOnly } from "./model";
 import { questionOutline, supportsFollowUps } from "./placements";
 import { ruleIssues } from "./rules";
 import { formsStore, previewAnswers } from "./store";
@@ -53,18 +52,35 @@ export function formsView(value: string | null): View {
     : "forms";
 }
 type Editor =
-  | { kind: "attachments" }
   | { kind: "form"; start?: FormEditorStart }
   | { kind: "question"; settingsOnly?: boolean }
   | { kind: "category"; record?: Category };
 
-export function FormsAdmin({
-  view,
-  initiallyUncategorized,
-}: {
-  view: View;
-  initiallyUncategorized: boolean;
-}) {
+type DirectoryProps = { view: View; initiallyUncategorized: boolean };
+
+export function FormsAdmin(props: DirectoryProps) {
+  const access = useFormsAccess();
+  const t = useFormsText();
+  if (access.loading)
+    return <FormMessage>{t("Loading…", "جارٍ التحميل…")}</FormMessage>;
+  if (access.error)
+    return (
+      <FormMessage error>
+        {t("Unable to load permissions.", "تعذّر تحميل الصلاحيات.")}
+      </FormMessage>
+    );
+  if (!access.manage)
+    return (
+      <FormMessage>
+        {t(
+          "Form management access is required.",
+          "تحتاج إلى صلاحية إدارة النماذج.",
+        )}
+      </FormMessage>
+    );
+  return <AuthoringDirectory {...props} />;
+}
+function AuthoringDirectory({ view, initiallyUncategorized }: DirectoryProps) {
   const t = useFormsText();
   const name = useName();
   const client = useQueryClient();
@@ -78,7 +94,7 @@ export function FormsAdmin({
   const [q, setSearch] = useState("");
   const [scope, setScope] = useState<Scope | "">("");
   const [status, setStatus] = useState<Filters["status"]>();
-  const [library, setLibrary] = useState(true);
+  const [library, setLibrary] = useState(false);
   const [allQuestions, setAllQuestions] = useState(false);
   const [page, setPage] = useState(1);
   const operation = useFormsOperation();
@@ -96,13 +112,14 @@ export function FormsAdmin({
     queryKey: ["dynamic-forms", "forms", scope, library],
     queryFn: () =>
       latestRecords(formsStore.forms, {
-        scope: scope || undefined,
+        scope: scope === "both" ? undefined : scope || undefined,
         library: library || undefined,
       }),
     select: (rows) =>
       pageOf(
         rows.filter(
           (row) =>
+            (scope !== "both" || row.usage_scope === "both") &&
             (!status || row.status === status) &&
             matches(q, row.name_en, row.name_ar, row.title_en, row.title_ar),
         ),
@@ -147,8 +164,6 @@ export function FormsAdmin({
     closeEditor();
     invalidate();
   }
-  if (editor?.kind === "attachments")
-    return <AttachmentWorkspace onClose={closeEditor} />;
   if (editor && (resources.lookups.isError || resources.categories.isError))
     return (
       <section className="forms-workspace forms-stack">
@@ -272,10 +287,10 @@ export function FormsAdmin({
   );
   const labelFor = (
     choices: Lookups[keyof Lookups] | undefined,
-    code: string,
+    code: string | undefined,
   ) => {
     const item = choices?.find((choice) => choice.code === code);
-    return item ? name(item) : "";
+    return item ? name(item) : "—";
   };
   const showUncategorized = matches(q, "Uncategorized", "غير مصنف");
   return (
@@ -342,13 +357,6 @@ export function FormsAdmin({
             </>
           ) : (
             <>
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => setEditor({ kind: "attachments" })}
-              >
-                {t("Role and job attachments", "إرفاقات الأدوار والوظائف")}
-              </Button>
               <Button type="button" onClick={() => setEditor({ kind: "form" })}>
                 <Plus size={16} />
                 {t("New form", "نموذج جديد")}
@@ -389,7 +397,7 @@ export function FormsAdmin({
         >
           {(isBank
             ? [t("Categories", "الفئات"), t("All Questions", "كل الأسئلة")]
-            : [t("Form Library", "مكتبة النماذج"), t("All forms", "كل النماذج")]
+            : [t("All forms", "كل النماذج"), t("Form Library", "مكتبة النماذج")]
           ).map((label, index) => (
             <button
               key={label}
@@ -397,12 +405,12 @@ export function FormsAdmin({
               aria-pressed={
                 isBank
                   ? allQuestions === (index === 1)
-                  : library === (index === 0)
+                  : library === (index === 1)
               }
               onClick={() => {
                 openCategory("");
                 if (isBank) setAllQuestions(index === 1);
-                else setLibrary(index === 0);
+                else setLibrary(index === 1);
               }}
             >
               {label}
@@ -728,14 +736,16 @@ function FormDetailScreen({
         <QuestionFacts question={selectedQuestion} lookups={lookups} />
         <QuestionPreview question={selectedQuestion} />
         {(draft || form.status === "published") &&
-          supportsFollowUps(selectedQuestion) && (
+          supportsFollowUps(selectedQuestion, lookups) && (
             <div>
               <Button
                 type="button"
                 variant="secondary"
                 disabled={
                   disabled ||
-                  (selectedQuestion.question_type !== "boolean" &&
+                  (["single_select", "multi_select"].includes(
+                    selectedQuestion.question_type,
+                  ) &&
                     !selectedQuestion.options.length)
                 }
                 onClick={() =>
@@ -811,25 +821,11 @@ function FormDetailScreen({
                   onAction={(action) => {
                     dismissActions();
                     void operation.run(async () => {
-                      let saved = form;
-                      if (
-                        action === "publish" &&
-                        form.blueprint.eligibility.some(
-                          (rule) => rule.is_strict,
-                        )
-                      ) {
-                        saved = await formsStore.saveForm(
-                          form.version_id,
-                          form.row_version,
-                          preferencesOnly(form.blueprint),
-                        );
-                        onUpdate(saved);
-                      }
                       onUpdate(
                         await formsStore.formAction(
-                          saved.version_id,
+                          form.version_id,
                           action,
-                          saved.row_version,
+                          form.row_version,
                         ),
                       );
                     });
@@ -897,6 +893,25 @@ function FormDetailScreen({
           )}
         </dl>
       </section>
+      {form.blueprint.eligibility.length > 0 && (
+        <section className="forms-card forms-stack">
+          <h2>{t("Eligibility rules", "قواعد الأهلية")}</h2>
+          <dl className="forms-facts">
+            {form.blueprint.eligibility.map((rule, i) => {
+              const mode = lookups.eligibility_modes.find(
+                (item) =>
+                  item.code === (rule.is_strict ? "strict" : "preference"),
+              );
+              return (
+                <div key={i}>
+                  <dt>{mode && name(mode)}</dt>
+                  <dd>{t(rule.failure_message_en, rule.failure_message_ar)}</dd>
+                </div>
+              );
+            })}
+          </dl>
+        </section>
+      )}
       <div className="forms-between">
         <h2>{t("Questions", "الأسئلة")}</h2>
         {draft && (

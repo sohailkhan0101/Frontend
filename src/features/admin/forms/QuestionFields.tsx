@@ -24,13 +24,13 @@ export function QuestionFields({
   onChange,
   lookups,
   references,
-  showSectionHeading = true,
+  placement = true,
 }: {
   question: Question;
   onChange: (value: Question) => void;
   lookups: Lookups;
   references?: References;
-  showSectionHeading?: boolean;
+  placement?: boolean;
 }) {
   const t = useFormsText();
   const set = (values: Partial<Question>) =>
@@ -92,7 +92,7 @@ export function QuestionFields({
         onEn={(help_en) => set({ help_en: help_en || null })}
         onAr={(help_ar) => set({ help_ar: help_ar || null })}
       />
-      {showSectionHeading && (
+      {placement && (
         <div className="forms-stack">
           <Bilingual
             label={[
@@ -117,11 +117,13 @@ export function QuestionFields({
         </div>
       )}
       <div className="forms-inline">
-        <Check
-          label={t("Required answer", "إجابة مطلوبة")}
-          checked={question.is_required}
-          onChange={(is_required) => set({ is_required })}
-        />
+        {placement && (
+          <Check
+            label={t("Required answer", "إجابة مطلوبة")}
+            checked={question.is_required}
+            onChange={(is_required) => set({ is_required })}
+          />
+        )}
         <Check
           label={t("Sensitive answer", "إجابة حساسة")}
           checked={question.is_sensitive}

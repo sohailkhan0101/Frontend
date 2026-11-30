@@ -11,7 +11,6 @@ import {
   lookupsSchema,
   referenceSchema,
   questionSchema,
-  preferencesOnly,
   scopeSchema,
   type Action,
   type Attach,
@@ -28,10 +27,36 @@ import {
 
 const root = "/admin/forms";
 const categoryList = collection(categorySchema, "categories");
+// Version details can omit scope. The directory and creation request supply it.
+const parentScopes = new Map<string, Scope>();
+let scopeGeneration = session.generation();
+function currentScopes() {
+  if (scopeGeneration !== session.generation()) {
+    parentScopes.clear();
+    scopeGeneration = session.generation();
+  }
+  return parentScopes;
+}
+function rememberScope<T extends { id: string; usage_scope: Scope }>(row: T) {
+  currentScopes().set(row.id, row.usage_scope);
+  return row;
+}
+const bankListRow = z
+  .preprocess((raw) => {
+    const row = z
+      .object({ name_en: z.string(), name_ar: z.string() })
+      .passthrough()
+      .safeParse(raw);
+    return row.success
+      ? { text_en: row.data.name_en, text_ar: row.data.name_ar, ...row.data }
+      : raw;
+  }, bankRowSchema)
+  .transform(rememberScope);
+const formListRow = formRowSchema.transform(rememberScope);
 const bankPage = (filters: Filters) =>
-  pagination(bankRowSchema, "questions", filters);
+  pagination(bankListRow, "questions", filters);
 const formPage = (filters: Filters) =>
-  pagination(formRowSchema, "definitions", filters);
+  pagination(formListRow, "definitions", filters);
 // Version detail uses id for the version. Directory rows use id for the parent.
 const versionFields = z
   .object({
@@ -40,38 +65,50 @@ const versionFields = z
     settings: z.object({ usage_scope: scopeSchema.optional() }).passthrough(),
   })
   .passthrough();
-const bankVersion = versionFields
-  .extend({
-    template_id: z.string(),
-    question: questionSchema,
-  })
-  .transform((row) => ({
-    ...row,
-    id: row.template_id,
-    version_id: row.id,
-    usage_scope: row.usage_scope ?? row.settings.usage_scope,
-    text_en: row.question.text_en,
-    text_ar: row.question.text_ar,
-    question_type: row.question.question_type,
-  }));
-const bankDetailResponse = z.preprocess(
-  (input) => bankVersion.safeParse(input).data ?? input,
-  bankDetailSchema,
-);
-const formVersion = versionFields
-  .extend({
-    definition_id: z.string(),
-  })
-  .transform((row) => ({
-    ...row,
-    id: row.definition_id,
-    version_id: row.id,
-    usage_scope: row.usage_scope ?? row.settings.usage_scope,
-  }));
-const formDetailResponse = z.preprocess(
-  (input) => formVersion.safeParse(input).data ?? input,
-  formDetailSchema,
-);
+const bankVersion = (scope?: Scope) =>
+  versionFields
+    .extend({
+      template_id: z.string(),
+      question: questionSchema,
+    })
+    .transform((row) => ({
+      ...row,
+      id: row.template_id,
+      version_id: row.id,
+      usage_scope:
+        row.usage_scope ??
+        row.settings.usage_scope ??
+        scope ??
+        currentScopes().get(row.template_id),
+      text_en: row.question.text_en,
+      text_ar: row.question.text_ar,
+      question_type: row.question.question_type,
+    }));
+const bankDetailResponse = (scope?: Scope) =>
+  z.preprocess(
+    (input) => bankVersion(scope).safeParse(input).data ?? input,
+    bankDetailSchema.transform(rememberScope),
+  );
+const formVersion = (scope?: Scope) =>
+  versionFields
+    .extend({
+      definition_id: z.string(),
+    })
+    .transform((row) => ({
+      ...row,
+      id: row.definition_id,
+      version_id: row.id,
+      usage_scope:
+        row.usage_scope ??
+        row.settings.usage_scope ??
+        scope ??
+        currentScopes().get(row.definition_id),
+    }));
+const formDetailResponse = (scope?: Scope) =>
+  z.preprocess(
+    (input) => formVersion(scope).safeParse(input).data ?? input,
+    formDetailSchema.transform(rememberScope),
+  );
 const pageMeta = z.union([
   z.object({ total: z.number(), page: z.number(), page_size: z.number() }),
   z
@@ -196,11 +233,11 @@ export const formsApi = {
   },
   questions: (params: Filters) => get(questionPath, bankPage(params), params),
   createQuestion: (data: BankCreate) =>
-    write(questionPath, "POST", bankDetailResponse, data),
+    write(questionPath, "POST", bankDetailResponse(data.usage_scope), data),
   question: (id: string) =>
-    get(versionPath(questionPath, id), bankDetailResponse),
+    get(versionPath(questionPath, id), bankDetailResponse()),
   saveQuestion: (id: string, row_version: number, question: Question) =>
-    write(versionPath(questionPath, id), "PATCH", bankDetailResponse, {
+    write(versionPath(questionPath, id), "PATCH", bankDetailResponse(), {
       row_version,
       question,
     }),
@@ -215,20 +252,17 @@ export const formsApi = {
     write(
       versionPath(questionPath, id) + "/" + action,
       "POST",
-      bankDetailResponse,
+      bankDetailResponse(),
       { row_version },
     ),
   forms: (params: Filters) => get(formPath, formPage(params), params),
   createForm: (data: FormCreate) =>
-    write(formPath, "POST", formDetailResponse, {
-      ...data,
-      blueprint: preferencesOnly(data.blueprint),
-    }),
-  form: (id: string) => get(versionPath(formPath, id), formDetailResponse),
+    write(formPath, "POST", formDetailResponse(data.usage_scope), data),
+  form: (id: string) => get(versionPath(formPath, id), formDetailResponse()),
   saveForm: (id: string, row_version: number, blueprint: Blueprint) =>
-    write(versionPath(formPath, id), "PATCH", formDetailResponse, {
+    write(versionPath(formPath, id), "PATCH", formDetailResponse(), {
       row_version,
-      blueprint: preferencesOnly(blueprint),
+      blueprint,
     }),
   formSettings: (id: string, data: FormDetail["settings"]) =>
     write(formPath + "/" + key(id) + "/settings", "PATCH", z.unknown(), data),
@@ -241,7 +275,7 @@ export const formsApi = {
     write(
       versionPath(formPath, id) + "/" + action,
       "POST",
-      formDetailResponse,
+      formDetailResponse(),
       {
         row_version,
         ...(attach && { attach }),
@@ -250,7 +284,7 @@ export const formsApi = {
   library: (scope: Target["scope"], params: Filters) =>
     get(
       root + "/" + scope + "-library",
-      pagination(formRowSchema, "forms", params),
+      pagination(formListRow, "forms", params),
       params,
     ),
   attachments: (target: Target) => get(targetPath(target), attachmentList),

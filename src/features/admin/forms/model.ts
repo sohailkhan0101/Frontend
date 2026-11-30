@@ -126,7 +126,7 @@ export const bankRowSchema = versionSchema.extend({
   created_at: localized,
   text_en: z.string(),
   text_ar: z.string(),
-  question_type: formatSchema,
+  question_type: formatSchema.optional(),
   category_ids: z.array(z.string()).optional(),
   is_active: z.boolean().optional(),
 });
@@ -214,15 +214,6 @@ export type Page<T> = {
   page: number;
   page_size: number;
 };
-export function preferencesOnly(blueprint: Blueprint): Blueprint {
-  return {
-    ...blueprint,
-    eligibility: blueprint.eligibility.map((rule) => ({
-      ...rule,
-      is_strict: false,
-    })),
-  };
-}
 export const blankBlueprint: Blueprint = {
   questions: [],
   groups: [],
