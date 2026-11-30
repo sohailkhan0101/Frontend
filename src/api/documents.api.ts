@@ -3,13 +3,35 @@ import { request } from "./client";
 import { documentSchema, documentTypeSchema } from "../types/worker";
 import type { WorkerDocument } from "../types/worker";
 import { noContent } from "./skills.api";
+const availableType = documentTypeSchema.extend({
+  is_active: z.boolean().optional(),
+  is_deleted: z.boolean().optional(),
+});
+const typeList = z.array(availableType);
+const catalogue = z
+  .union([z.object({ document_types: typeList }), typeList])
+  .transform((response) => ({
+    document_types: (Array.isArray(response)
+      ? response
+      : response.document_types
+    ).filter((type) => type.is_active !== false && type.is_deleted !== true),
+  }));
+
+function loadTypes(search?: string, signal?: AbortSignal) {
+  return request(
+    {
+      url: "/documents/types",
+      params: search ? { search } : undefined,
+      signal,
+    },
+    catalogue,
+    "access",
+  );
+}
 export const documentsApi = {
-  types: () =>
-    request(
-      { url: "/documents/types" },
-      z.object({ document_types: z.array(documentTypeSchema) }),
-      "access",
-    ),
+  types: () => loadTypes(),
+  searchTypes: (search: string, signal?: AbortSignal) =>
+    loadTypes(search, signal),
   list: () =>
     request(
       { url: "/workers/me/documents" },

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { authApi } from "../../../api/auth.api";
 import { completedPages } from "../onboarding-progress";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
@@ -31,7 +31,7 @@ import {
 } from "./about-you.service";
 import { useStepDraft } from "../stepDraft";
 import { session } from "../../../stores/session";
-import type { Identity, WorkerDocument } from "../../../types/worker";
+import type { DocumentType, Identity, WorkerDocument } from "../../../types/worker";
 import type { MessageKey } from "../../../i18n/messages";
 
 // For masked-only responses, reuse the number entered for this revision during this session.
@@ -104,10 +104,15 @@ export function AboutYouEditor() {
     ),
   });
   const values = form.watch();
-  const checkpoint = (next: AboutSnapshot) => {
+  const checkpoint = useCallback((next: AboutSnapshot) => {
     saved.current = next;
     if (mounted.current) setSnapshot(next);
-  };
+  }, []);
+  const includeReportType = useCallback((type: DocumentType) => {
+    const current = saved.current;
+    if (!current) return;
+    checkpoint({...current, types: [...current.types.filter(item => item.id !== type.id), type]});
+  }, [checkpoint]);
   const hydrate = (next: AboutSnapshot) => {
     checkpoint(next);
     form.reset({
@@ -367,6 +372,9 @@ export function AboutYouEditor() {
         <Button onClick={() => void reload()}>{t("retry")}</Button>
       </div>
     );
+  const awaitingReportType = (["disability", "chronic"] as const).some(
+    kind => values[kind] === "yes" && !healthReportType(snapshot, kind)
+  );
   const errors = Object.fromEntries(
     Object.entries(form.formState.errors).map(([key, value]) => [
       key,
@@ -407,6 +415,7 @@ export function AboutYouEditor() {
             <HealthReportUpload
               kind={kind}
               type={healthReportType(snapshot, kind)}
+              onTypeFound={includeReportType}
               documents={snapshot.documents}
               draft={reports[kind]}
               error={reportErrors[kind]}
@@ -429,7 +438,7 @@ export function AboutYouEditor() {
         </Alert>
       )}
       <div className="step-actions">
-        <Button type="submit" disabled={busy || reconcile || cooldown > 0}>
+        <Button type="submit" disabled={busy || reconcile || awaitingReportType || cooldown > 0}>
           {cooldown ? `${t("retry")} (${cooldown}s)` : t("next")}
         </Button>
       </div>

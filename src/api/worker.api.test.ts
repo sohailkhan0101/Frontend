@@ -61,3 +61,50 @@ it("only interprets the documented missing-resource code as an absent identity",
   code = "identity_document_not_found";
   expect(await workerApi.identity()).toBeNull();
 });
+
+it.each(["envelope", "array"])(
+  "reads the chronic upload rules from the worker search response (%s)",
+  async (shape) => {
+    session.set("access", "worker-token", 900);
+    const chronic = {
+      id: "4a8e769d-c1c7-4e0a-b9d2-b5e94f92da2f",
+      code: "chronic_condition_report",
+      name_en: "Chronic condition report",
+      name_ar: "تقرير الحالة المزمنة",
+      description_en: null,
+      description_ar: null,
+      allowed_mime_types: ["application/pdf", "image/jpeg", "image/png"],
+      max_size_bytes: 921600,
+      requires_expiry: false,
+      row_version: 2,
+      is_active: true,
+      is_deleted: false,
+    };
+    http.defaults.adapter = async (config) => {
+      expect(config.url).toBe("/documents/types");
+      expect(config.params).toEqual({ search: "chronic" });
+      expect(config.headers.get("Authorization")).toBe("Bearer worker-token");
+      const rows = [
+        chronic,
+        { ...chronic, is_active: false },
+        { ...chronic, is_deleted: true },
+      ];
+      return {
+        config,
+        status: 200,
+        statusText: "OK",
+        headers: {},
+        data: shape === "array" ? rows : { document_types: rows },
+      };
+    };
+    const { document_types } = await documentsApi.searchTypes("chronic");
+    expect(document_types).toHaveLength(1);
+    expect(document_types[0]).toMatchObject({
+      id: chronic.id,
+      code: chronic.code,
+      max_size_bytes: 921600,
+      allowed_mime_types: chronic.allowed_mime_types,
+      requires_expiry: false,
+    });
+  },
+);

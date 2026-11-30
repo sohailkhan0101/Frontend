@@ -26,6 +26,11 @@ export const aboutYouMessages = {
     "أدخل الأرقام العشرة للهوية الوطنية أو الإقامة.",
   ],
   savedReport: ["Saved report", "تقرير محفوظ"],
+  loadingReportType: ["Loading report upload options…", "جارٍ تحميل خيارات رفع التقرير…"],
+  workerReportTypeMissing: [
+    "This report is missing from the registration upload list. Contact support if it is still missing after retrying.",
+    "هذا التقرير غير موجود في قائمة مستندات التسجيل. تواصل مع الدعم إذا استمرت المشكلة بعد إعادة المحاولة.",
+  ],
   reportTypeUnavailable: [
     "This report type is unavailable. Please try again later.",
     "نوع التقرير غير متاح. يرجى المحاولة لاحقاً.",

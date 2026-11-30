@@ -48,14 +48,18 @@ export function healthReportType(snapshot: AboutSnapshot, kind: ReportKind) {
     snapshot.types.find((type) => type.id === linked.document_type_id);
   if (linkedType) return linkedType;
 
-  const standard = snapshot.types.find(
+  return matchReportType(snapshot.types, kind);
+}
+
+export function matchReportType(types: DocumentType[], kind: ReportKind) {
+  const standard = types.find(
     (type) => type.code === reportCodes[kind],
   );
   if (standard || kind === "disability") return standard;
 
   // Codes can be generated from editable catalogue names. Resolve a uniquely
   // identifiable chronic report, retaining the API's file rules and UUID.
-  const candidates = snapshot.types.filter((type) => {
+  const candidates = types.filter((type) => {
     const text = [type.code, type.name_en, type.name_ar]
       .join(" ")
       .normalize("NFKC")

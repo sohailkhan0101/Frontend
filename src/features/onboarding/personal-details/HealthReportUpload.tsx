@@ -1,6 +1,11 @@
+import { useEffect, useState } from "react";
+import { documentsApi } from "../../../api/documents.api";
+import { apiError, type ApiError } from "../../../api/client";
+import { RegistrationError } from "../../auth/RegistrationError";
+import { matchReportType } from "./about-you.service";
 import { DateField } from "../../../components/forms/DateField";
 import { FileUpload } from "../../../components/forms/FileUpload";
-import { Alert } from "../../../components/ui/primitives";
+import { Alert, Button } from "../../../components/ui/primitives";
 import { usePreferences } from "../../../stores/preferences";
 import { formatFileSize } from "../../../utils/file-validation";
 import type { DocumentType, WorkerDocument } from "../../../types/worker";
@@ -28,23 +33,75 @@ export function validReportFile(file: File, type: DocumentType) {
     )
   );
 }
+function ReportTypeLookup({
+  kind,
+  onFound,
+}: {
+  kind: ReportKind;
+  onFound: (type: DocumentType) => void;
+}) {
+  const { t } = usePreferences();
+  const [attempt, setAttempt] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<ApiError | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+    setError(null);
+    void documentsApi
+      .searchTypes(kind, controller.signal)
+      .then((result) => {
+        if (controller.signal.aborted) return;
+        const type = matchReportType(result.document_types, kind);
+        setLoading(false);
+        if (type) onFound(type);
+      })
+      .catch((problem) => {
+        if (!controller.signal.aborted) {
+          setError(apiError(problem));
+          setLoading(false);
+        }
+      });
+    return () => controller.abort();
+  }, [attempt, kind, onFound]);
+  if (loading) return <p role="status">{t("loadingReportType")}</p>;
+  return (
+    <div className="form-stack">
+      {error ? (
+        <RegistrationError error={error} reveal={false} />
+      ) : (
+        <Alert tone="error">{t("workerReportTypeMissing")}</Alert>
+      )}
+      <Button
+        type="button"
+        variant="secondary"
+        onClick={() => setAttempt((count) => count + 1)}
+      >
+        {t("retry")}
+      </Button>
+    </div>
+  );
+}
+
 export function HealthReportUpload({
   kind,
   type,
   documents,
   draft,
   onChange,
+  onTypeFound,
   error,
 }: {
   kind: ReportKind;
   type?: DocumentType;
   documents: WorkerDocument[];
   draft: ReportDraft;
+  onTypeFound: (type: DocumentType) => void;
   onChange: (draft: ReportDraft) => void;
   error?: string;
 }) {
   const { t } = usePreferences();
-  if (!type) return <Alert tone="error">{t("reportTypeUnavailable")}</Alert>;
+  if (!type) return <ReportTypeLookup kind={kind} onFound={onTypeFound} />;
   const choices = documents.filter(
     (doc) =>
       doc.document_type_id === type.id &&
