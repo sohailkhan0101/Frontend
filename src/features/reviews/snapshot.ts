@@ -16,7 +16,7 @@ export interface Field {
   value: string;
   target?: string;
   educationKey?: EducationKey;
-  file?: { id: string; response?: string };
+  file?: { id: string };
   format: (v: unknown) => string;
   changePaths: string[];
 }
@@ -216,81 +216,5 @@ export function snapshot(
       );
     }
   }
-  list(data.forms).forEach((input, fi) => {
-    const form = obj(input),
-      bp = obj(form.blueprint),
-      answers = obj(form.answers),
-      files = obj(form.files);
-    const group = local(bp, "title", ar) || word("forms", ar);
-    const questions = list(bp.questions).map(obj);
-    const keys = new Set(Object.keys(answers));
-    for (const q of questions) {
-      if (typeof q.question_key === "string" && files[q.question_key])
-        keys.add(q.question_key);
-    }
-    Array.from(keys).forEach((key, index) => {
-      const q = questions.find((q) => q.question_key === key) ?? {};
-      const title =
-        local(q, "text", ar) || (ar ? "سؤال " : "Question ") + (index + 1);
-      const options = list(q.options).map(obj);
-      const render = (v: unknown): string =>
-        Array.isArray(v)
-          ? v.map(render).join(", ") || "—"
-          : local(
-              options.find((o) =>
-                [o.key, o.option_key, o.value_code].includes(v),
-              ) ?? {},
-              "label",
-              ar,
-            ) || format(v);
-      const base = "forms." + String(form.form_id || form.id || fi);
-      fields.push({
-        key: base + ".answers." + key,
-        title,
-        group,
-        value: render(answers[key]),
-        format: render,
-        changePaths: [
-          "forms." + key,
-          base + ".answers." + key,
-          "forms." + fi + ".answers." + key,
-        ],
-      });
-      const byAnswer = list(answers[key])
-        .filter((id) => typeof id === "string" && files[id])
-        .map((id) => ({ id, ...obj(files[id]) }));
-      const uploaded = files[key] ?? byAnswer;
-      const attachments = Array.isArray(uploaded)
-        ? uploaded
-        : Object.entries(obj(uploaded)).map(([id, meta]) => ({
-            id,
-            ...obj(meta),
-          }));
-      attachments.forEach((f) => {
-        const item = obj(f),
-          id = String(item.id || item.file_id || "");
-        if (id && typeof form.response_id === "string")
-          fields.push({
-            key: base + ".files." + key + "." + id,
-            title,
-            group,
-            target:
-              typeof item.document_id === "string"
-                ? item.document_id
-                : undefined,
-            value: String(item.original_filename || item.filename || title),
-            file: { id, response: form.response_id },
-            format: render,
-            changePaths: [
-              base + ".files." + key,
-              "forms." + fi + ".files." + key,
-              "forms." + key,
-              base + ".answers." + key,
-              "forms." + fi + ".answers." + key,
-            ],
-          });
-      });
-    });
-  });
   return fields;
 }

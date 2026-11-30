@@ -44,7 +44,6 @@ import { editableLinks } from "./roleAssociations";
 import { RoleLinks } from "./RoleLinks";
 import { Editor, type Operation, type Choices } from "./Editor";
 import { getPreviewCatalogue } from "./preview";
-import { AttachedForms } from "../forms/Attachments";
 
 export function Taxonomy() {
   const auth = useSession();
@@ -469,7 +468,6 @@ function Screen({
               ))}
               <RoleLinks links={detail.data.links} ar={ar} />
             </dl>
-            <AttachedForms target={{ scope: "role", id: role!, label: title }} />
           </div>
         )}
         {showList && (

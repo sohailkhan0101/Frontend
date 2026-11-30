@@ -19,7 +19,6 @@ import { Button } from "../../../components/ui/primitives";
 import { displayDate } from "../../../utils/date-format";
 import { FormMessage, useFormsText, useName } from "../forms/fields";
 import { Pager } from "../forms/BankPicker";
-import { AttachedForms } from "../forms/Attachments";
 import { draftFrom, live, size, type Kind, type Entry } from "./data";
 import { previewStore } from "./preview";
 import { DraftEditor } from "./Editor";
@@ -173,7 +172,6 @@ type Screen = {
   kind: Kind;
   id?: string;
   editing?: boolean;
-  forms?: boolean;
   parent?: Entry;
 };
 function Workspace({
@@ -225,17 +223,15 @@ function Workspace({
   if (row)
     crumbs.push({
       label: title(row),
-      screen: { ...screen, editing: false, forms: false },
+      screen: { ...screen, editing: false },
     });
-  if (screen.forms || screen.editing)
+  if (screen.editing)
     crumbs.push({
-      label: screen.forms
-        ? t("Question forms", "نماذج الأسئلة")
-        : screen.id
-          ? t("Edit", "تحرير")
-          : screen.kind === "jobs"
-            ? t("Add job", "إضافة وظيفة")
-            : t("Create event", "إنشاء فعالية"),
+      label: screen.id
+        ? t("Edit", "تحرير")
+        : screen.kind === "jobs"
+          ? t("Add job", "إضافة وظيفة")
+          : t("Create event", "إنشاء فعالية"),
       screen,
     });
   const nav = (
@@ -332,77 +328,55 @@ function Workspace({
       {nav}
       <header className="admin-staff-heading tax-heading">
         <div className="tax-title">
-          <h1>
-            {screen.forms ? t("Question forms", "نماذج الأسئلة") : title(row)}
-          </h1>
-          {!screen.forms && (
-            <div className="forms-inline">
-              {!event && (
-                <Button
-                  variant="secondary"
-                  onClick={() => go({ ...screen, forms: true })}
-                >
-                  {t("Question forms", "نماذج الأسئلة")}
-                </Button>
-              )}
-              <Button onClick={() => go({ ...screen, editing: true })}>
-                {t("Edit", "تحرير")}
-              </Button>
-            </div>
-          )}
+          <h1>{title(row)}</h1>
+          <Button onClick={() => go({ ...screen, editing: true })}>
+            {t("Edit", "تحرير")}
+          </Button>
         </div>
       </header>
-      {screen.forms ? (
-        <AttachedForms
-          target={{ scope: "job", id: row.id, label: title(row) }}
-        />
-      ) : (
-        <>
-          <Details
-            row={row}
-            event={event}
-            status={status(row.publication_status)}
+      <Details
+        row={row}
+        event={event}
+        status={status(row.publication_status)}
+      />
+      {!event &&
+        canPublish &&
+        ["draft", "scheduled"].includes(row.publication_status) && (
+          <DetailsPublication
+            key={row.id}
+            job={row}
+            preview={preview}
+            reload={() => detail.refetch()}
+            saved={(updated) => {
+              cache.setQueryData(["posting", "jobs", row.id], updated);
+              void cache.invalidateQueries({ queryKey: ["directory"] });
+            }}
           />
-          {!event &&
-            canPublish &&
-            ["draft", "scheduled"].includes(row.publication_status) && (
-              <DetailsPublication
-                key={row.id}
-                job={row}
-                preview={preview}
-                reload={() => detail.refetch()}
-                saved={(updated) => {
-                  cache.setQueryData(["posting", "jobs", row.id], updated);
-                  void cache.invalidateQueries({ queryKey: ["directory"] });
+        )}
+      {event && (
+        <>
+          <div>
+            <Button
+              variant="secondary"
+              aria-expanded={jobsOpen}
+              aria-controls={jobsId}
+              onClick={() => setJobsOpen((open) => !open)}
+            >
+              {jobsOpen
+                ? t("Hide jobs", "إخفاء الوظائف")
+                : t("See jobs", "عرض الوظائف")}
+              <ChevronDown
+                size={16}
+                aria-hidden="true"
+                style={{
+                  transform: jobsOpen ? "rotate(180deg)" : undefined,
                 }}
               />
-            )}
-          {event && (
-            <>
-              <div>
-                <Button
-                  variant="secondary"
-                  aria-expanded={jobsOpen}
-                  aria-controls={jobsId}
-                  onClick={() => setJobsOpen((open) => !open)}
-                >
-                  {jobsOpen
-                    ? t("Hide jobs", "إخفاء الوظائف")
-                    : t("See jobs", "عرض الوظائف")}
-                  <ChevronDown
-                    size={16}
-                    aria-hidden="true"
-                    style={{
-                      transform: jobsOpen ? "rotate(180deg)" : undefined,
-                    }}
-                  />
-                </Button>
-              </div>
-              <div id={jobsId} hidden={!jobsOpen}>
-                {jobsOpen && directory("jobs", row)}
-              </div>
-            </>
-          )}
+            </Button>
+          </div>
+          <div id={jobsId} hidden={!jobsOpen}>
+            {jobsOpen && directory("jobs", row)}
+          </div>
         </>
       )}
     </div>

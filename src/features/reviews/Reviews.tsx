@@ -14,6 +14,8 @@ import { previewLocations } from "../../development/fixtures/locations";
 import { referenceDataApi } from "../../api/reference-data.api";
 import {
   reviewsApi,
+  reviewChanges,
+  reviewCorrections,
   word,
   statuses,
   type Scope,
@@ -266,6 +268,8 @@ function ReviewDetail({
     enabled: view === "changes" && !!r,
     queryFn: () => store.read(row.id, "changes", r!.submission_id),
   });
+  const changes = reviewChanges(diff.data?.changes ?? null);
+  const corrections = reviewCorrections(r?.corrections ?? []);
   const data = r?.submitted_details ?? {},
     role = obj(data.role ?? data.role_preference),
     roleId = String(role.taxonomy_role_id || role.id || "");
@@ -354,7 +358,7 @@ function ReviewDetail({
     queryKey: ["previous-review", row.id, previousId],
     enabled:
       view === "changes" &&
-      !!diff.data?.changes?.length &&
+      changes.length > 0 &&
       !!r &&
       r.revision > 1 &&
       !!previousId &&
@@ -640,7 +644,7 @@ function ReviewDetail({
               <p>{problem(diff.error, ar)}</p>
             ) : diff.isPending ? (
               <p>{t(ar, "Loading…", "جارٍ التحميل…")}</p>
-            ) : !diff.data.changes?.length ? (
+            ) : !changes.length ? (
               <p>
                 {diff.data.changes === null
                   ? t(
@@ -652,7 +656,7 @@ function ReviewDetail({
               </p>
             ) : (
               <SubmissionChanges
-                changes={diff.data.changes}
+                changes={changes}
                 fields={fields}
                 priorFields={priorFields}
                 submission={r.submission_id}
@@ -662,11 +666,11 @@ function ReviewDetail({
                 ar={ar}
               />
             )}
-            {view !== "history" && !!r.corrections.length && (
+            {view !== "history" && corrections.length > 0 && (
               <section>
                 <h2>{t(ar, "Correction instructions", "تعليمات التعديل")}</h2>
                 <ul>
-                  {r.corrections.map((c, i) => (
+                  {corrections.map((c, i) => (
                     <li key={i}>
                       {correctionLabel(c)} · {c.instruction}
                     </li>

@@ -10,6 +10,7 @@ import {
   pageOf,
   uncategorized,
 } from "./directories";
+import { AttachmentWorkspace } from "./Attachments";
 import { Pager } from "./BankPicker";
 import { CategoryEditor, CategoryQuestionsPicker } from "./CategoryEditor";
 import {
@@ -52,6 +53,7 @@ export function formsView(value: string | null): View {
     : "forms";
 }
 type Editor =
+  | { kind: "attachments" }
   | { kind: "form"; start?: FormEditorStart }
   | { kind: "question"; settingsOnly?: boolean }
   | { kind: "category"; record?: Category };
@@ -145,6 +147,8 @@ export function FormsAdmin({
     closeEditor();
     invalidate();
   }
+  if (editor?.kind === "attachments")
+    return <AttachmentWorkspace onClose={closeEditor} />;
   if (editor && (resources.lookups.isError || resources.categories.isError))
     return (
       <section className="forms-workspace forms-stack">
@@ -338,6 +342,13 @@ export function FormsAdmin({
             </>
           ) : (
             <>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => setEditor({ kind: "attachments" })}
+              >
+                {t("Role and job attachments", "إرفاقات الأدوار والوظائف")}
+              </Button>
               <Button type="button" onClick={() => setEditor({ kind: "form" })}>
                 <Plus size={16} />
                 {t("New form", "نموذج جديد")}

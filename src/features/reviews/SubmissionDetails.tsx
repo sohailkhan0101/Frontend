@@ -24,7 +24,6 @@ const steps = [
       "work_preferences",
       "role",
       "role_preference",
-      "forms",
       "languages",
       "education",
       "educations",
@@ -52,11 +51,8 @@ function EvidencePreview({
 }: Evidence & { submission: string; field: Field; name: string }) {
   const file = field.file!;
   const loadFile = useCallback(
-    () =>
-      file.response
-        ? store.formFile(file.response, file.id)
-        : store.document(reviewId, file.id, submission),
-    [store, reviewId, submission, file.response, file.id],
+    () => store.document(reviewId, file.id, submission),
+    [store, reviewId, submission, file.id],
   );
   return (
     <DocumentPreview
@@ -118,7 +114,7 @@ export function SubmissionDetails({
                               {...evidence}
                               submission={submission}
                               field={f}
-                              name={f.file.response ? f.value : f.title}
+                              name={f.title}
                             />
                           ) : (
                             <bdi>{f.value}</bdi>
@@ -195,7 +191,7 @@ export function SubmissionChanges({
                     {...evidence}
                     submission={version}
                     field={f}
-                    name={f.file?.response ? f.value : f.format(value)}
+                    name={f.format(value)}
                   />
                 ));
               return (

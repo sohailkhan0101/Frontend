@@ -67,6 +67,16 @@ const notification = z.object({
 export type QueueItem = z.infer<typeof queueItem>;
 export type Review = z.infer<typeof detail>;
 export type Correction = z.infer<typeof correction>;
+export function reviewCorrections(corrections: Correction[]) {
+  return corrections.filter(
+    ({ field_key }) => field_key.split(".")[0] !== "forms",
+  );
+}
+export function reviewChanges(changes: Review["changes"]) {
+  return (
+    changes?.filter(({ path }) => path[0]?.split(".")[0] !== "forms") ?? []
+  );
+}
 export type Decision = "start" | "approve" | "request-changes";
 export type Filters = {
   scope: Scope;
@@ -125,19 +135,6 @@ export const reviewsApi = {
       z.instanceof(Blob),
       "access",
     ),
-  formFile: (response: string, file: string) =>
-    request(
-      {
-        url:
-          "/admin/form-responses/" +
-          encodeURIComponent(response) +
-          "/files/" +
-          encodeURIComponent(file),
-        responseType: "blob",
-      },
-      z.instanceof(Blob),
-      "access",
-    ),
   bank: (worker: string) =>
     request(
       {
@@ -178,7 +175,7 @@ export const reviewsApi = {
 };
 export type AdminStore = Pick<
   typeof reviewsApi,
-  "queue" | "read" | "decide" | "document" | "formFile"
+  "queue" | "read" | "decide" | "document"
 >;
 export const words: Record<string, [string, string]> = {
   profile: ["Profile review", "مراجعة الملف"],

@@ -7,11 +7,109 @@ import {
   useEditorResources,
   useFormsOperation,
 } from "./Editors";
-import { Check, FormMessage, useFormsText, useName } from "./fields";
+import { Check, Dropdown, FormMessage, useFormsText, useName } from "./fields";
 import { formsStore } from "./store";
-import type { FormDetail, Target } from "./model";
+import type { FormDetail, Target, TargetScope } from "./model";
 
-export function AttachedForms({ target }: { target: Target }) {
+export function AttachmentWorkspace({ onClose }: { onClose: () => void }) {
+  const t = useFormsText();
+  const name = useName();
+  const [scope, setScope] = useState<TargetScope>("role");
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [target, setTarget] = useState<Target>();
+  const results = useQuery({
+    enabled: !target,
+    queryKey: ["dynamic-forms", "targets", scope, search, page],
+    queryFn: () => formsStore.targets(scope, search, page),
+  });
+  return (
+    <section className="forms-workspace forms-stack">
+      <div className="forms-between">
+        <h1>{t("Role and job attachments", "إرفاقات الأدوار والوظائف")}</h1>
+        <Button
+          type="button"
+          variant="secondary"
+          onClick={target ? () => setTarget(undefined) : onClose}
+        >
+          {target
+            ? t("Choose another role or job", "اختيار دور أو وظيفة أخرى")
+            : t("Back to forms", "العودة إلى النماذج")}
+        </Button>
+      </div>
+      {target ? (
+        <AttachedForms key={target.id} target={target} />
+      ) : (
+        <>
+          <div className="forms-grid">
+            <Dropdown
+              label={t("Attach to", "إرفاق إلى")}
+              value={scope}
+              items={[
+                { value: "role", label: t("Occupational role", "دور مهني") },
+                { value: "job", label: t("Job", "وظيفة") },
+              ]}
+              onChange={(value) => {
+                if (value) setScope(value);
+                setSearch("");
+                setPage(1);
+              }}
+            />
+            <label className="forms-field">
+              {t("Search by name", "البحث بالاسم")}
+              <input
+                type="search"
+                value={search}
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  setPage(1);
+                }}
+              />
+            </label>
+          </div>
+          {results.isPending && (
+            <FormMessage>{t("Loading…", "جارٍ التحميل…")}</FormMessage>
+          )}
+          {results.isError && (
+            <FormMessage error>
+              {t("Unable to load the list.", "تعذّر تحميل القائمة.")}
+            </FormMessage>
+          )}
+          {results.data?.items.length === 0 && (
+            <FormMessage>
+              {t("No matching entries.", "لا توجد نتائج مطابقة.")}
+            </FormMessage>
+          )}
+          <ul className="forms-results">
+            {results.data?.items.map((row) => (
+              <li key={row.id}>
+                <Button
+                  variant="secondary"
+                  type="button"
+                  onClick={() =>
+                    setTarget({ scope, id: row.id, label: name(row) })
+                  }
+                >
+                  {name(row)}
+                </Button>
+              </li>
+            ))}
+          </ul>
+          {results.data && (
+            <Pager
+              page={page}
+              total={results.data.total}
+              size={results.data.page_size}
+              onChange={setPage}
+            />
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+function AttachedForms({ target }: { target: Target }) {
   const t = useFormsText();
   const name = useName();
   const client = useQueryClient();

@@ -4,6 +4,7 @@ import passportImage from "./samples/passport.png";
 import ibanImage from "./samples/iban-certificate.png";
 import { ApiError } from "../../api/client";
 import {
+  reviewCorrections,
   type AdminStore,
   type Review,
   type QueueItem,
@@ -333,11 +334,6 @@ export const previewReviews: AdminStore = {
     if (!response.ok) throw new ApiError("missing", response.status);
     return response.blob();
   },
-  async formFile() {
-    return new Blob(["Sample questionnaire attachment."], {
-      type: "text/plain",
-    });
-  },
 };
 
 // The worker preview follows Ahmed's profile and additional roles in this browser session.
@@ -388,7 +384,9 @@ export const previewWorker = {
               h.to_status === "approved"
                 ? "Review approved"
                 : "Corrections requested",
-            message: r.corrections.map((c) => c.instruction).join(" "),
+            message: reviewCorrections(r.corrections)
+              .map((c) => c.instruction)
+              .join(" "),
             created_at: h.occurred_at,
           })),
       )

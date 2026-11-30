@@ -1,4 +1,3 @@
-import { RegistrationQuestions } from "../../reviews/WorkerReviews";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ShieldCheck, FileText, Check } from "lucide-react";
@@ -61,7 +60,6 @@ function ReviewEditor() {
         navigate("/profile", { replace: true });
     });
   useEffect(reload, []);
-  const [questions,setQuestions]=useState(false);
   const allSelected = REVIEW_CONSENT_KEYS.every((key) => !!checks[key]);
   const someSelected = REVIEW_CONSENT_KEYS.some((key) => !!checks[key]);
   const agreed = allSelected;
@@ -131,7 +129,6 @@ function ReviewEditor() {
                 : undefined
             }
           />
-          {data.editable && data.role_preference && <Card>{questions?<RegistrationQuestions roleId={data.role_preference.taxonomy_role_id} back={()=>setQuestions(false)} done={()=>{setQuestions(false);reload();}}/>:<Button variant="secondary" onClick={()=>setQuestions(true)}>{locale==="ar"?"مراجعة أسئلة الدور":"Review role questions"}</Button>}</Card>}
           <Card className="consent-card registration-checklist">
             <div className="section-title">
               <ShieldCheck size={21} />
@@ -178,7 +175,7 @@ function ReviewEditor() {
               </Button>
               <Button
                 disabled={
-                  questions || !agreed || !data.can_submit || !data.editable || task.blocked
+                  !agreed || !data.can_submit || !data.editable || task.blocked
                 }
                 onClick={() => setConfirm(true)}
               >

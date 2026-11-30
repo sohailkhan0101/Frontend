@@ -1,7 +1,7 @@
 import { it, expect, afterEach } from "vitest";
 import { snapshot } from "./snapshot";
 import { skillsApi } from "../../api/skills.api";
-import { reviewsApi } from "./data";
+import { reviewCorrections, reviewChanges, reviewsApi } from "./data";
 import { session } from "../../stores/session";
 import { http } from "../../api/client";
 const adapter = http.defaults.adapter;
@@ -30,8 +30,8 @@ it("keeps identity evidence bound to its submitted document while other profile 
     file: { id: "worker-document" },
   });
 });
-it("renders pinned bilingual question and option labels and names the same field for differences", () => {
-  const [f] = snapshot(
+it("omits attached form answers, changes and instructions from reviews", () => {
+  const fields = snapshot(
     {
       forms: [
         {
@@ -54,13 +54,29 @@ it("renders pinned bilingual question and option labels and names the same field
     },
     true,
   );
-  expect(f).toMatchObject({
-    title: "هل أنت متاح؟",
-    value: "نعم",
-    group: "التوفر",
-    key: "forms.saved-form.answers.weekends",
-  });
-  expect(f.changePaths).toContain("forms.weekends");
+  expect(fields).toEqual([]);
+  const roleChange = {
+    path: ["role", "experience_years"],
+    before: 1,
+    after: 2,
+  };
+  expect(
+    reviewChanges([
+      roleChange,
+      { path: ["forms", "weekends"], before: [], after: ["choice"] },
+    ]),
+  ).toEqual([roleChange]);
+  const roleCorrection = {
+    field_key: "experience_years",
+    instruction: "Check the year",
+  };
+  expect(
+    reviewCorrections([
+      roleCorrection,
+      { field_key: "forms", instruction: "Check availability" },
+      { field_key: "forms.question.weekends", instruction: "Check weekends" },
+    ]),
+  ).toEqual([roleCorrection]);
 });
 it("sends only the inspected revision and selected corrections", async () => {
   session.set("access", "test", 3600);
