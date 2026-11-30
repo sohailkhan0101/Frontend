@@ -1,3 +1,4 @@
+import { AdminPagination } from "../AdminPagination";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "../../../components/ui/primitives";
@@ -301,30 +302,11 @@ export function Pager({
   size: number;
   onChange: (page: number) => void;
 }) {
-  const t = useFormsText();
   const pages = Math.max(1, Math.ceil(total / size));
   if (pages === 1 && page === 1) return null;
   return (
     <div className="forms-inline forms-pagination">
-      <Button
-        type="button"
-        variant="secondary"
-        disabled={page <= 1}
-        onClick={() => onChange(page - 1)}
-      >
-        {t("Previous", "السابق")}
-      </Button>
-      <span>
-        {t("Page", "صفحة")} {page} / {pages}
-      </span>
-      <Button
-        type="button"
-        variant="secondary"
-        disabled={page >= pages}
-        onClick={() => onChange(page + 1)}
-      >
-        {t("Next", "التالي")}
-      </Button>
+      <AdminPagination page={page} pages={pages} onChange={onChange} />
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { AdminPagination } from "../AdminPagination";
 import { useEffect, useState } from "react";
 import {
   QueryClient,
@@ -11,7 +12,6 @@ import {
   ArrowLeft,
   Pencil,
   Trash2,
-  ChevronLeft,
   ChevronRight,
   Plus,
   Search,
@@ -662,34 +662,7 @@ function Screen({
                   ))}
                 </Select>
               </div>
-              <nav aria-label={t("Pagination", "ترقيم الصفحات")}>
-                <button
-                  disabled={page <= 1}
-                  aria-label={t("Previous", "السابق")}
-                  onClick={() => setPage(page - 1)}
-                >
-                  <ChevronLeft size={15} />
-                </button>
-                {[...new Set([1, page - 1, page, page + 1, pages])]
-                  .filter((n) => n >= 1 && n <= pages)
-                  .sort((a, b) => a - b)
-                  .map((n) => (
-                    <button
-                      key={n}
-                      aria-current={n === page ? "page" : undefined}
-                      onClick={() => setPage(n)}
-                    >
-                      {n}
-                    </button>
-                  ))}
-                <button
-                  disabled={page >= pages}
-                  aria-label={t("Next", "التالي")}
-                  onClick={() => setPage(page + 1)}
-                >
-                  <ChevronRight size={15} />
-                </button>
-              </nav>
+              <AdminPagination page={page} pages={pages} onChange={setPage} />
             </footer>
           </>
         )}

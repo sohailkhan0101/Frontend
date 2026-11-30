@@ -1,7 +1,8 @@
+import { AdminPagination } from "./AdminPagination";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Select } from "../../components/ui/Select";
 import { Dialog } from "../../components/ui/primitives";
-import { Search, Plus, ChevronLeft, ChevronRight } from "lucide-react";
+import { Search, Plus } from "lucide-react";
 import { Link } from "react-router-dom";
 import {
   staffApi,
@@ -481,36 +482,7 @@ function StaffForm({ preview }: { preview: boolean }) {
             ))}
           </Select>
         </div>
-        <nav aria-label={ar ? "صفحات الحسابات" : "Staff directory pages"}>
-          <button
-            aria-label={ar ? "السابق" : "Previous page"}
-            disabled={page === 1}
-            onClick={() => setPage(page - 1)}
-          >
-            <ChevronLeft size={16} />
-          </button>
-          {Array.from(
-            { length: Math.min(5, pages) },
-            (_, index) => Math.max(1, Math.min(page - 2, pages - 4)) + index,
-          ).map((number) => (
-            <button
-              type="button"
-              key={number}
-              onClick={() => setPage(number)}
-              aria-label={ar ? `الصفحة ${number}` : `Page ${number}`}
-              aria-current={page === number ? "page" : undefined}
-            >
-              {number.toLocaleString(locale)}
-            </button>
-          ))}
-          <button
-            aria-label={ar ? "التالي" : "Next page"}
-            disabled={page === pages}
-            onClick={() => setPage(page + 1)}
-          >
-            <ChevronRight size={16} />
-          </button>
-        </nav>
+        <AdminPagination page={page} pages={pages} onChange={setPage} />
       </footer>
     </section>
   );

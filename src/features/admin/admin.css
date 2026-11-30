@@ -85,14 +85,14 @@
 .admin-staff form { display: grid; gap: 18px; max-width: 32rem; margin-top: 24px; }
 .admin-staff label { display: grid; gap: 6px; font-weight: 600; }
 .admin-staff input, .admin-staff select, .staff-search input { font: inherit; font-weight: 400; min-width: 0; padding: 10px 12px; color: var(--text); border: 1px solid var(--border); border-radius: var(--field-radius); background: var(--surface); }
-.admin-staff .admin-create, .staff-pagination nav button { justify-self: start; padding: 10px 18px; border: 1px solid var(--border); border-radius: var(--field-radius); cursor: pointer; }
+.admin-staff .admin-create, .staff-pagination nav button, .admin-pagination button { justify-self: start; padding: 10px 18px; border: 1px solid var(--border); border-radius: var(--field-radius); cursor: pointer; }
 .admin-staff .admin-create { background: var(--primary); color: white; font-weight: 600; }
 .admin-staff [role="alert"] { color: var(--error); }
 .admin-staff-heading { padding-block-end: 16px; border-block-end: 1px solid var(--border); }
 .admin-staff-heading h1 { margin: 0; font-size: clamp(24px, 2.5vw, 30px); line-height: 1.2; }
 .admin-main .admin-staff-heading p { margin-block-start: 4px; }
 .admin-main .admin-staff { display: flex; flex-direction: column; flex: 1; min-height: 0; margin-top: 18px; padding: 0; border: 0; background: transparent; }
-.staff-tools, .staff-pagination, .staff-pagination nav, .staff-tools .admin-create { display: flex; align-items: center; gap: 8px; }
+.staff-tools, .staff-pagination, .staff-pagination nav, .admin-pagination, .staff-tools .admin-create { display: flex; align-items: center; gap: 8px; }
 .staff-tools, .staff-pagination { justify-content: space-between; }
 .staff-tools { flex: none; gap: 12px; margin-bottom: 8px; }
 .staff-tools .admin-create { flex: none; min-height: 44px; white-space: nowrap; }
@@ -106,12 +106,12 @@
 .staff-table th:first-child { width: 60%; }
 .staff-table th { background: var(--lav-100); font-size: 13px; }
 .staff-pagination { flex: none; border-top: 1px solid var(--border); padding-top: 12px; font-size: 13px; color: var(--secondary); }
-.staff-pagination nav button { min-width: 30px; min-height: 30px; display: grid; place-items: center; padding: 7px; background: var(--surface); }
+.staff-pagination nav button, .admin-pagination button { min-width: 30px; min-height: 30px; display: grid; place-items: center; padding: 7px; background: var(--surface); }
 .admin-staff button:disabled { opacity: .5; cursor: default; }
-[dir="rtl"] .staff-pagination svg { transform: scaleX(-1); }
+[dir="rtl"] .admin-pagination svg { transform: scaleX(-1); }
 
-.staff-pagination button[aria-current="page"] { background: var(--brand-soft); border-color: var(--primary); color: var(--primary); font-weight: 600; }
-.staff-pagination nav { flex-wrap: wrap; justify-content: flex-end; }
+.admin-pagination button[aria-current="page"] { background: var(--brand-soft); border-color: var(--primary); color: var(--primary); font-weight: 600; }
+.staff-pagination nav, .admin-pagination { flex-wrap: wrap; justify-content: flex-end; }
 
 .staff-pagination { flex-wrap: wrap; }
 .staff-pagination nav { margin-inline-start: auto; }
@@ -204,3 +204,5 @@ dialog:has(.tax-form[data-role-editor="true"]) { max-width:min(52rem, calc(100vw
 .tax-detail .tax-alternative-names { grid-column:1 / -1; }
 .tax-directory .tax-table[data-collection="roles"] th:first-child { width:13%; }
 .tax-table[data-collection="categories"] th:nth-child(2) { width:38%; }
+
+.admin-pagination button:disabled { opacity: .5; cursor: default; }
