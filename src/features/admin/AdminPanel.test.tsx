@@ -1,9 +1,11 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { PreferencesProvider } from "../../stores/preferences";
 import { AdminRoute } from "./AdminRoute";
 import { AdminPanel } from "./AdminPanel";
+
+vi.mock("../../app/guestPreview", () => ({ guestPreview: true }));
 
 function renderRoute(path: string, element = <AdminPanel />) {
   return renderToStaticMarkup(
