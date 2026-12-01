@@ -168,64 +168,66 @@ export function AccountShell({
         </div>
       </header>
 
-      {/* Scrollable Container with Full Width / Responsive Content */}
-      {(() => {
-        const isFullWidth =
-          fullWidth ??
-          (location.pathname.startsWith("/onboarding") ||
-            profile ||
-            location.pathname === "/confirmation");
+      <div className="reg-page-body">
+        <LanguageSilkStrands />
+        {/* Scrollable Container with Full Width / Responsive Content */}
+        {(() => {
+          const isFullWidth =
+            fullWidth ??
+            (location.pathname.startsWith("/onboarding") ||
+              profile ||
+              location.pathname === "/confirmation");
 
-        return (
-          <div className="reg-main-column" ref={scroll}>
-            <LanguageSilkStrands />
-            <div
-              className={`reg-flow-wrap ${isFullWidth ? "reg-flow-wrap--full" : ""}`}
-            >
-              {/* Stepper or Header above the card - kept to original 680px length */}
-              {contentHeader && (
-                <div className="reg-stepper-wrapper">
-                  {contentHeader}
-                </div>
-              )}
-
-              {/* Sidebar / Navigation area if passed (e.g. Profile navigation) */}
-              {sidebar && <div className="reg-sidebar-area">{sidebar}</div>}
-
-              {/* Form Card (Full width on onboarding, centered on auth) */}
-              <main
-                id="main-content"
-                className={`reg-form-card ${
-                  profile
-                    ? "profile-main"
-                    : registration || sidebar
-                      ? "onboarding-main"
-                      : "auth-main"
-                } ${isFullWidth ? "reg-form-card--full" : ""}`}
+          return (
+            <div className="reg-main-column" ref={scroll}>
+              <div
+                className={`reg-flow-wrap ${isFullWidth ? "reg-flow-wrap--full" : ""}`}
               >
-                <RegistrationError error={task.error} />
-                {children}
-              </main>
-            </div>
-          </div>
-        );
-      })()}
+                {/* Stepper or Header above the card - kept to original 680px length */}
+                {contentHeader && (
+                  <div className="reg-stepper-wrapper">
+                    {contentHeader}
+                  </div>
+                )}
 
-      <footer className="reg-footer">
-        <span>
-          © {new Date().getFullYear()}{" "}
-          {locale === "ar"
-            ? "مطلوب · ليجند إيفينتس"
-            : "Matloob · Legend Events"}
-        </span>
-        <button
-          type="button"
-          onClick={() => setHelp(true)}
-          className="reg-footer-help"
-        >
-          {t("help")}
-        </button>
-      </footer>
+                {/* Sidebar / Navigation area if passed (e.g. Profile navigation) */}
+                {sidebar && <div className="reg-sidebar-area">{sidebar}</div>}
+
+                {/* Form Card (Full width on onboarding, centered on auth) */}
+                <main
+                  id="main-content"
+                  className={`reg-form-card ${
+                    profile
+                      ? "profile-main"
+                      : registration || sidebar
+                        ? "onboarding-main"
+                        : "auth-main"
+                  } ${isFullWidth ? "reg-form-card--full" : ""}`}
+                >
+                  <RegistrationError error={task.error} />
+                  {children}
+                </main>
+              </div>
+            </div>
+          );
+        })()}
+
+        <footer className="reg-footer">
+          <span>
+            © {new Date().getFullYear()}{" "}
+            {locale === "ar"
+              ? "مطلوب · ليجند إيفينتس"
+              : "Matloob · Legend Events"}
+          </span>
+          <button
+            type="button"
+            onClick={() => setHelp(true)}
+            className="reg-footer-help"
+          >
+            {t("help")}
+          </button>
+        </footer>
+      </div>
 
       {/* Help Dialog */}
       <Dialog open={help} onClose={() => setHelp(false)} title={t("help")}>

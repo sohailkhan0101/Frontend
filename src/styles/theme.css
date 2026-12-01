@@ -6497,6 +6497,15 @@ dialog p {
   background: #f0f1f8;
 }
 
+.reg-page-body {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
 /* Centered / Full Width Flow Layout */
 .reg-main-column,
 .reg-shell-page .reg-main-column {
@@ -6748,6 +6757,9 @@ dialog p {
 
 /* Calm Footer */
 .reg-footer {
+  position: relative;
+  background: linear-gradient(to bottom, transparent, rgb(250 248 252 / 78%));
+  text-shadow: 0 0 3px var(--page-bg);
   flex: none;
   display: flex;
   justify-content: space-between;

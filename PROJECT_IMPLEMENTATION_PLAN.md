@@ -102,7 +102,7 @@ The module IDs are stable planning identifiers. Each module can be implemented i
 
 **User and staff journeys.**
 
-- Account and onboarding pages place copyright and help at opposite ends of the page footer. Single-card account screens center the form between the header and footer when space allows.
+- Account and onboarding pages place copyright and help at opposite ends of the page footer. The ribbon spans the content and footer, with a translucent fade behind the footer text. Single-card account screens center the form between the header and footer when space allows.
 - First visits to any route show the splash and language choice before opening the original URL. The tab retains preferred_locale. Registration sets the locale cookie and updates the account with its bearer before requesting the verification email.
 - Email/password registration creates a pending account and a tab-scoped registration session.
 - Email and phone verification support correction and resend cooldowns. A sent email is not treated as verified until the code is accepted.

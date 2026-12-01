@@ -131,50 +131,52 @@ export function OnboardingShell({
         </div>
       </header>
 
-      {/* Centered Main Area */}
-      <div className="reg-main-column" ref={scrollPanel}>
+      <div className="reg-page-body">
         <LanguageSilkStrands />
-        <div className={`reg-flow-wrap ${!auth ? "reg-flow-wrap--full" : ""}`}>
-          {/* Stepper with numbered raised circles when not in auth/profile */}
-          {registration && (
-            <div className="reg-stepper-wrapper">
-              <RegistrationStepper
-                steps={groups.map((item) => ({
-                  id: item.route,
-                  label: t(item.label),
-                }))}
-                currentStepIndex={group}
-                allowStepJump={guestPreview}
-                onStepClick={(idx) => {
-                  nav.go(groups[idx].route);
-                }}
-              />
-            </div>
-          )}
+        {/* Centered Main Area */}
+        <div className="reg-main-column" ref={scrollPanel}>
+          <div className={`reg-flow-wrap ${!auth ? "reg-flow-wrap--full" : ""}`}>
+            {/* Stepper with numbered raised circles when not in auth/profile */}
+            {registration && (
+              <div className="reg-stepper-wrapper">
+                <RegistrationStepper
+                  steps={groups.map((item) => ({
+                    id: item.route,
+                    label: t(item.label),
+                  }))}
+                  currentStepIndex={group}
+                  allowStepJump={guestPreview}
+                  onStepClick={(idx) => {
+                    nav.go(groups[idx].route);
+                  }}
+                />
+              </div>
+            )}
 
-          {/* Centered / Full Width Form Card */}
-          <main
-            id="main-content"
-            className={`reg-form-card ${auth ? "auth-main" : profileArea ? "profile-main" : "onboarding-main"} ${!auth ? "reg-form-card--full" : ""}`}
-          >
-            {guestPreview && nav.current.id !== "confirmation" && <p className="guest-preview-note">{t("guestPreviewNotice")}</p>}
-            {children}
-          </main>
+            {/* Centered / Full Width Form Card */}
+            <main
+              id="main-content"
+              className={`reg-form-card ${auth ? "auth-main" : profileArea ? "profile-main" : "onboarding-main"} ${!auth ? "reg-form-card--full" : ""}`}
+            >
+              {guestPreview && nav.current.id !== "confirmation" && <p className="guest-preview-note">{t("guestPreviewNotice")}</p>}
+              {children}
+            </main>
+          </div>
         </div>
-      </div>
 
-      <footer className="reg-footer">
-        <span>
-          © {new Date().getFullYear()} {locale === "ar" ? "مطلوب · ليجند إيفينتس" : "Matloob · Legend Events"}
-        </span>
-        <button
-          type="button"
-          onClick={() => setHelp(true)}
-          className="reg-footer-help"
-        >
-          {t("help")}
-        </button>
-      </footer>
+        <footer className="reg-footer">
+          <span>
+            © {new Date().getFullYear()} {locale === "ar" ? "مطلوب · ليجند إيفينتس" : "Matloob · Legend Events"}
+          </span>
+          <button
+            type="button"
+            onClick={() => setHelp(true)}
+            className="reg-footer-help"
+          >
+            {t("help")}
+          </button>
+        </footer>
+      </div>
 
       {p.notice && (
         <div className="toast" role="status">
