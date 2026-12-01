@@ -102,7 +102,7 @@ The module IDs are stable planning identifiers. Each module can be implemented i
 
 **User and staff journeys.**
 
-- First visits to any route show the splash and language choice before opening the original URL. The tab retains preferred_locale. Registration sets the locale cookie and updates the account with its bearer before requesting the verification email.
+- First visits to any route show the splash and language choice before opening the original URL. The bilingual language dialog supports keyboard selection and stores preferred_locale for the tab when the visitor confirms. Registration sets the locale cookie and updates the account with its bearer before requesting the verification email.
 - Email/password registration creates a pending account and a tab-scoped registration session.
 - Email and phone verification support correction and resend cooldowns. A sent email is not treated as verified until the code is accepted.
 - Google and Apple use browser authorization and a one-time callback-code exchange. A verified provider email satisfies email verification, but the worker still verifies a phone and completes onboarding.
