@@ -207,28 +207,25 @@ export function AccountShell({
                 {children}
               </main>
             </div>
-
-            {/* Calm Footer */}
-            <footer
-              className={`reg-footer ${isFullWidth ? "reg-footer--full" : ""}`}
-            >
-              <span>
-                © {new Date().getFullYear()}{" "}
-                {locale === "ar"
-                  ? "مطلوب · ليجند إيفينتس"
-                  : "Matloob · Legend Events"}
-              </span>
-              <button
-                type="button"
-                onClick={() => setHelp(true)}
-                className="reg-footer-help"
-              >
-                {t("help")}
-              </button>
-            </footer>
           </div>
         );
       })()}
+
+      <footer className="reg-footer">
+        <span>
+          © {new Date().getFullYear()}{" "}
+          {locale === "ar"
+            ? "مطلوب · ليجند إيفينتس"
+            : "Matloob · Legend Events"}
+        </span>
+        <button
+          type="button"
+          onClick={() => setHelp(true)}
+          className="reg-footer-help"
+        >
+          {t("help")}
+        </button>
+      </footer>
 
       {/* Help Dialog */}
       <Dialog open={help} onClose={() => setHelp(false)} title={t("help")}>

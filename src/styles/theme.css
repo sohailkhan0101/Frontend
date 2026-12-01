@@ -6525,11 +6525,16 @@ dialog p {
   z-index: 2;
 }
 
+.auth-layout .reg-flow-wrap:not(.reg-flow-wrap--full) {
+  margin-block: auto;
+  padding-block: clamp(16px, 3vh, 32px);
+}
+
 .reg-flow-wrap.reg-flow-wrap--full,
 .reg-flow-wrap--full {
   max-width: 100% !important;
   width: 100% !important;
-  margin: 28px auto 48px;
+  margin: 28px auto 18px;
   gap: 24px;
 }
 
@@ -6743,21 +6748,15 @@ dialog p {
 
 /* Calm Footer */
 .reg-footer {
-  width: 100%;
-  max-width: 680px;
-  margin: 0 auto 36px;
+  flex: none;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 6px clamp(12px, 1.5vw, 24px);
   font-size: 12px;
-  color: #8b8ea6;
-  padding: 0 16px;
-}
-
-.reg-footer--full {
-  max-width: 100% !important;
-  width: 100% !important;
-  padding: 0 4px !important;
+  color: var(--muted);
 }
 
 .reg-footer-help {

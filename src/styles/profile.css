@@ -183,10 +183,6 @@
   margin-block: auto;
   padding-block: 12px;
 }
-.confirmation-layout .reg-footer {
-  position: relative;
-  margin-bottom: 12px;
-}
 .confirmation-layout .reg-form-card {
   padding: clamp(16px, 3vw, 32px);
   margin: 0;

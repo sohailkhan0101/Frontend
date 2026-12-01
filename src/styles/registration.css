@@ -82,7 +82,6 @@
     scroll-padding-block: var(--registration-inset);
   }
 
-  .registration-layout .reg-footer,
   .registration-layout .reg-stepper-mobile {
     display: none;
   }
