@@ -28,6 +28,7 @@ import {
   registerFormSchema,
   validPhone,
 } from "../../schemas/registration.schema";
+import { consumePendingNext } from "../../lib/safeNext";
 import { accountDestination } from "./SessionStart";
 type Mode = "login" | "phone" | "forgot" | "change";
 export function LoginPage({ mode }: { mode: Mode }) {
@@ -88,9 +89,11 @@ export function LoginPage({ mode }: { mode: Mode }) {
     query.clear();
     session.set("access", value.access_token, value.expires_in);
     await authApi.setPreferredLocale(locale);
-    return value.must_change_password
-      ? "/change-password"
-      : await accountDestination();
+    if (value.must_change_password) return "/change-password";
+    const destination = await accountDestination();
+    return destination === "/profile"
+      ? (consumePendingNext() ?? destination)
+      : destination;
   };
   async function submit() {
     await task.run(async () => {

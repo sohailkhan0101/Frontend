@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import type { Named } from "../../api/discovery.api";
 import { Select } from "../../components/ui/Select";
 import { usePreferences } from "../../stores/preferences";
 
@@ -26,10 +27,14 @@ function WorkerPage({ preview }: { preview: boolean }) {
     ar = locale === "ar",
     t = (e: string, a: string) => (ar ? a : e),
     nav = useNavigate();
+  const location = useLocation();
+  const [advertisedRole, setAdvertisedRole] = useState<Named | undefined>(() =>
+    preview ? undefined : location.state?.addRole,
+  );
   const [id, setId] = useState(""),
     [messages, setMessages] = useState(false),
     [offset, page] = useState(0),
-    [edit, setEdit] = useState(false),
+    [edit, setEdit] = useState(!!advertisedRole),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   const [education, setEducation] = useState<{
@@ -82,8 +87,13 @@ function WorkerPage({ preview }: { preview: boolean }) {
         <RoleSubmission
           preview={preview}
           revision={r}
-          back={() => setEdit(false)}
+          advertisedRole={advertisedRole}
+          back={() => {
+            setAdvertisedRole(undefined);
+            setEdit(false);
+          }}
           done={(newId) => {
+            setAdvertisedRole(undefined);
             setId(newId);
             setEdit(false);
             if (id === newId) void own.refetch();
@@ -245,12 +255,14 @@ function WorkerPage({ preview }: { preview: boolean }) {
   );
 }
 function RoleSubmission({
+  advertisedRole,
   preview,
   revision,
   back,
   done,
 }: {
   preview: boolean;
+  advertisedRole?: Named;
   revision?: Summary;
   back: () => void;
   done: (id: string) => void;
@@ -259,13 +271,13 @@ function RoleSubmission({
     ar = locale === "ar",
     t = (e: string, a: string) => (ar ? a : e);
   const [search, find] = useState(""),
-    [role, choose] = useState(""),
+    [role, choose] = useState(advertisedRole?.id || ""),
     [experience, setExperience] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const roles = useQuery({
     queryKey: ["choices", search],
-    enabled: !preview,
+    enabled: !preview && !advertisedRole,
     queryFn: () => searchRoles(search),
   });
   const sampleRoles = [
@@ -319,38 +331,51 @@ function RoleSubmission({
       >
         <fieldset disabled={busy}>
           <legend>{t("Occupational role", "الدور المهني")}</legend>
-          <label>
-            {t("Search roles", "البحث عن دور")}
-            <input
-              value={search}
-              onChange={(e) => {
-                find(e.target.value);
-                choose("");
-              }}
-            />
-          </label>
-          <Select
-            label={t("Role", "الدور")}
-            value={role}
-            onValueChange={choose}
-          >
-            <option value="">{t("Choose a role", "اختر دوراً")}</option>
-            {preview
-              ? sampleRoles
-                  .filter((r) =>
-                    r.join(" ").toLowerCase().includes(search.toLowerCase()),
-                  )
-                  .map((r) => (
-                    <option key={r[0]} value={r[0]}>
-                      {ar ? r[2] : r[1]}
-                    </option>
-                  ))
-              : roles.data?.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {roleText(r, locale).name}
-                  </option>
-                ))}
-          </Select>
+          {advertisedRole ? (
+            <p>
+              {ar
+                ? advertisedRole.name_ar || advertisedRole.name_en
+                : advertisedRole.name_en}
+            </p>
+          ) : (
+            <>
+              <label>
+                {t("Search roles", "البحث عن دور")}
+                <input
+                  value={search}
+                  onChange={(e) => {
+                    find(e.target.value);
+                    choose("");
+                  }}
+                />
+              </label>
+              <Select
+                label={t("Role", "الدور")}
+                value={role}
+                onValueChange={choose}
+              >
+                <option value="">{t("Choose a role", "اختر دوراً")}</option>
+                {preview
+                  ? sampleRoles
+                      .filter((r) =>
+                        r
+                          .join(" ")
+                          .toLowerCase()
+                          .includes(search.toLowerCase()),
+                      )
+                      .map((r) => (
+                        <option key={r[0]} value={r[0]}>
+                          {ar ? r[2] : r[1]}
+                        </option>
+                      ))
+                  : roles.data?.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {roleText(r, locale).name}
+                      </option>
+                    ))}
+              </Select>
+            </>
+          )}
           <label>
             {word("experience_years", ar)}
             <input

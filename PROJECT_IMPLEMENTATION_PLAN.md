@@ -85,7 +85,7 @@ The module IDs are stable planning identifiers. Each module can be implemented i
 | M05 | Master data | Phase 2 | Navigation prepared | Admin master-data lists. Depends on M03 and seeded reference-data behavior. Locations are read-only lookup data and are outside this Admin module. |
 | M06 | Profile and role reviews | Phase 3 | Frontend implemented · live acceptance pending | Admin review queue, evidence, comparison, decisions. Depends on M02, M03, and review revision contracts. |
 | M07 | Event and job publishing | Phase 4 | Draft authoring started | Event and opportunity directories, event workspace and linked drafts. Publication lifecycle remains planned. |
-| M08 | Public opportunity discovery | Phase 4 | Foundation present | Public jobs and details, currently using sample data in development. Depends on M04, M05, and public jobs contracts. |
+| M08 | Public opportunity discovery | Phase 4 | Implemented | Live public jobs, events, role-ranked browsing and worker eligibility. |
 | M09 | Worker applications and invitations | Phase 5 | Planned | Worker apply, invitations, tracking, withdrawal. Depends on M02, M06, M07, M08, and forms. |
 | M10 | Applicant review and selection | Phase 5 | Planned | Admin applicant review, proposals, confirmation, selection. Depends on M06, M07, and capacity-aware assignment contracts. |
 | M11 | Assignments and event operations | Phase 6 | Planned | Worker schedule, event roster, revisions, releases, cancellations. Depends on M10 and dated occurrence rules. |
@@ -211,7 +211,7 @@ The jobs banner pairs a purple panel with a fine gold edge and layered wave line
 
 **Primary API surface.** `GET /events`, `GET /events/{id}`, `GET /jobs`, `GET /jobs/{id}`, public filter lookups, and application-eligibility when the worker opens Apply.
 
-**Current repository coverage.** `src/features/jobs` has the public jobs page, detail page, filters, pagination, loading/empty/error states, signed-in and signed-out previews, and application gate. Development still uses sample jobs. Before live wiring, verify whether multi-select filters map to repeated, comma-separated, or singular query parameters, and align venue visibility with the approved public-display contract.
+**Current repository coverage.** The public jobs and events directories use the discovery API. Event pages list their published jobs. The jobs directory sends one value per filter and distinguishes exact-role filtering from role-ranked browsing. The job page displays the public venue, advertised pay when supplied, and local schedules. Opening Apply checks worker eligibility and directs guests to sign in. Application submission belongs to M09. Sample listings are available through explicit development previews.
 
 ### M09 · Worker applications and invitations
 
@@ -328,9 +328,7 @@ This order is a dependency guide, not a restriction on parallel work. A module c
 
 These are concrete checks to resolve before the affected module is connected to live APIs:
 
-- Confirm the accepted query encoding for public jobs filters when the UI has multiple selected values and the API guide names singular parameters.
 - Confirm the deployed frontend return URL and provider configuration for Google and Apple OAuth.
-- Align the existing public jobs client configuration with the approved rule that the full venue is visible while compensation can be hidden.
 - Confirm which Admin roles receive each permission in the running backend, then derive navigation and action visibility from permissions rather than role labels.
 - Confirm whether the API deployment uses the same host and cookie settings in local, preview, and production environments.
 - Confirm the final copy and display policy for private review notes, worker assessments, bank details, and payment evidence.

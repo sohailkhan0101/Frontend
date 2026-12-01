@@ -1,3 +1,4 @@
+import { JobsHero, JobsFooter, useListingsLayout } from "./JobsLayout";
 import { useState, useMemo, useRef, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -73,24 +74,7 @@ export function JobsPage({
   const { t, locale, setLocale } = usePreferences();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const listingsRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const listings = listingsRef.current;
-    if (!listings) return;
-    const search = listings.querySelector<HTMLElement>(".jobs-top-search-sticky-container");
-    const filters = listings.querySelector<HTMLElement>(".jobs-sidebar");
-    if (!search || !filters) return;
-    const update = () => {
-      listings.style.setProperty("--jobs-search-height", `${search.offsetHeight}px`);
-      listings.style.setProperty("--jobs-filter-height", `${filters.offsetHeight}px`);
-    };
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(search);
-    observer.observe(filters);
-    return () => observer.disconnect();
-  }, []);
-
+  const listingsRef = useListingsLayout();
   const searchInput = useRef<HTMLInputElement>(null);
   const session = useSession();
   const signedIn = signedInPreview ?? (session.kind === "access");
@@ -364,15 +348,8 @@ export function JobsPage({
   return (
     <>
       <div className={`jobs-page ${languageModalOpen ? "jobs-page-blurred" : ""}`}>
-      <section className="jobs-hero-banner" aria-labelledby="jobs-hero-title">
-        <div className="jobs-hero-content">
-          <h1 id="jobs-hero-title">{t("jobsBannerTitleEn")}</h1>
-          <p>{t("jobsBannerSubtitle")}</p>
-          <Button variant="secondary" onClick={() => searchInput.current?.focus()}>
-            {t("jobsList")}
-          </Button>
-        </div>
-      </section>
+      <JobsHero searchInput={searchInput} />
+
 
       {/* Main Jobs Content Area: Top Search Bar, Sidebar on Left, Content on Right */}
       <div ref={listingsRef} className="jobs-content-wrap jobs-listings">
@@ -696,48 +673,7 @@ export function JobsPage({
         </div>
       </div>
 
-      <div className="jobs-content-wrap">
-
-        {/* Three-step "How it works" */}
-        {!signedIn && (
-          <section
-            className="how-it-works-section"
-            aria-label={t("howItWorksTitle")}
-          >
-            <h2 style={{ fontSize: 22, fontWeight: 600 }}>
-              {t("howItWorksTitle")}
-            </h2>
-            <div className="how-it-works-grid">
-              <div className="how-step-card">
-                <h3>{t("howItWorksStep1Title")}</h3>
-                <p>{t("howItWorksStep1Body")}</p>
-              </div>
-              <div className="how-step-card">
-                <h3>{t("howItWorksStep2Title")}</h3>
-                <p>{t("howItWorksStep2Body")}</p>
-              </div>
-              <div className="how-step-card">
-                <h3>{t("howItWorksStep3Title")}</h3>
-                <p>{t("howItWorksStep3Body")}</p>
-              </div>
-            </div>
-          </section>
-        )}
-
-        {/* Closing Call-to-action Band */}
-        {!signedIn && <section className="jobs-cta-band" aria-labelledby="jobs-cta-title">
-          <h2 id="jobs-cta-title">{t("ctaTitle")}</h2>
-          <p>{t("ctaBody")}</p>
-          <Button
-            variant="primary"
-            style={{ minWidth: 180, height: 46, fontSize: 15 }}
-            onClick={() => navigate(onboardingPath)}
-          >
-            {onboardingLabel}
-          </Button>
-        </section>}
-      </div>
-
+      <JobsFooter signedIn={signedIn} onboardingPath={onboardingPath} onboardingLabel={onboardingLabel} />
       {/* Apply Gate Dialog */}
       <ApplyGateDialog
         open={gateOpen}

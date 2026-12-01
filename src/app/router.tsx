@@ -18,7 +18,8 @@ import {
   Routes,
 } from "react-router-dom";
 import { AccountShell } from "../layouts/Header";
-import { LanguageSelection } from "../features/auth/LanguageSelection";
+import { PublicJobs, PublicEvents } from "../features/jobs/PublicDiscovery";
+import { PublicJobDetail } from "../features/jobs/PublicJobDetail";
 import { RegistrationPage } from "../features/auth/RegistrationPage";
 import { SplashScreen } from "../features/splash/SplashScreen";
 import { readPreference } from "../stores/preferences";
@@ -102,13 +103,42 @@ export function AppRouter() {
                 }
               />
             ))}
+          {import.meta.env.DEV && (
+            <Route
+              path="/preview/job/:id"
+              element={
+                <PublicShell preview="signed-out">
+                  <JobDetailPage />
+                </PublicShell>
+              }
+            />
+          )}
+          <Route
+            path="/events"
+            element={
+              <PublicShell>
+                <PublicEvents />
+              </PublicShell>
+            }
+          />
+          <Route
+            path="/events/:id"
+            element={
+              <PublicShell>
+                <PublicEvents />
+              </PublicShell>
+            }
+          />
           <Route path="/" element={<Navigate to="/jobs" replace />} />
-          <Route path="/language" element={<LanguageSelection />} />
+          <Route
+            path="/language"
+            element={<Navigate to="/jobs?langSelect=1" replace />}
+          />
           <Route
             path="/jobs"
             element={
               <PublicShell>
-                <JobsPage />
+                <PublicJobs />
               </PublicShell>
             }
           />
@@ -116,7 +146,7 @@ export function AppRouter() {
             path="/jobs/:id"
             element={
               <PublicShell>
-                <JobDetailPage />
+                <PublicJobDetail />
               </PublicShell>
             }
           />
