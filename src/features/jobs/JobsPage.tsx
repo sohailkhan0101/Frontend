@@ -72,7 +72,7 @@ export function JobsPage({
   onRetry,
   initialLanguageModalOpen = false,
 }: JobsPageProps) {
-  const { t, locale } = usePreferences();
+  const { t, locale, setLocale } = usePreferences();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const listingsRef = useRef<HTMLDivElement>(null);
@@ -101,6 +101,21 @@ export function JobsPage({
 
   const languageModalOpen = initialLanguageModalOpen ||
     ["langSelect", "selectLanguage"].some(key => ["1", "true"].includes(searchParams.get(key) || ""));
+
+  const handleLanguageContinue = (chosenLocale: "en" | "ar") => {
+    setLocale(chosenLocale);
+    if (searchParams.has("langSelect") || searchParams.has("selectLanguage")) {
+      setSearchParams((prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete("langSelect");
+        next.delete("selectLanguage");
+        return next;
+      });
+    }
+    if (typeof window !== "undefined" && window.location.pathname === "/language") {
+      navigate("/jobs", { replace: true });
+    }
+  };
 
   const handleLanguageClose = () => {
     if (searchParams.has("langSelect") || searchParams.has("selectLanguage")) {
@@ -761,7 +776,7 @@ export function JobsPage({
     <LanguageSelectionDialog
       isOpen={languageModalOpen}
       onClose={handleLanguageClose}
-      onContinue={handleLanguageClose}
+      onContinue={handleLanguageContinue}
     />
   </>
 );

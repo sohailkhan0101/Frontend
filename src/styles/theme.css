@@ -6991,6 +6991,398 @@ dialog p {
   }
 }
 
+.language-globe-badge {
+  width: 64px;
+  height: 64px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffffff 0%, #f4f3fd 100%);
+  border: 1px solid rgba(112, 39, 150, 0.16);
+  box-shadow: 0 10px 24px -4px rgba(112, 39, 150, 0.2), inset 0 1px 0 #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 22px;
+  color: var(--primary, #702796);
+}
+
+.language-globe-icon {
+  color: var(--primary, #702796);
+}
+
+.language-heading-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.language-main-heading {
+  font-size: 34px;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--text, #101223);
+  margin: 0;
+  outline: none;
+}
+
+[dir="rtl"] .language-main-heading,
+.language-main-heading[lang="ar"] {
+  font-family: "Noto Naskh Arabic", sans-serif;
+  font-size: 32px;
+}
+
+@media (max-width: 640px) {
+  .language-main-heading {
+    font-size: 28px;
+  }
+
+  [dir="rtl"] .language-main-heading,
+  .language-main-heading[lang="ar"] {
+    font-size: 26px;
+  }
+}
+
+.language-sub-heading {
+  font-size: 19px;
+  font-weight: 500;
+  color: var(--secondary, #525672);
+  line-height: 1.3;
+}
+
+.language-sub-heading[lang="ar"] {
+  font-family: "Noto Naskh Arabic", sans-serif;
+  font-size: 20px;
+}
+
+.language-subtitle {
+  font-size: 14px;
+  color: var(--secondary, #616584);
+  margin: 0 0 32px 0;
+  font-weight: 400;
+}
+
+.language-radiogroup {
+  display: flex;
+  gap: 16px;
+  width: 100%;
+  margin-bottom: 28px;
+  justify-content: center;
+}
+
+@media (max-width: 480px) {
+  .language-radiogroup {
+    flex-direction: column;
+    gap: 12px;
+  }
+}
+
+.lang-card {
+  flex: 1;
+  border-radius: 20px;
+  border: 1.5px solid var(--border, #e5e7f0);
+  padding: 24px 18px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  background: #ffffff;
+  user-select: none;
+}
+
+.lang-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.08);
+}
+
+.lang-card:focus-visible {
+  outline: 3px solid var(--focus, #8c75ff);
+  outline-offset: 2px;
+}
+
+/* English Card Wash */
+.lang-card-en {
+  background: linear-gradient(180deg, rgba(112, 39, 150, 0.07) 0%, #ffffff 80%);
+}
+
+.lang-card-en.selected {
+  border-color: #702796;
+  box-shadow: 0 0 0 4px rgba(112, 39, 150, 0.16), 0 12px 28px -8px rgba(112, 39, 150, 0.22);
+}
+
+/* Arabic Card Wash */
+.lang-card-ar {
+  background: linear-gradient(180deg, rgba(50, 107, 199, 0.07) 0%, #ffffff 80%);
+}
+
+.lang-card-ar.selected {
+  border-color: #326bc7;
+  box-shadow: 0 0 0 4px rgba(50, 107, 199, 0.16), 0 12px 28px -8px rgba(50, 107, 199, 0.22);
+}
+
+.lang-card-check {
+  position: absolute;
+  top: 14px;
+  inset-inline-end: 14px;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border, #cbd1e1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  transition: all 0.2s;
+  background-color: transparent;
+}
+
+.lang-card-en.selected .lang-card-check {
+  background-color: #702796;
+  border-color: #702796;
+}
+
+.lang-card-ar.selected .lang-card-check {
+  background-color: #326bc7;
+  border-color: #326bc7;
+}
+
+.lang-card-symbol {
+  font-size: 44px;
+  font-weight: 600;
+  line-height: 1;
+  margin-bottom: 10px;
+  margin-top: 4px;
+}
+
+.lang-card-symbol-en {
+  color: #702796;
+  font-family: inherit;
+}
+
+.lang-card-symbol-ar {
+  color: #326bc7;
+  font-family: "Noto Naskh Arabic", sans-serif;
+}
+
+.lang-card-label {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--text, #101223);
+}
+
+.language-continue-btn {
+  width: 100%;
+  height: 52px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #6c53db 0%, #523cb7 100%);
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  box-shadow: 0 8px 24px -4px rgba(112, 39, 150, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  margin-bottom: 18px;
+}
+
+.language-continue-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 28px -4px rgba(112, 39, 150, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+.language-continue-btn:active {
+  transform: translateY(1px);
+  box-shadow: 0 4px 12px -2px rgba(112, 39, 150, 0.35);
+}
+
+.directional-arrow {
+  transition: transform 0.2s ease;
+}
+
+[dir="rtl"] .directional-arrow {
+  transform: scaleX(-1);
+}
+
+.language-footer-note {
+  font-size: 12px;
+  color: var(--secondary, #7b7f9c);
+  margin: 0;
+  line-height: 1.4;
+}
+
+/* Registration Help Modal */
+.language-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 14, 32, 0.45);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  padding: 16px;
+}
+
+.language-modal-content {
+  background: #ffffff;
+  border-radius: var(--field-radius);
+  width: 100%;
+  max-width: 440px;
+  padding: clamp(18px, 1.6vw, 24px);
+  box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.25);
+  position: relative;
+}
+
+.language-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.language-modal-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text, #101223);
+  margin: 0;
+}
+
+.language-modal-close {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: var(--secondary, #616584);
+  padding: 4px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.language-modal-close:hover {
+  background: #f1f2f8;
+  color: var(--text, #101223);
+}
+
+.language-modal-body {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--secondary, #4a4d63);
+  margin: 0;
+}
+
+/* ==========================================================================
+   Language Selection Pop-up Modal over Job Opening Page
+   ========================================================================== */
+.language-popup-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(15, 23, 42, 0.44);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  animation: languagePopupFadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow-y: auto;
+}
+
+@keyframes languagePopupFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.language-popup-card {
+  width: 100%;
+  max-width: 560px;
+  background: var(--surface, #ffffff);
+  border-radius: var(--field-radius);
+  border: 1px solid var(--border, #e5e7f0);
+  box-shadow: 0 32px 72px -16px rgba(112, 39, 150, 0.38), 0 16px 32px -8px rgba(15, 23, 42, 0.16);
+  padding: 42px 38px 36px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  position: relative;
+  z-index: 1001;
+  animation: languagePopupScaleUp 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes languagePopupScaleUp {
+  from {
+    opacity: 0;
+    transform: scale(0.93) translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@media (max-width: 640px) {
+  .language-popup-card {
+    padding: 32px 20px 28px;
+    border-radius: var(--field-radius);
+    max-width: calc(100vw - 32px);
+  }
+}
+
+.language-popup-close-btn {
+  position: absolute;
+  top: 18px;
+  inset-inline-end: 18px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--border, #e5e7f0);
+  background: var(--surface-secondary, #f8f9fc);
+  color: var(--secondary, #7b7f9c);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.language-popup-close-btn:hover {
+  background: #ede9fe;
+  color: var(--primary, #702796);
+  border-color: rgba(112, 39, 150, 0.3);
+}
+
+.language-popup-help-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+  background: none;
+  border: none;
+  color: var(--secondary, #7b7f9c);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.language-popup-help-link:hover {
+  color: var(--primary, #702796);
+  text-decoration: underline;
+}
+
 /* Background Job Opening Page Blur Effect */
 .jobs-page-blurred {
   filter: blur(8px);
