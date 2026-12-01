@@ -2,8 +2,6 @@ import { useState, useMemo, useRef, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   Search,
-  ArrowDown,
-  MapPin,
   AlertCircle,
   RefreshCw,
   LayoutGrid,
@@ -368,23 +366,11 @@ export function JobsPage({
       <div className={`jobs-page ${languageModalOpen ? "jobs-page-blurred" : ""}`}>
       <section className="jobs-hero-banner" aria-labelledby="jobs-hero-title">
         <div className="jobs-hero-content">
-          <div className="jobs-hero-titles">
-            <h1 id="jobs-hero-title">{t("jobsBannerTitleEn")}</h1>
-          </div>
-          <p className="jobs-hero-subtitle">{t("jobsBannerSubtitle")}</p>
-          <div className="jobs-hero-actions">
-            <Button onClick={() => searchInput.current?.focus()}>
-              {t("jobsList")}
-              <ArrowDown size={17} aria-hidden="true" />
-            </Button>
-            <span className="jobs-hero-location">
-              <MapPin size={15} aria-hidden="true" />
-              {t("topCitiesStat")}
-            </span>
-          </div>
-        </div>
-        <div className="jobs-hero-brand-art" aria-hidden="true">
-          <img className="jobs-hero-brand-mark" src="/brand/logo-mark.png" alt="" />
+          <h1 id="jobs-hero-title">{t("jobsBannerTitleEn")}</h1>
+          <p>{t("jobsBannerSubtitle")}</p>
+          <Button variant="secondary" onClick={() => searchInput.current?.focus()}>
+            {t("jobsList")}
+          </Button>
         </div>
       </section>
 

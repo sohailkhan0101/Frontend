@@ -203,6 +203,8 @@ Countries, regions, and cities are seeded lookup data used by worker and job wor
 
 ### M08 · Public opportunity discovery
 
+The jobs banner pairs a curved brand panel with a Saudi festival scene and focuses the job search when Browse Jobs is selected. Across modules, desktop typography and component dimensions use a shared 90% root-relative scale on fine-pointer screens at least 800 CSS pixels wide. Touch layouts retain their standard scale.
+
 **Purpose.** Let visitors and workers discover opportunities, inspect job/event details, filter results, and understand whether applications are available.
 
 **Discovery rules.** Public results require published event and job. Full venue is public. Compensation may be hidden by the publisher. An exact-role filter narrows results. Role browsing ranks exact matches first, then the worker's other active roles, similar roles, and remaining matching jobs. A role browse does not edit the profile.

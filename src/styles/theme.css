@@ -123,6 +123,11 @@
   }
 }
 
+/* Use compact desktop metrics while preserving touch sizing and browser text preferences. */
+@media (min-width: 800px) and (pointer: fine) {
+  :root { font-size: 90%; }
+}
+
 html {
   overflow-x: hidden;
   overflow-y: auto;
@@ -4412,102 +4417,66 @@ dialog p {
 }
 
 .jobs-hero-banner {
-  display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  align-items: center;
-  gap: clamp(28px, 5vw, 82px);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   margin: 18px clamp(16px, 4vw, 40px) 0;
-  padding-block: clamp(28px, 3.5vw, 56px);
-  padding-inline: clamp(28px, 5vw, 76px);
-  border: 1px solid var(--border);
-  border-radius: clamp(22px, 3.2vw, 46px);
-  --jobs-hero-fade: 90deg;
-  background:
-    linear-gradient(var(--jobs-hero-fade), rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.76) 38%, rgb(255 255 255 / 0.66) 72%),
-    url("/brand/ribbon-flow-pair.webp") center / cover no-repeat,
-    var(--hero-bg);
-  box-shadow: 0 25px 65px -58px #582877;
+  border-radius: 18px;
+  background: #48215e;
+  color: white;
 }
-
-[dir="rtl"] .jobs-hero-banner {
-  --jobs-hero-fade: 270deg;
+.jobs-hero-banner::before {
+  content: "";
+  position: absolute;
+  z-index: -2;
+  inset-block: 0;
+  inset-inline-end: 0;
+  inline-size: 60%;
+  background: url("/brand/event-festival.webp") center 58% / cover no-repeat;
 }
-
-.jobs-hero-titles h1 {
-  max-width: 14ch;
+.jobs-hero-banner::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: 55%;
+  background: radial-gradient(ellipse at 100% 140%, #9a287d, transparent 55%), linear-gradient(110deg, #382052, #562768);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath fill='white' d='M0 0H71C84 0 85 100 100 100H0Z'/%3E%3C/svg%3E") center / 100% 100%;
+}
+[dir="rtl"] .jobs-hero-banner::after { transform: scaleX(-1); }
+.jobs-hero-content {
+  padding: clamp(22px, 2vw, 32px) clamp(20px, 3vw, 52px);
+  inline-size: 47%;
+}
+.jobs-hero-content h1 {
   margin: 0;
-  color: var(--text);
-  font-size: clamp(42px, 5.25vw, 82px);
+  color: inherit;
+  font-size: clamp(26px, 2.45vw, 42px);
+  line-height: 1.16;
   font-weight: 750;
-  line-height: 1.03;
-  letter-spacing: -0.055em;
+  letter-spacing: -.035em;
   text-wrap: balance;
 }
-
-[dir="rtl"] .jobs-hero-titles h1 {
-  max-width: 16ch;
-  letter-spacing: 0;
-  line-height: 1.25;
+[dir="rtl"] .jobs-hero-content h1 { letter-spacing: normal; line-height: 1.35; }
+.jobs-hero-banner .jobs-hero-content p { color: #fff5fc; margin: 10px 0 17px; font-size: 16px; line-height: 1.5; }
+.jobs-hero-content .button {
+  background: white;
+  border-color: white;
+  color: #712783;
+  min-height: 38px;
+  padding: 8px 22px;
+  box-shadow: none;
 }
-
-.jobs-hero-subtitle {
-  max-width: 39ch;
-  margin: 18px 0 0;
-  color: var(--secondary);
-  font-size: clamp(15px, 1.4vw, 18px);
-  line-height: 1.65;
-}
-
-.jobs-hero-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 16px 20px;
-  margin-top: 25px;
-}
-
-.jobs-hero-location {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--secondary);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.jobs-hero-location svg {
-  color: var(--primary);
-}
-
-.jobs-hero-brand-art {
-  display: grid;
-  place-items: center;
-  min-height: 260px;
-  aspect-ratio: 1.55;
-}
-
-.jobs-hero-brand-mark {
-  width: clamp(98px, 13vw, 190px);
-  height: auto;
-  transform: rotate(-8deg);
-  filter: drop-shadow(0 14px 16px rgb(88 40 119 / 0.19));
-}
-
+.jobs-hero-content .button:hover { background: #f8edf9; }
 @media (max-width: 760px) {
-  .jobs-hero-banner,
-  [dir="rtl"] .jobs-hero-banner {
-    --jobs-hero-fade: 180deg;
-    grid-template-columns: 1fr;
+  .jobs-hero-banner::before { inline-size: 100%; }
+  .jobs-hero-banner::after {
+    inline-size: 100%;
+    mask: none;
+    background: linear-gradient(90deg, #382050 3%, rgb(56 32 80 / .96) 40%, rgb(56 32 80 / .7) 68%, transparent);
   }
-
-  .jobs-hero-titles h1 {
-    max-width: 14ch;
-  }
-
-  .jobs-hero-brand-art {
-    aspect-ratio: 2.1;
-    min-height: 0;
-  }
+  .jobs-hero-content { inline-size: min(82%, 27rem); }
 }
 
 .jobs-content-wrap {
