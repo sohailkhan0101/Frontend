@@ -1,6 +1,6 @@
 # Matloob frontend implementation plan
 
-This is the central working document for the Matloob frontend. It translates the approved product scenarios and the frontend API integration guide into an implementation map that every contributor can use before changing a screen, API adapter, or shared component.
+This is the central working document for the Matloob frontend. It translates the approved product scenarios and the frontend API integration guide into a guide to changes across screens, API adapters, and shared components.
 
 The source documents remain authoritative for detailed scenarios and endpoint contracts:
 
@@ -8,11 +8,11 @@ The source documents remain authoritative for detailed scenarios and endpoint co
 - [Frontend API integration guide](FRONTEND_API_INTEGRATION_GUIDE.md) describes request and response contracts, authentication, revisions, errors, pagination, uploads, and endpoint-specific rules.
 - `openapi.json` is the generated API schema. Check it when a contract appears to differ from either guide.
 
-This document is a coordination layer. It records ownership boundaries, dependencies, implementation status, and the definition of done. It does not replace the source documents.
+This document is a coordination layer. It records module scope, dependencies, implementation status, and the definition of done. It does not replace the source documents.
 
 ## How to maintain this document
 
-Every implementation commit must update the relevant module entry when the change affects scope, status, routes, API coverage, dependencies, or an open decision. A commit that changes only copy, styling, or tests may update the module's progress note when that helps the next contributor understand the current state.
+Every implementation commit must update the relevant module entry when the change affects scope, status, routes, API coverage, dependencies, or an open decision. A commit that changes only copy, styling, or tests may update the module's progress note when that clarifies the current state.
 
 Before editing a module:
 
@@ -74,9 +74,9 @@ Statuses used below are deliberately conservative:
 
 ## Module map
 
-The module IDs are stable planning identifiers. A contributor can take one module without taking on the entire phase, provided its dependencies are respected.
+The module IDs are stable planning identifiers. Each module can be implemented independently once its dependencies are met.
 
-| ID | Module | Scenario area | Current state | Primary owners and dependencies |
+| ID | Module | Scenario area | Current state | Scope and dependencies |
 | --- | --- | --- | --- | --- |
 | M01 | Worker account and access | Foundation | Foundation present | Auth UI, session store, locale. Depends on `/auth` contracts and provider configuration for OAuth. |
 | M02 | Worker onboarding and profile | Foundation | Foundation present | Onboarding, profile, documents, payment UI. Depends on M01 and reference data. |
@@ -336,7 +336,7 @@ These are concrete checks to resolve before the affected module is connected to 
 
 ## Commit checklist
 
-Before pushing a frontend change, the contributor should be able to answer yes to these questions:
+Before pushing a frontend change, check the following items.
 
 - Did I pull the latest `main` first?
 - Did I read the relevant scenario and API sections?
