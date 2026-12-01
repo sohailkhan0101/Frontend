@@ -4441,8 +4441,7 @@ dialog p {
   inset-block: 0;
   inset-inline-start: 0;
   inline-size: 55%;
-  background: radial-gradient(ellipse at 100% 140%, #9a287d, transparent 55%), linear-gradient(110deg, #382052, #562768);
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath fill='white' d='M0 0H71C84 0 85 100 100 100H0Z'/%3E%3C/svg%3E") center / 100% 100%;
+  background: url("/brand/jobs-hero-panel.svg") center / 100% 100% no-repeat;
 }
 [dir="rtl"] .jobs-hero-banner::after { transform: scaleX(-1); }
 .jobs-hero-content {
@@ -4463,7 +4462,7 @@ dialog p {
 .jobs-hero-content .button {
   background: white;
   border-color: white;
-  color: #712783;
+  color: #a009ac;
   min-height: 38px;
   padding: 8px 22px;
   box-shadow: none;
@@ -4473,8 +4472,7 @@ dialog p {
   .jobs-hero-banner::before { inline-size: 100%; }
   .jobs-hero-banner::after {
     inline-size: 100%;
-    mask: none;
-    background: linear-gradient(90deg, #382050 3%, rgb(56 32 80 / .96) 40%, rgb(56 32 80 / .7) 68%, transparent);
+
   }
   .jobs-hero-content { inline-size: min(82%, 27rem); }
 }

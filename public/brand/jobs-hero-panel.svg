@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 200" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="plum" x2="1" y2=".3" gradientUnits="objectBoundingBox">
+      <stop stop-color="#40245f"/>
+      <stop offset=".66" stop-color="#502564"/>
+      <stop offset="1" stop-color="#742570"/>
+    </linearGradient>
+    <linearGradient id="silk" x1="0" y1="0" x2="1" y2=".2">
+      <stop stop-color="#d364ac" stop-opacity=".38"/>
+      <stop offset="1" stop-color="#d746ae" stop-opacity=".15"/>
+    </linearGradient>
+    <path id="panel" d="M0 0H568C672 0 680 200 800 200H0Z"/>
+    <clipPath id="inside"><use href="#panel"/></clipPath>
+  </defs>
+  <use href="#panel" fill="url(#plum)"/>
+  <g clip-path="url(#inside)" fill="none" stroke="url(#silk)">
+    <path d="M418 203Q545 128 673 190T824 174"/>
+    <path d="M459 203Q565 146 677 191T825 179"/>
+    <path d="M483 203Q579 156 681 192T826 183"/>
+    <path d="M503 203Q589 163 685 193T827 186"/>
+    <path d="M520 203Q601 168 689 194T828 189"/>
+    <path d="M536 203Q611 174 693 195T829 192"/>
+    <path d="M551 203Q622 178 697 196T830 195"/>
+    <path d="M566 203Q630 182 701 197T831 198"/>
+  </g>
+  <path d="M568 0C672 0 680 200 800 200" fill="none" stroke="#efc47e" stroke-width="1.15" vector-effect="non-scaling-stroke"/>
+</svg>

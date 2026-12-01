@@ -203,7 +203,7 @@ Countries, regions, and cities are seeded lookup data used by worker and job wor
 
 ### M08 · Public opportunity discovery
 
-The jobs banner pairs a curved brand panel with a Saudi festival scene and focuses the job search when Browse Jobs is selected. Across modules, desktop typography and component dimensions use a shared 90% root-relative scale on fine-pointer screens at least 800 CSS pixels wide. Touch layouts retain their standard scale.
+The jobs banner pairs a purple panel with a fine gold edge and layered wave lines with a Saudi festival scene and focuses the job search when Browse Jobs is selected. Across modules, desktop typography and component dimensions use a shared 90% root-relative scale on fine-pointer screens at least 800 CSS pixels wide. Touch layouts retain their standard scale.
 
 **Purpose.** Let visitors and workers discover opportunities, inspect job/event details, filter results, and understand whether applications are available.
 
