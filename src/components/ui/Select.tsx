@@ -40,6 +40,7 @@ export function Select({
   hideLabel = false,
   searchable = false,
   searchPlaceholder,
+  onSearchChange,
   error,
 }: {
   label: string;
@@ -54,6 +55,7 @@ export function Select({
   hideLabel?: boolean;
   searchable?: boolean;
   searchPlaceholder?: string;
+  onSearchChange?: (search: string) => void;
   error?: string;
 }) {
   const { t } = usePreferences();
@@ -100,6 +102,7 @@ export function Select({
   function close() {
     setOpen(false);
     setSearch("");
+    onSearchChange?.("");
   }
   function choose(index: number) {
     const option = options[index];
@@ -372,6 +375,7 @@ export function Select({
                   onKeyDown={onKeyDown}
                   onChange={(event) => {
                     setSearch(event.target.value);
+                    onSearchChange?.(event.target.value);
                     setActive(-1);
                     if (menu.current) menu.current.scrollTop = 0;
                   }}

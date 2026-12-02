@@ -70,3 +70,27 @@
 .job-card-footer .job-apply-pill-btn {
   margin-inline-start: auto;
 }
+
+.jobs-browsing-role { position: relative; inline-size: min(100%, 16rem); }
+.jobs-browsing-role .custom-select { position: relative; }
+.jobs-browsing-role .custom-select > label {
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline: 14px 30px;
+  z-index: 1;
+  font-size: .76rem;
+  line-height: 1.25;
+  color: var(--secondary);
+  pointer-events: none;
+}
+.jobs-browsing-role .select-trigger {
+  height: 48px;
+  padding-block: 16px 2px;
+}
+.jobs-role-retry { color: var(--primary); text-decoration: underline; }
+@media (min-width: 621px) {
+  .jobs-top-search-bar.jobs-browse-toolbar { flex-direction: row; align-items: center; }
+}
+@media (max-width: 620px) {
+  .jobs-browsing-role { inline-size: 100%; }
+}

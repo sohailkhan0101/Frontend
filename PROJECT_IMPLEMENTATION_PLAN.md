@@ -204,7 +204,7 @@ Countries, regions, and cities are seeded lookup data used by worker and job wor
 
 ### M08 · Public opportunity discovery
 
-Discovery location filters search Saudi regions and cities after two characters, showing up to eight matches. Both role pickers request eight searchable choices. Exact role filters results; prioritizing a role ranks the full result set through `browse_role_id`.
+Discovery location filters search Saudi regions and cities after two characters, showing up to eight matches. Exact role filters results. The Browsing for menu beside keyword search sends `browse_role_id` to rank jobs and retains that choice when sidebar filters are cleared. Guests can search public roles in batches of eight. Signed-in workers can choose their active primary role from `GET /workers/me/role-preferences`. Listing additional saved roles requires a worker role-list contract.
 
 The jobs banner pairs a purple panel with a fine gold edge and layered wave lines with a Saudi festival scene and focuses the job search when Browse Jobs is selected. Across modules, desktop typography and component dimensions use a shared 90% root-relative scale on fine-pointer screens at least 800 CSS pixels wide. Touch layouts retain their standard scale.
 

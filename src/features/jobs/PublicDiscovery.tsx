@@ -10,6 +10,7 @@ import {
 import { session, useSession } from "../../stores/session";
 import { LanguageSelectionDialog } from "../auth/LanguageSelectionDialog";
 import { JobsHero, JobsFooter, useListingsLayout } from "./JobsLayout";
+import { BrowsingRoleSelect } from "./BrowsingRoleSelect";
 import { LookupFilter } from "./DiscoveryFilters";
 import {
   useDiscoveryText,
@@ -92,17 +93,14 @@ export function PublicJobs() {
     ["region_id", "regions", say("Regions", "المناطق")],
     ["city_id", "cities", say("Cities", "المدن")],
     ["role_id", "roles", say("Exact role", "الدور المحدد")],
-    [
-      "browse_role_id",
-      "roles",
-      say("Prioritize a role", "إعطاء الأولوية لدور"),
-    ],
   ] as const;
   const filters: JobFilters = {};
   for (const [key] of groups) {
     const v = params.get(key);
     if (v) filters[key] = v;
   }
+  const browsingRole = params.get("browse_role_id") || "";
+  if (browsingRole) filters.browse_role_id = browsingRole;
   if (search.trim()) filters.search = search.trim();
   const availability = params.get("applications_open");
   if (availability === "true" || availability === "false")
@@ -140,7 +138,13 @@ export function PublicJobs() {
       <JobsHero searchInput={searchInput} />
       <div className="jobs-content-wrap jobs-listings" ref={listings}>
         <div className="jobs-top-search-sticky-container">
-          <div className="jobs-top-search-bar">
+          <div className="jobs-top-search-bar jobs-browse-toolbar">
+            <BrowsingRoleSelect
+              key={auth.kind + session.generation()}
+              signedIn={signedIn}
+              value={browsingRole}
+              onChange={(value) => update("browse_role_id", value)}
+            />
             <div className="jobs-top-search-input-wrap">
               <Search size={18} className="jobs-search-icon" />
               <input
@@ -163,10 +167,14 @@ export function PublicJobs() {
                 <SlidersHorizontal size={17} />
                 <h2 className="jobs-sidebar-title">{t("filtersHeading")}</h2>
               </div>
-              {Object.keys(filters).length > 0 && (
+              {Object.keys(filters).some((key) => key !== "browse_role_id") && (
                 <button
                   className="jobs-sidebar-clear-btn"
-                  onClick={() => setParams({})}
+                  onClick={() =>
+                    setParams(
+                      browsingRole ? { browse_role_id: browsingRole } : {},
+                    )
+                  }
                 >
                   {t("clearFilters")}
                 </button>
