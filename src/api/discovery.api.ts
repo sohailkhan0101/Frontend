@@ -153,7 +153,11 @@ export const discoveryApi = {
     request(
       {
         url: "/jobs/filters/" + kind,
-        params: { search: search || undefined, page, page_size: 50 },
+        params: {
+          search: search || undefined,
+          page,
+          page_size: kind === "roles" ? 8 : 50,
+        },
         signal,
       },
       pageOf(named),

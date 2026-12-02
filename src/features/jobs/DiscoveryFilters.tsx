@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { ChevronDown } from "lucide-react";
 import {
@@ -37,47 +37,62 @@ function Lookup({
   region,
   ...props
 }: Props & { kind: FilterKind | "regions" | "cities"; region?: string }) {
-  const { t, name, say } = useDiscoveryText();
+  const { t, say } = useDiscoveryText();
   const [search, setSearch] = useState("");
   const location = kind === "regions" || kind === "cities";
+  const [term, setTerm] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setTerm(search.trim()), 250);
+    return () => clearTimeout(timer);
+  }, [search]);
+  const country = useQuery({
+    ...discoveryQuery,
+    enabled: location,
+    queryKey: ["job-filter-country", "SA"],
+    queryFn: async ({ signal }) => {
+      const { countries } = await referenceDataApi.countries(
+        signal,
+        "Saudi Arabia",
+      );
+      const saudi = countries.find((item) => item.iso2.toUpperCase() === "SA");
+      if (!saudi) throw new Error("Saudi Arabia is unavailable");
+      return saudi.id;
+    },
+  });
   const lookup = useInfiniteQuery({
     ...discoveryQuery,
     enabled: !location,
-    queryKey: ["public-job-options", kind, search],
+    queryKey: ["public-job-options", kind, term],
     initialPageParam: 1,
     queryFn: ({ pageParam, signal }) =>
-      discoveryApi.options(
-        kind as FilterKind,
-        search.trim(),
-        pageParam,
-        signal,
-      ),
+      discoveryApi.options(kind as FilterKind, term, pageParam, signal),
     getNextPageParam: (last) =>
       last.pagination.has_next ? last.pagination.page + 1 : undefined,
   });
   const places = useQuery({
     ...discoveryQuery,
-    enabled: location,
-    queryKey: ["job-places", kind, region],
-    queryFn: async ({ signal }) =>
-      kind === "regions"
-        ? (await referenceDataApi.regions(undefined, signal)).regions
-        : (
-            await referenceDataApi.cities(
-              undefined,
-              region || undefined,
-              signal,
-            )
-          ).cities,
+    enabled: location && !!country.data && term.length >= 2,
+    queryKey: ["job-places", kind, country.data, region, term],
+    queryFn: async ({ signal }) => {
+      if (!country.data || term.length < 2) return [];
+      const items =
+        kind === "regions"
+          ? (await referenceDataApi.regions(country.data, signal, term)).regions
+          : (
+              await referenceDataApi.cities(
+                country.data,
+                region || undefined,
+                signal,
+                term,
+              )
+            ).cities;
+      return items.slice(0, 8);
+    },
   });
   const result = location ? places : lookup;
   const items = location
-    ? places.data?.filter((i) =>
-        [name(i), i.name_en, i.name_ar].some((n) =>
-          n?.toLowerCase().includes(search.trim().toLowerCase()),
-        ),
-      )
-    : lookup.data?.pages.flatMap((p) => p.items);
+    ? places.data
+    : lookup.data?.pages.flatMap((page) => page.items);
   return (
     <>
       <input
@@ -89,14 +104,23 @@ function Lookup({
         value={search}
         onChange={(e) => setSearch(e.target.value)}
       />
-      {result.isPending || result.isError ? (
+      {location && country.isError ? (
+        <ReadState error={country.error} retry={country.refetch} />
+      ) : location && search.trim().length < 2 ? (
+        <p>
+          {say(
+            "Type at least two characters to search.",
+            "اكتب حرفين على الأقل للبحث.",
+          )}
+        </p>
+      ) : term !== search.trim() || result.isPending || result.isError ? (
         <ReadState error={result.error} retry={result.refetch} />
       ) : items?.length ? (
         <Choices {...props} items={items} />
       ) : (
         <p>{t("noFilterOptions")}</p>
       )}
-      {!location && lookup.hasNextPage && (
+      {!location && kind !== "roles" && lookup.hasNextPage && (
         <button
           disabled={lookup.isFetchingNextPage}
           onClick={() => void lookup.fetchNextPage()}

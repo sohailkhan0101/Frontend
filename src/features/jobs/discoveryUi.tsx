@@ -3,7 +3,7 @@ import { ApiError } from "../../api/client";
 import type { PublicJob } from "../../api/discovery.api";
 import { Button } from "../../components/ui/primitives";
 import { Link, useLocation } from "react-router-dom";
-import { MapPin } from "lucide-react";
+import { CalendarDays, MapPin } from "lucide-react";
 
 export function useDiscoveryText() {
   const { locale, t } = usePreferences();
@@ -129,11 +129,6 @@ export function ListingCard({ job }: { job: PublicJob }) {
             <span className="job-category-dot" aria-hidden="true" />
             <span className="job-category-name">{name(job.category)}</span>
           </span>
-          <span>
-            {job.applications_are_open
-              ? say("Open", "متاح")
-              : say("Applications closed", "التقديم مغلق")}
-          </span>
         </div>
         <h2 className="job-card-titles">
           <Link
@@ -156,13 +151,24 @@ export function ListingCard({ job }: { job: PublicJob }) {
         {job.event && (
           <Link to={"/events/" + job.event.id}>{name(job.event)}</Link>
         )}
-        <div className="job-card-event-line">
-          <MapPin size={15} />
-          {[local(job.venue_name_en, job.venue_name_ar), name(job.city)]
-            .filter(Boolean)
-            .join(" · ")}
+        <div className="job-card-event-line job-card-logistics">
+          {(local(job.venue_name_en, job.venue_name_ar) || name(job.city)) && (
+            <span>
+              <MapPin size={15} aria-hidden="true" />
+              {[local(job.venue_name_en, job.venue_name_ar), name(job.city)]
+                .filter(Boolean)
+                .join(" · ")}
+            </span>
+          )}
+          {job.work_starts_at && (
+            <span>
+              <CalendarDays size={15} aria-hidden="true" />
+              <time dateTime={job.work_starts_at}>
+                {when(job.work_starts_at, job.timezone)}
+              </time>
+            </span>
+          )}
         </div>
-        {job.work_starts_at && <p>{when(job.work_starts_at, job.timezone)}</p>}
       </div>
       <div className="job-card-footer">
         {compensation && (

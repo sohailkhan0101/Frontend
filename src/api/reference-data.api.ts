@@ -24,29 +24,39 @@ export type LocationOption = z.infer<typeof locationSchema>;
 
 // Active, non-deleted reference lists are public. Do not attach a registration token.
 export const referenceDataApi = {
-  countries: (signal?: AbortSignal) =>
+  countries: (signal?: AbortSignal, search?: string) =>
     request(
-      { method: "GET", url: "/reference-data/countries", signal },
+      {
+        method: "GET",
+        url: "/reference-data/countries",
+        params: search ? { search } : undefined,
+        signal,
+      },
       z.object({ countries: z.array(countrySchema) }),
       "public",
     ),
-  regions: (countryId?: string, signal?: AbortSignal) =>
+  regions: (countryId?: string, signal?: AbortSignal, search?: string) =>
     request(
       {
         method: "GET",
         url: "/reference-data/regions",
-        params: { country_id: countryId },
+        params: { country_id: countryId, search },
         signal,
       },
       z.object({ regions: z.array(regionSchema) }),
       "public",
     ),
-  cities: (countryId?: string, regionId?: string, signal?: AbortSignal) =>
+  cities: (
+    countryId?: string,
+    regionId?: string,
+    signal?: AbortSignal,
+    search?: string,
+  ) =>
     request(
       {
         method: "GET",
         url: "/reference-data/cities",
-        params: { country_id: countryId, region_id: regionId },
+        params: { country_id: countryId, region_id: regionId, search },
         signal,
       },
       z.object({ cities: z.array(citySchema) }),

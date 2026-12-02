@@ -30,16 +30,23 @@ it("loads public lookup envelopes with the exact parent filters and no auth or b
     return reply(config, { [key]: [] });
   };
   expect(await referenceDataApi.countries()).toEqual({ countries: [] });
-  expect(await referenceDataApi.regions(countryId)).toEqual({ regions: [] });
-  expect(await referenceDataApi.cities(countryId, regionId)).toEqual({
+  expect(await referenceDataApi.regions(countryId, undefined, "Riy")).toEqual({
+    regions: [],
+  });
+  expect(
+    await referenceDataApi.cities(countryId, regionId, undefined, "Makk"),
+  ).toEqual({
     cities: [],
   });
   expect(calls.map(({ url, params }) => ({ url, params }))).toEqual([
     { url: "/reference-data/countries", params: undefined },
-    { url: "/reference-data/regions", params: { country_id: countryId } },
+    {
+      url: "/reference-data/regions",
+      params: { country_id: countryId, search: "Riy" },
+    },
     {
       url: "/reference-data/cities",
-      params: { country_id: countryId, region_id: regionId },
+      params: { country_id: countryId, region_id: regionId, search: "Makk" },
     },
   ]);
   for (const config of calls) {

@@ -4599,10 +4599,10 @@ dialog p {
   top: var(--jobs-sticky-top);
   max-height: calc(100dvh - var(--jobs-sticky-top) - 12px);
   z-index: 30;
-  background: #ffffff;
+  background: white url("/brand/filter-waves.svg") bottom right / 100% 42px no-repeat;
   border: 1px solid var(--lav-200);
   border-radius: var(--field-radius);
-  padding: 18px 20px;
+  padding: 18px 20px 42px;
   box-shadow: var(--card-shadow);
   display: flex;
   flex-direction: column;
@@ -4612,6 +4612,11 @@ dialog p {
   box-sizing: border-box;
   animation: sidebarSlideIn 0.65s 0.15s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
+
+.jobs-sidebar:has(.jobs-filter-group) { gap: 0; }
+.jobs-sidebar:has(.jobs-filter-group) .jobs-sidebar-header { margin-bottom: 10px; }
+.jobs-selected-filters:empty { display: none; }
+.jobs-filter-group[open] { padding-bottom: 8px; }
 
 .jobs-selected-filters {
   display: flex;
@@ -4667,7 +4672,8 @@ dialog p {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 44px;
+  min-height: 38px;
+  padding-block: 6px;
   cursor: pointer;
   font-weight: 600;
   list-style: none;
@@ -4702,7 +4708,7 @@ dialog p {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 36px;
+  min-height: 30px;
   cursor: pointer;
 }
 
@@ -5641,12 +5647,11 @@ dialog p {
   justify-content: space-between;
   border-radius: var(--field-radius);
   border: 1px solid var(--border);
-  background: var(--surface);
+  background: var(--surface) url("/brand/job-card-curve.svg") top right / 96px 50px no-repeat;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 14px 28px -20px var(--tint-1-shadow, rgba(112, 39, 150, 0.25));
   padding: 20px 22px;
   gap: 14px;
-  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease, border-color 0.25s ease;
-  will-change: transform, opacity;
+  transition: border-color 0.25s ease;
 }
 
 .job-card.job-card-pending {
@@ -5660,9 +5665,7 @@ dialog p {
 }
 
 .job-card:hover {
-  transform: translateY(-5px) scale(1.008);
   border-color: var(--tint-1-base, #702796);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 22px 42px -16px var(--tint-1-shadow, rgba(112, 39, 150, 0.45));
 }
 
 .job-card-top {
@@ -5801,6 +5804,10 @@ dialog p {
   border-bottom: 1px solid var(--lav-200, #f1f2f8);
   min-width: 0;
 }
+
+.job-card-logistics { flex-wrap: wrap; column-gap: 16px; }
+.job-card-logistics > span { display: inline-flex; align-items: center; gap: 6px; }
+.job-card-logistics svg { flex-shrink: 0; }
 
 .job-event-pin-icon {
   color: var(--muted, #9ca3af);
