@@ -203,6 +203,1401 @@ Record each run below without removing earlier runs.
 | 2026-12-03 | Local fixture browser verification | 920e6c0 | Worker and OAuth fixture flows | Registration resume, cooldown, request limit, delivery failure, phone sign-in, provider callback, account-link callback | Passed | Fixture responses were based on M01 API examples. No real message delivery or provider credentials were used. |
 | 2026-12-03 | Codespaces / local backend | Pending | — | — | Not run | Backend was not reachable from the verification environment. |
 
+## H. M03 staff access and Admin overview
+
+Live status: pending. The 53 examples below describe expected exchanges. Use dedicated test accounts and replace the example identifiers, versions, dates and counts with the records in the test environment. Record the frontend and backend revisions, actor, action, observed status, visible result and sanitized request ID for each run. A missing screen or action is a frontend gap; record it as blocked even if the API succeeds independently.
+
+### Setup and browser walkthrough
+
+1. Open separate browser profiles for Layla (Super Admin), Hessa (review and finance after provisioning), Omar (operations), and a worker. Keep Layla signed in while creating Hessa. Use a disposable tenant for the last-Super-Admin handover. Arrange a pending worker with a verified email and saved unverified phone, and an active worker with a confirmed shift and an existing payment. Capture the initial access state, shift and payment status.
+2. As Layla open Staff access, search by email, change the page size, and move between pages. Filter by Finance and account status on the server. Create Hessa with both configured business roles. Confirm exactly one submission, the manager session stays active, and the new row shows both localized labels. Repeat the list and detail reads after reload. Test the labels, reason fields, navigation and pagination in English and Arabic.
+3. Open Hessa's detail in two manager tabs. Leave Hessa's own payment screen open in a third browser. Remove Finance using the complete desired role set and the detail's current row version. Confirm Hessa loses the payment link, a bookmarked payment route is denied, and reviews still work. Attempt to save the stale tab. Show the conflict and reload before presenting a fresh edit. Submit an identical role set and compare version and history with the example.
+4. Deactivate Hessa with a reason and observe her existing session and a fresh login. Restore her with a reason. Confirm the old session stays revoked and a fresh login works. Inspect access history across pages, including who made each change, when, the reason when supplied, and newest-first ordering.
+5. Open Worker accounts. Search by email and supported worker name, including an account with no completed profile name. Change status filters, page and page size. Try a search with no matches. Verify labels and pagination reflect the returned records. Use the worker account identifier internally when opening detail and history.
+6. Suspend the pending worker, then restore and sign in again. Check the verification flags and saved contacts against the original progress. Request the saved phone's code before verifying it. Repeat suspension and restoration with the active worker. Compare the original confirmed shift and payment status after each change.
+7. Load Overview as each actor. Compare the response with the cards: show returned zero counts, hide omitted metrics, and offer Retry on request failure. Follow registrations to Worker accounts, pending reviews to their respective pending queues, published jobs to the published directory, applications to the job-specific applicants workflow, staffing to the operations report, payments to the ledger, and draft policies to the draft directory. Refresh counts when returning after a relevant update. Staffing figures count dated slots; payment records count ledger entries.
+8. Interrupt a create response after the backend commits. Recover by searching for the exact email and comparing the assigned roles before another submission. Interrupt a role or access save and compare current detail and history before retrying. Change filters, switch detail records, and sign out during slow reads. Check that delayed results cannot populate the wrong screen.
+9. Exercise duplicate-contact and missing-configured-role conflicts separately. Check password and reason validation at their inputs. Open a staff detail link for a worker and confirm a recoverable unavailable-account screen. Open the staff directory directly as a restricted reviewer. Confirm permission refresh on denial and sign-in recovery after expiry.
+10. Attempt to deactivate or demote the final active Super Admin. Confirm the failed operation leaves the manager active. Grant Omar Super Admin, confirm the grant through a fresh read, and use Omar's session to complete the handover. Re-read Layla's roles, history and dashboard. Record results before restoring the disposable test accounts.
+
+### Request and response checkpoints
+
+Run each group from the actor and account state described in the scenario. For each checkpoint, perform the action through the UI, inspect the Network request, compare status and business fields, and reload the affected screen to verify the visible state. The JSON below uses illustrative data. Authentication secrets are redacted.
+
+#### 01 create and find staff
+
+**staff_before** — Layla opens Staff. Two existing accounts appear.
+
+`GET /api/v1/auth/admins` → HTTP 200.
+
+```json
+{
+  "expected": {
+    "pagination": {
+      "page": 1,
+      "page_size": 20,
+      "total_items": 2,
+      "total_pages": 1,
+      "has_next": false,
+      "has_previous": false
+    },
+    "items": [
+      {
+        "id": "2c5c427a-6f32-4eed-8d60-000000000001",
+        "email": "layla.alsalem@example.com",
+        "roles": [
+          "super_admin"
+        ],
+        "account_status": "active",
+        "row_version": 4
+      },
+      {
+        "id": "2c5c427a-6f32-4eed-8d60-000000000002",
+        "email": "omar.alqahtani@example.com",
+        "roles": [
+          "operations_admin"
+        ],
+        "account_status": "active",
+        "row_version": 3
+      }
+    ]
+  }
+}
+```
+
+**role_options** — Open Create staff and read configured names in both languages.
+
+`GET /api/v1/auth/admins/roles` → HTTP 200.
+
+```json
+{
+  "expected": [
+    {
+      "code": "finance_admin",
+      "name_en": "Finance Admin",
+      "name_ar": "المسؤول المالي"
+    },
+    {
+      "code": "operations_admin",
+      "name_en": "Operations Admin",
+      "name_ar": "مسؤول العمليات"
+    },
+    {
+      "code": "policy_compliance_admin",
+      "name_en": "Policy and Compliance Admin",
+      "name_ar": "مسؤول السياسات والامتثال"
+    },
+    {
+      "code": "profile_review_admin",
+      "name_en": "Profile Review Admin",
+      "name_ar": "مسؤول مراجعة الملفات"
+    },
+    {
+      "code": "super_admin",
+      "name_en": "Super Admin",
+      "name_ar": "المسؤول العام"
+    }
+  ]
+}
+```
+
+**create_hessa** — Create one account for the reviewer who also handles payments.
+
+`POST /api/v1/auth/admins` → HTTP 201.
+
+```json
+{
+  "request": {
+    "email": "hessa.almansour@example.com",
+    "password": "[redacted]",
+    "roles": [
+      "profile_review_admin",
+      "finance_admin"
+    ]
+  },
+  "expected": {
+    "id": "2c5c427a-6f32-4eed-8d60-000000000003",
+    "email": "hessa.almansour@example.com",
+    "roles": [
+      "finance_admin",
+      "profile_review_admin"
+    ]
+  }
+}
+```
+
+**staff_after** — Refresh the directory after creation.
+
+`GET /api/v1/auth/admins` → HTTP 200.
+
+```json
+{
+  "expected": {
+    "pagination": {
+      "page": 1,
+      "page_size": 20,
+      "total_items": 3,
+      "total_pages": 1,
+      "has_next": false,
+      "has_previous": false
+    },
+    "items": [
+      {
+        "id": "2c5c427a-6f32-4eed-8d60-000000000003",
+        "email": "hessa.almansour@example.com",
+        "roles": [
+          "finance_admin",
+          "profile_review_admin"
+        ],
+        "account_status": "active",
+        "row_version": 1
+      },
+      {
+        "id": "2c5c427a-6f32-4eed-8d60-000000000001",
+        "email": "layla.alsalem@example.com",
+        "roles": [
+          "super_admin"
+        ],
+        "account_status": "active",
+        "row_version": 4
+      },
+      {
+        "id": "2c5c427a-6f32-4eed-8d60-000000000002",
+        "email": "omar.alqahtani@example.com",
+        "roles": [
+          "operations_admin"
+        ],
+        "account_status": "active",
+        "row_version": 3
+      }
+    ]
+  }
+}
+```
+
+**filter_staff** — Find the active Finance staff member by email fragment.
+
+`GET /api/v1/auth/admins?search=hessa&role=finance_admin&status=active&page=1&page_size=20` → HTTP 200.
+
+```json
+{
+  "expected": {
+    "pagination": {
+      "page": 1,
+      "page_size": 20,
+      "total_items": 1,
+      "total_pages": 1,
+      "has_next": false,
+      "has_previous": false
+    },
+    "items": [
+      {
+        "id": "2c5c427a-6f32-4eed-8d60-000000000003",
+        "email": "hessa.almansour@example.com",
+        "roles": [
+          "finance_admin",
+          "profile_review_admin"
+        ],
+        "account_status": "active",
+        "row_version": 1
+      }
+    ]
+  }
+}
+```
+
+**reconcile_create** — If the creation response was lost, look up the submitted email and compare the returned email and roles.
+
+`GET /api/v1/auth/admins?search=hessa.almansour%40example.com` → HTTP 200.
+
+```json
+{
+  "expected": {
+    "pagination": {
+      "page": 1,
+      "page_size": 20,
+      "total_items": 1,
+      "total_pages": 1,
+      "has_next": false,
+      "has_previous": false
+    },
+    "items": [
+      {
+        "id": "2c5c427a-6f32-4eed-8d60-000000000003",
+        "email": "hessa.almansour@example.com",
+        "roles": [
+          "finance_admin",
+          "profile_review_admin"
+        ],
+        "account_status": "active",
+        "row_version": 1
+      }
+    ]
+  }
+}
+```
+
+**staff_detail** — Read Hessa’s current account and version before editing.
+
+`GET /api/v1/auth/admins/2c5c427a-6f32-4eed-8d60-000000000003` → HTTP 200.
+
+```json
+{
+  "expected": {
+    "id": "2c5c427a-6f32-4eed-8d60-000000000003",
+    "email": "hessa.almansour@example.com",
+    "roles": [
+      "finance_admin",
+      "profile_review_admin"
+    ],
+    "account_status": "active",
+    "row_version": 1
+  }
+}
+```
+
+#### 02 dashboard by actor
+
+**dashboard_super** — Layla sees all business areas, including the three worker accounts.
+
+`GET /api/v1/admin/dashboard` → HTTP 200.
+
+```json
+{
+  "expected": {
+    "registrations": 3,
+    "pending_profile_reviews": 2,
+    "pending_role_reviews": 0,
+    "published_jobs": 2,
+    "applications": 9,
+    "staffing": {
+      "required_slots": 12,
+      "assigned_slots": 7,
+      "pending_slots": 2
+    },
+    "payment_records": 5,
+    "draft_policies": 1
+  }
+}
+```
+
+**hessa_first_login** — Hessa signs in to the provisioned staff account. Her browser receives its own session.
+
+`POST /api/v1/auth/login` → HTTP 200.
+
+```json
+{
+  "request": {
+    "email": "hessa.almansour@example.com",
+    "password": "[redacted]",
+    "device_id": "hessa-office-browser"
+  },
+  "expected": {
+    "access_token": "[redacted]",
+    "token_type": "bearer",
+    "expires_in": 899,
+    "session_expires_at": "2027-01-02T09:08:00Z",
+    "must_change_password": false,
+    "account_status": "active",
+    "access_type": "access",
+    "next_action": "open_application"
+  },
+  "response_headers": {
+    "Set-Cookie": [
+      "matloob_refresh_token=illustrative-refresh-hessa; expires=Sat, 02 Jan 2027 09:08:00 GMT; Max-Age=2591999; Path=/api/v1/auth; HttpOnly; Secure; SameSite=lax"
+    ]
+  }
+}
+```
+
+**hessa_me** — After her M01 password sign-in, Hessa opens her own session.
+
+`GET /api/v1/auth/me` → HTTP 200.
+
+```json
+{
+  "expected": {
+    "id": "2c5c427a-6f32-4eed-8d60-000000000003",
+    "email": "hessa.almansour@example.com",
+    "phone_e164": null,
+    "account_status": "active",
+    "preferred_locale": "ar",
+    "email_verified_at": "2026-12-03T09:00:00Z",
+    "phone_verified_at": null,
+    "must_change_password": false,
+    "session_id": "2c5c427a-6f32-4eed-8d60-000000000044",
+    "session_expires_at": "2027-01-02T09:08:00Z",
+    "roles": [
+      "finance_admin",
+      "profile_review_admin"
+    ],
+    "permissions": [
+      "bank.read",
+      "bank.review",
+      "document.read",
+      "document.review",
+      "health.read",
+      "payment.export",
+      "payment.read",
+      "payment.record",
+      "payment.void",
+      "profile.read",
+      "profile.review",
+      "role.review",
+      "taxonomy.view"
+    ]
+  }
+}
+```
+
+**dashboard_dual** — Hessa has both review queues and the payments count.
+
+`GET /api/v1/admin/dashboard` → HTTP 200.
+
+```json
+{
+  "expected": {
+    "pending_profile_reviews": 2,
+    "pending_role_reviews": 0,
+    "payment_records": 5
+  }
+}
+```
+
+**dashboard_ops** — Omar sees jobs, applications and dated staffing slots.
+
+`GET /api/v1/admin/dashboard` → HTTP 200.
+
+```json
+{
+  "expected": {
+    "published_jobs": 2,
+    "applications": 9,
+    "staffing": {
+      "required_slots": 12,
+      "assigned_slots": 7,
+      "pending_slots": 2
+    }
+  }
+}
+```
+
+**restricted_directory** — Hessa follows a saved link to the staff directory.
+
+`GET /api/v1/auth/admins` → HTTP 403.
+
+```json
+{
+  "expected": {
+    "error": {
+      "code": "permission_denied",
+      "message": "You do not have permission to perform this action.",
+      "details": [],
+      "request_id": "2c5c427a-6f32-4eed-8d60-000000000811"
+    }
+  }
+}
+```
+
+**worker_dashboard_denied** — Noura follows an Admin overview link with her worker token.
+
+`GET /api/v1/admin/dashboard` → HTTP 403.
+
+```json
+{
+  "expected": {
+    "error": {
+      "code": "permission_denied",
+      "message": "You do not have permission to perform this action.",
+      "details": [],
+      "request_id": "2c5c427a-6f32-4eed-8d60-000000000812"
+    }
+  }
+}
+```
+
+#### 03 change roles and recover a tab
+
+**read_roles_before_edit** — Read the current version after Hessa has signed in. Both editor tabs start with this version.
+
+`GET /api/v1/auth/admins/2c5c427a-6f32-4eed-8d60-000000000003` → HTTP 200.
+
+```json
+{
+  "expected": {
+    "id": "2c5c427a-6f32-4eed-8d60-000000000003",
+    "email": "hessa.almansour@example.com",
+    "roles": [
+      "finance_admin",
+      "profile_review_admin"
+    ],
+    "account_status": "active",
+    "row_version": 2
+  }
+}
+```
+
+**replace_roles** — Layla removes Finance and keeps Profile Review.
+
+`PATCH /api/v1/auth/admins/2c5c427a-6f32-4eed-8d60-000000000003/roles` → HTTP 200.
+
+```json
+{
+  "request": {
+    "roles": [
+      "profile_review_admin"
+    ],
+    "row_version": 2
+  },
+  "expected": {
+    "id": "2c5c427a-6f32-4eed-8d60-000000000003",
+    "email": "hessa.almansour@example.com",
+    "roles": [
+      "profile_review_admin"
+    ],
+    "account_status": "active",
+    "row_version": 3
+  }
+}
+```
+
+**me_after_roles** — Hessa’s same session now returns only reviewer permissions.
+
+`GET /api/v1/auth/me` → HTTP 200.
+
+```json
+{
+  "expected": {
+    "id": "2c5c427a-6f32-4eed-8d60-000000000003",
+    "email": "hessa.almansour@example.com",
+    "phone_e164": null,
+    "account_status": "active",
+    "preferred_locale": "ar",
+    "email_verified_at": "2026-12-03T09:00:00Z",
+    "phone_verified_at": null,
+    "must_change_password": false,
+    "session_id": "2c5c427a-6f32-4eed-8d60-000000000044",
+    "session_expires_at": "2027-01-02T09:08:00Z",
+    "roles": [
+      "profile_review_admin"
+    ],
+    "permissions": [
+      "bank.read",
+      "bank.review",
+      "document.read",
+      "document.review",
+      "health.read",
+      "profile.read",
+      "profile.review",
+      "role.review",
+      "taxonomy.view"
+    ]
+  }
+}
+```
+
+**dashboard_reviewer** — Refresh the dashboard when Finance is removed.
+
+`GET /api/v1/admin/dashboard` → HTTP 200.
+
+```json
+{
+  "expected": {
+    "pending_profile_reviews": 2,
+    "pending_role_reviews": 0
+  }
+}
+```
+
+**finance_removed** — Hessa tries to reload an open payments list.
+
+`GET /api/v1/admin/finance/payments` → HTTP 403.
+
+```json
+{
+  "expected": {
+    "error": {
+      "code": "permission_denied",
+      "message": "You do not have permission to perform this action.",
+      "details": [],
+      "request_id": "2c5c427a-6f32-4eed-8d60-000000000816"
+    }
+  }
+}
+```
+
+**stale_roles** — A second manager tab submits its original version.
+
+`PATCH /api/v1/auth/admins/2c5c427a-6f32-4eed-8d60-000000000003/roles` → HTTP 409.
+
+```json
+{
+  "request": {
+    "roles": [
+      "finance_admin",
+      "profile_review_admin"
+    ],
+    "row_version": 2
+  },
+  "expected": {
+    "error": {
+      "code": "conflict",
+      "message": "Account access has changed. Reload before saving.",
+      "details": [],
+      "request_id": "2c5c427a-6f32-4eed-8d60-000000000817"
+    }
+  }
+}
+```
+
+**reload_staff** — Reload Hessa after the conflicting save, or after losing the first response.
+
+`GET /api/v1/auth/admins/2c5c427a-6f32-4eed-8d60-000000000003` → HTTP 200.
+
+```json
+{
+  "expected": {
+    "id": "2c5c427a-6f32-4eed-8d60-000000000003",
+    "email": "hessa.almansour@example.com",
+    "roles": [
+      "profile_review_admin"
+    ],
+    "account_status": "active",
+    "row_version": 3
+  }
+}
+```
+
+**same_roles** — A fresh save of Hessa’s existing role set creates no new change.
+
+`PATCH /api/v1/auth/admins/2c5c427a-6f32-4eed-8d60-000000000003/roles` → HTTP 200.
+
+```json
+{
+  "request": {
+    "roles": [
+      "profile_review_admin"
+    ],
+    "row_version": 3
+  },
+  "expected": {
+    "id": "2c5c427a-6f32-4eed-8d60-000000000003",
+    "email": "hessa.almansour@example.com",
+    "roles": [
+      "profile_review_admin"
+    ],
+    "account_status": "active",
+    "row_version": 3
+  }
+}
+```
+
+#### 04 deactivate restore and read staff history
+
+**deactivate_hessa** — Layla deactivates Hessa at the end of the rotation.
+
+`PATCH /api/v1/auth/admins/2c5c427a-6f32-4eed-8d60-000000000003/access` → HTTP 200.
+
+```json
+{
+  "request": {
+    "row_version": 3,
+    "enabled": false,
+    "reason": "Seasonal review rotation ended on 3 December."
+  },
+  "expected": {
+    "id": "2c5c427a-6f32-4eed-8d60-000000000003",
+    "email": "hessa.almansour@example.com",
+    "roles": [
+      "profile_review_admin"
+    ],
+    "account_status": "suspended",
+    "row_version": 4
+  }
+}
+```
+
+**old_token** — Hessa returns to a tab opened before deactivation.
+
+`GET /api/v1/auth/me` → HTTP 401.
+
+```json
+{
+  "expected": {
+    "error": {
+      "code": "invalid_access_token",
+      "message": "Authentication is invalid or has expired.",
+      "details": [],
+      "request_id": "2c5c427a-6f32-4eed-8d60-000000000821"
+    }
+  },
+  "response_headers": {
+    "WWW-Authenticate": "Bearer"
+  }
+}
+```
+
+**suspended_login** — Hessa tries her correct password during suspension.
+
+`POST /api/v1/auth/login` → HTTP 403.
+
+```json
+{
+  "request": {
+    "email": "hessa.almansour@example.com",
+    "password": "[redacted]"
+  },
+  "expected": {
+    "error": {
+      "code": "account_unavailable",
+      "message": "This account is not available for login.",
+      "details": [],
+      "request_id": "2c5c427a-6f32-4eed-8d60-000000000822"
+    }
+  }
+}
+```
+
+**suspended_detail** — Reopen from the directory before restoring access.
+
+`GET /api/v1/auth/admins/2c5c427a-6f32-4eed-8d60-000000000003` → HTTP 200.
+
+```json
+{
+  "expected": {
+    "id": "2c5c427a-6f32-4eed-8d60-000000000003",
+    "email": "hessa.almansour@example.com",
+    "roles": [
+      "profile_review_admin"
+    ],
+    "account_status": "suspended",
+    "row_version": 4
+  }
+}
+```
+
+**restore_hessa** — Restore access when Hessa rejoins.
+
+`PATCH /api/v1/auth/admins/2c5c427a-6f32-4eed-8d60-000000000003/access` → HTTP 200.
+
+```json
+{
+  "request": {
+    "row_version": 4,
+    "enabled": true,
+    "reason": "Approved for the winter recruitment review rotation."
+  },
+  "expected": {
+    "id": "2c5c427a-6f32-4eed-8d60-000000000003",
+    "email": "hessa.almansour@example.com",
+    "roles": [
+      "profile_review_admin"
+    ],
+    "account_status": "active",
+    "row_version": 5
+  }
+}
+```
+
+**restored_old_token** — Restoring Hessa does not revive her previous login.
+
+`GET /api/v1/auth/me` → HTTP 401.
+
+```json
+{
+  "expected": {
+    "error": {
+      "code": "invalid_access_token",
+      "message": "Authentication is invalid or has expired.",
+      "details": [],
+      "request_id": "2c5c427a-6f32-4eed-8d60-000000000825"
+    }
+  },
+  "response_headers": {
+    "WWW-Authenticate": "Bearer"
+  }
+}
+```
+
+**hessa_new_login** — Hessa signs in again after restoration and receives a new token and refresh cookie.
+
+`POST /api/v1/auth/login` → HTTP 200.
+
+```json
+{
+  "request": {
+    "email": "hessa.almansour@example.com",
+    "password": "[redacted]",
+    "device_id": "hessa-office-browser"
+  },
+  "expected": {
+    "access_token": "[redacted]",
+    "token_type": "bearer",
+    "expires_in": 899,
+    "session_expires_at": "2027-01-02T11:02:00Z",
+    "must_change_password": false,
+    "account_status": "active",
+    "access_type": "access",
+    "next_action": "open_application"
+  },
+  "response_headers": {
+    "Set-Cookie": [
+      "matloob_refresh_token=illustrative-refresh-hessa-restored; expires=Sat, 02 Jan 2027 11:02:00 GMT; Max-Age=2591999; Path=/api/v1/auth; HttpOnly; Secure; SameSite=lax"
+    ]
+  }
+}
+```
+
+**staff_history** — Read Hessa’s four changes, newest first.
+
+`GET /api/v1/auth/admins/2c5c427a-6f32-4eed-8d60-000000000003/history?page=1&page_size=20` → HTTP 200.
+
+```json
+{
+  "expected": {
+    "pagination": {
+      "page": 1,
+      "page_size": 20,
+      "total_items": 4,
+      "total_pages": 1,
+      "has_next": false,
+      "has_previous": false
+    },
+    "items": [
+      {
+        "action": "staff_reactivated",
+        "occurred_at": "2026-12-03T11:00:00Z",
+        "actor_email": "layla.alsalem@example.com",
+        "previous_roles": [
+          "profile_review_admin"
+        ],
+        "roles": [
+          "profile_review_admin"
+        ],
+        "previous_status": "suspended",
+        "account_status": "active",
+        "reason": "Approved for the winter recruitment review rotation."
+      },
+      {
+        "action": "staff_deactivated",
+        "occurred_at": "2026-12-03T10:20:00Z",
+        "actor_email": "layla.alsalem@example.com",
+        "previous_roles": [
+          "profile_review_admin"
+        ],
+        "roles": [
+          "profile_review_admin"
+        ],
+        "previous_status": "active",
+        "account_status": "suspended",
+        "reason": "Seasonal review rotation ended on 3 December."
+      },
+      {
+        "action": "roles_changed",
+        "occurred_at": "2026-12-03T10:00:00Z",
+        "actor_email": "layla.alsalem@example.com",
+        "previous_roles": [
+          "finance_admin",
+          "profile_review_admin"
+        ],
+        "roles": [
+          "profile_review_admin"
+        ],
+        "previous_status": "active",
+        "account_status": "active",
+        "reason": null
+      },
+      {
+        "action": "staff_created",
+        "occurred_at": "2026-12-03T09:00:00Z",
+        "actor_email": "layla.alsalem@example.com",
+        "previous_roles": [],
+        "roles": [
+          "finance_admin",
+          "profile_review_admin"
+        ],
+        "previous_status": null,
+        "account_status": "active",
+        "reason": null
+      }
+    ]
+  }
+}
+```
+
+#### 05 worker access and verification handoff
+
+**worker_directory** — Find three worker accounts, including one without a profile.
+
+`GET /api/v1/admin/worker-accounts` → HTTP 200.
+
+```json
+{
+  "expected": {
+    "pagination": {
+      "page": 1,
+      "page_size": 20,
+      "total_items": 3,
+      "total_pages": 1,
+      "has_next": false,
+      "has_previous": false
+    },
+    "items": [
+      {
+        "id": "2c5c427a-6f32-4eed-8d60-000000000006",
+        "email": "faisal.alotaibi@example.com",
+        "roles": [
+          "user"
+        ],
+        "account_status": "active",
+        "row_version": 5,
+        "full_name_en": "Faisal Alotaibi",
+        "full_name_ar": "فيصل العتيبي"
+      },
+      {
+        "id": "4b13f0b9-4201-4669-b268-3df7bcef3bcb",
+        "email": "noura.alharbi@example.com",
+        "roles": [
+          "user"
+        ],
+        "account_status": "active",
+        "row_version": 8,
+        "full_name_en": "Noura Alharbi",
+        "full_name_ar": "نورة الحربي"
+      },
+      {
+        "id": "2c5c427a-6f32-4eed-8d60-000000000005",
+        "email": "sara.aldosari@example.com",
+        "roles": [
+          "user"
+        ],
+        "account_status": "pending_verification",
+        "row_version": 2
+      }
+    ]
+  }
+}
+```
+
+**worker_next_page** — Read the next page when using two rows per page.
+
+`GET /api/v1/admin/worker-accounts?page=2&page_size=2` → HTTP 200.
+
+```json
+{
+  "expected": {
+    "pagination": {
+      "page": 2,
+      "page_size": 2,
+      "total_items": 3,
+      "total_pages": 2,
+      "has_next": false,
+      "has_previous": true
+    },
+    "items": [
+      {
+        "id": "2c5c427a-6f32-4eed-8d60-000000000005",
+        "email": "sara.aldosari@example.com",
+        "roles": [
+          "user"
+        ],
+        "account_status": "pending_verification",
+        "row_version": 2
+      }
+    ]
+  }
+}
+```
+
+**worker_name** — Find Noura by her Arabic family name.
+
+`GET /api/v1/admin/worker-accounts?search=%D8%A7%D9%84%D8%AD%D8%B1%D8%A8%D9%8A&status=active` → HTTP 200.
+
+```json
+{
+  "expected": {
+    "pagination": {
+      "page": 1,
+      "page_size": 20,
+      "total_items": 1,
+      "total_pages": 1,
+      "has_next": false,
+      "has_previous": false
+    },
+    "items": [
+      {
+        "id": "4b13f0b9-4201-4669-b268-3df7bcef3bcb",
+        "email": "noura.alharbi@example.com",
+        "roles": [
+          "user"
+        ],
+        "account_status": "active",
+        "row_version": 8,
+        "full_name_en": "Noura Alharbi",
+        "full_name_ar": "نورة الحربي"
+      }
+    ]
+  }
+}
+```
+
+**named_worker** — Open Noura’s account using the directory ID.
+
+`GET /api/v1/admin/worker-accounts/4b13f0b9-4201-4669-b268-3df7bcef3bcb` → HTTP 200.
+
+```json
+{
+  "expected": {
+    "id": "4b13f0b9-4201-4669-b268-3df7bcef3bcb",
+    "email": "noura.alharbi@example.com",
+    "roles": [
+      "user"
+    ],
+    "account_status": "active",
+    "row_version": 8,
+    "full_name_en": "Noura Alharbi",
+    "full_name_ar": "نورة الحربي"
+  }
+}
+```
+
+**pending_detail** — Sara has a saved phone awaiting verification and no profile name.
+
+`GET /api/v1/admin/worker-accounts/2c5c427a-6f32-4eed-8d60-000000000005` → HTTP 200.
+
+```json
+{
+  "expected": {
+    "id": "2c5c427a-6f32-4eed-8d60-000000000005",
+    "email": "sara.aldosari@example.com",
+    "roles": [
+      "user"
+    ],
+    "account_status": "pending_verification",
+    "row_version": 2
+  }
+}
+```
+
+**suspend_sara** — Suspend Sara’s account while registration is unfinished.
+
+`PATCH /api/v1/admin/worker-accounts/2c5c427a-6f32-4eed-8d60-000000000005/access` → HTTP 200.
+
+```json
+{
+  "request": {
+    "row_version": 2,
+    "enabled": false,
+    "reason": "Registration follow-up paused at the worker’s request."
+  },
+  "expected": {
+    "id": "2c5c427a-6f32-4eed-8d60-000000000005",
+    "email": "sara.aldosari@example.com",
+    "roles": [
+      "user"
+    ],
+    "account_status": "suspended",
+    "row_version": 3
+  }
+}
+```
+
+**resume_worker_edit** — After closing the tab, reload Sara to learn whether suspension was saved.
+
+`GET /api/v1/admin/worker-accounts/2c5c427a-6f32-4eed-8d60-000000000005` → HTTP 200.
+
+```json
+{
+  "expected": {
+    "id": "2c5c427a-6f32-4eed-8d60-000000000005",
+    "email": "sara.aldosari@example.com",
+    "roles": [
+      "user"
+    ],
+    "account_status": "suspended",
+    "row_version": 3
+  }
+}
+```
+
+**restore_sara** — Allow Sara to continue registration.
+
+`PATCH /api/v1/admin/worker-accounts/2c5c427a-6f32-4eed-8d60-000000000005/access` → HTTP 200.
+
+```json
+{
+  "request": {
+    "row_version": 3,
+    "enabled": true,
+    "reason": "Sara confirmed she is ready to finish phone verification."
+  },
+  "expected": {
+    "id": "2c5c427a-6f32-4eed-8d60-000000000005",
+    "email": "sara.aldosari@example.com",
+    "roles": [
+      "user"
+    ],
+    "account_status": "pending_verification",
+    "row_version": 4
+  }
+}
+```
+
+**worker_history** — Read the reasons and the return to pending verification.
+
+`GET /api/v1/admin/worker-accounts/2c5c427a-6f32-4eed-8d60-000000000005/history` → HTTP 200.
+
+```json
+{
+  "expected": {
+    "pagination": {
+      "page": 1,
+      "page_size": 20,
+      "total_items": 2,
+      "total_pages": 1,
+      "has_next": false,
+      "has_previous": false
+    },
+    "items": [
+      {
+        "action": "worker_restored",
+        "occurred_at": "2026-12-03T11:30:00Z",
+        "actor_email": "layla.alsalem@example.com",
+        "previous_roles": [
+          "user"
+        ],
+        "roles": [
+          "user"
+        ],
+        "previous_status": "suspended",
+        "account_status": "pending_verification",
+        "reason": "Sara confirmed she is ready to finish phone verification."
+      },
+      {
+        "action": "worker_suspended",
+        "occurred_at": "2026-12-03T10:30:00Z",
+        "actor_email": "layla.alsalem@example.com",
+        "previous_roles": [
+          "user"
+        ],
+        "roles": [
+          "user"
+        ],
+        "previous_status": "pending_verification",
+        "account_status": "suspended",
+        "reason": "Registration follow-up paused at the worker’s request."
+      }
+    ]
+  }
+}
+```
+
+**empty_worker_search** — A filter with no matching suspended accounts has an empty page.
+
+`GET /api/v1/admin/worker-accounts?status=suspended` → HTTP 200.
+
+```json
+{
+  "expected": {
+    "pagination": {
+      "page": 1,
+      "page_size": 20,
+      "total_items": 0,
+      "total_pages": 0,
+      "has_next": false,
+      "has_previous": false
+    },
+    "items": []
+  }
+}
+```
+
+#### 06 independent guardrails and handover
+
+**suspend_active_worker** — Independent branch. Noura is already active and has a confirmed shift. Layla suspends account access.
+
+`PATCH /api/v1/admin/worker-accounts/4b13f0b9-4201-4669-b268-3df7bcef3bcb/access` → HTTP 200.
+
+```json
+{
+  "request": {
+    "enabled": false,
+    "reason": "Worker requested a temporary pause while replacing her phone.",
+    "row_version": 8
+  },
+  "expected": {
+    "id": "4b13f0b9-4201-4669-b268-3df7bcef3bcb",
+    "email": "noura.alharbi@example.com",
+    "roles": [
+      "user"
+    ],
+    "account_status": "suspended",
+    "row_version": 9
+  }
+}
+```
+
+**reload_named_worker** — Reopen Noura. Her profile names are available in detail after the access update.
+
+`GET /api/v1/admin/worker-accounts/4b13f0b9-4201-4669-b268-3df7bcef3bcb` → HTTP 200.
+
+```json
+{
+  "expected": {
+    "id": "4b13f0b9-4201-4669-b268-3df7bcef3bcb",
+    "email": "noura.alharbi@example.com",
+    "roles": [
+      "user"
+    ],
+    "account_status": "suspended",
+    "row_version": 9,
+    "full_name_en": "Noura Alharbi",
+    "full_name_ar": "نورة الحربي"
+  }
+}
+```
+
+**restore_active_worker** — Restore Noura after the pause. She can sign in again as an active worker.
+
+`PATCH /api/v1/admin/worker-accounts/4b13f0b9-4201-4669-b268-3df7bcef3bcb/access` → HTTP 200.
+
+```json
+{
+  "request": {
+    "enabled": true,
+    "reason": "Worker confirmed receipt of her replacement phone.",
+    "row_version": 9
+  },
+  "expected": {
+    "id": "4b13f0b9-4201-4669-b268-3df7bcef3bcb",
+    "email": "noura.alharbi@example.com",
+    "roles": [
+      "user"
+    ],
+    "account_status": "active",
+    "row_version": 10
+  }
+}
+```
+
+**duplicate_email** — Attempt to create Hessa again.
+
+`POST /api/v1/auth/admins` → HTTP 409.
+
+```json
+{
+  "request": {
+    "email": "hessa.almansour@example.com",
+    "password": "[redacted]",
+    "roles": [
+      "profile_review_admin",
+      "finance_admin"
+    ]
+  },
+  "expected": {
+    "error": {
+      "code": "registration_conflict",
+      "message": "An account cannot be created with the supplied contact details.",
+      "details": [],
+      "request_id": "2c5c427a-6f32-4eed-8d60-000000000837"
+    }
+  }
+}
+```
+
+**role_configuration_changed** — Independent branch. An option became unavailable after the form opened.
+
+`POST /api/v1/auth/admins` → HTTP 409.
+
+```json
+{
+  "request": {
+    "email": "hessa.almansour@example.com",
+    "password": "[redacted]",
+    "roles": [
+      "profile_review_admin",
+      "finance_admin"
+    ]
+  },
+  "expected": {
+    "error": {
+      "code": "conflict",
+      "message": "A selected Admin role has not been configured.",
+      "details": [],
+      "request_id": "2c5c427a-6f32-4eed-8d60-000000000838"
+    }
+  }
+}
+```
+
+**reason_required** — Independent branch. Restoration of suspended Sara lacks a usable reason.
+
+`PATCH /api/v1/admin/worker-accounts/2c5c427a-6f32-4eed-8d60-000000000005/access` → HTTP 422.
+
+```json
+{
+  "request": {
+    "row_version": 3,
+    "enabled": true,
+    "reason": "   "
+  },
+  "expected": {
+    "error": {
+      "code": "validation_error",
+      "message": "Request validation failed.",
+      "details": [
+        {
+          "loc": [
+            "body",
+            "reason"
+          ],
+          "msg": "String should have at least 1 character",
+          "type": "string_too_short"
+        }
+      ],
+      "request_id": "2c5c427a-6f32-4eed-8d60-000000000839"
+    }
+  }
+}
+```
+
+**wrong_directory** — A worker account ID was used on a staff detail URL.
+
+`GET /api/v1/auth/admins/4b13f0b9-4201-4669-b268-3df7bcef3bcb` → HTTP 404.
+
+```json
+{
+  "expected": {
+    "error": {
+      "code": "application_error",
+      "message": "Account not found.",
+      "details": [],
+      "request_id": "2c5c427a-6f32-4eed-8d60-000000000840"
+    }
+  }
+}
+```
+
+**last_super** — Layla tries to deactivate the only active Super Admin.
+
+`PATCH /api/v1/auth/admins/2c5c427a-6f32-4eed-8d60-000000000001/access` → HTTP 409.
+
+```json
+{
+  "request": {
+    "row_version": 4,
+    "enabled": false,
+    "reason": "Operations leadership handover."
+  },
+  "expected": {
+    "error": {
+      "code": "conflict",
+      "message": "Another active Super Admin is required before this change.",
+      "details": [],
+      "request_id": "2c5c427a-6f32-4eed-8d60-000000000841"
+    }
+  }
+}
+```
+
+**successor_detail** — Read the active successor’s current roles.
+
+`GET /api/v1/auth/admins/2c5c427a-6f32-4eed-8d60-000000000002` → HTTP 200.
+
+```json
+{
+  "expected": {
+    "id": "2c5c427a-6f32-4eed-8d60-000000000002",
+    "email": "omar.alqahtani@example.com",
+    "roles": [
+      "operations_admin"
+    ],
+    "account_status": "active",
+    "row_version": 3
+  }
+}
+```
+
+**grant_successor** — Give Omar Super Admin and keep his existing Operations role.
+
+`PATCH /api/v1/auth/admins/2c5c427a-6f32-4eed-8d60-000000000002/roles` → HTTP 200.
+
+```json
+{
+  "request": {
+    "row_version": 3,
+    "roles": [
+      "operations_admin",
+      "super_admin"
+    ]
+  },
+  "expected": {
+    "id": "2c5c427a-6f32-4eed-8d60-000000000002",
+    "email": "omar.alqahtani@example.com",
+    "roles": [
+      "operations_admin",
+      "super_admin"
+    ],
+    "account_status": "active",
+    "row_version": 4
+  }
+}
+```
+
+**outgoing_detail** — Omar, using his own session, reloads Layla before completing the handover.
+
+`GET /api/v1/auth/admins/2c5c427a-6f32-4eed-8d60-000000000001` → HTTP 200.
+
+```json
+{
+  "expected": {
+    "id": "2c5c427a-6f32-4eed-8d60-000000000001",
+    "email": "layla.alsalem@example.com",
+    "roles": [
+      "super_admin"
+    ],
+    "account_status": "active",
+    "row_version": 4
+  }
+}
+```
+
+**complete_handover** — Omar moves Layla to Policy and Compliance after accepting responsibility.
+
+`PATCH /api/v1/auth/admins/2c5c427a-6f32-4eed-8d60-000000000001/roles` → HTTP 200.
+
+```json
+{
+  "request": {
+    "row_version": 4,
+    "roles": [
+      "policy_compliance_admin"
+    ]
+  },
+  "expected": {
+    "id": "2c5c427a-6f32-4eed-8d60-000000000001",
+    "email": "layla.alsalem@example.com",
+    "roles": [
+      "policy_compliance_admin"
+    ],
+    "account_status": "active",
+    "row_version": 5
+  }
+}
+```
+
+**dashboard_policy** — Layla reloads her own overview after the handover.
+
+`GET /api/v1/admin/dashboard` → HTTP 200.
+
+```json
+{
+  "expected": {
+    "draft_policies": 1
+  }
+}
+```
+
 ## Future additions
 
 Add every newly discovered backend response, browser observation, test account state, route, request sequence, and regression check here. Keep the original steps intact so this file remains the complete testing reference for the finished UI.
