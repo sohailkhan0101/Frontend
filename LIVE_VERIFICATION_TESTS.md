@@ -5718,3 +5718,13 @@ Empty response body.
 ```
 
 </details>
+
+## Worker profile header layout
+
+1. Open the worker profile in English on a desktop viewport. With an unnamed test profile, check that “My profile” sits beside the avatar and the camera overlaps the avatar’s lower trailing edge. Confirm the profile status label and badge occupy the trailing end of the header row and “My reviews” is absent from that header.
+2. Select the camera and confirm that the photo editor opens. Close it and repeat on a narrow viewport. The status should fit beneath the name with the camera still attached to the avatar.
+3. Switch to Arabic and check that the header mirrors with the reading direction. Repeat with a named profile and verify that the worker’s name occupies the same position as the fallback title.
+
+Connected-backend status: Not run.
+
+Local preview result: Passed in Chromium at 1280px and 390px in both English and Arabic. Checked the relative positions of the avatar, camera, title and status, absence of the header link, and opening the photo dialog through the camera.

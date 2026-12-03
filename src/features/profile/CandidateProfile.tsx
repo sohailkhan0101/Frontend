@@ -1,4 +1,3 @@
-import { Link } from "react-router-dom";
 import { useState, type ReactNode } from "react";
 import {
   ArrowRight,
@@ -63,7 +62,7 @@ export function CandidateProfile({
   resume?: () => void;
   children: (section: ProfileSection) => ReactNode;
 }) {
-  const { t, locale } = usePreferences();
+  const { t } = usePreferences();
   const [section, setSection] = useState<ProfileSection>("professional");
   const [editing, setEditing] = useState(false);
   const key = profileStatus(status);
@@ -93,7 +92,6 @@ export function CandidateProfile({
               </p>
             )}
           </div>
-          <Link to="/profile/reviews">{locale==="ar"?"مراجعاتي":"My reviews"}</Link>
           <div className="candidate-status">
             <span>{t("profileStatusLabel")}</span>
             <Badge tone={key === "approved" ? "success" : "brand"}>
