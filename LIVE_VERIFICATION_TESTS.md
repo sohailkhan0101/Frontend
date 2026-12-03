@@ -2,6 +2,15 @@
 
 This document is the running manual verification record for the Matloob frontend and its connected backend. Keep the full detail in this file. Add new tests, observations, request IDs, and fixes here after each verification response. Do not replace older test steps with a shortened summary.
 
+## How to contribute verification cases
+
+1. **Choose a home for the case.** Extend the relevant module or journey. For a new module, add a heading with its module number and name. Give each new case a stable label. When a supplied API example already has an identifier such as `staff_before`, reuse it so a tester can find the matching exchange. Keep existing labels and detailed steps. If behavior changes, add a dated note explaining which expectation the new case supersedes.
+2. **Write a reproducible browser walkthrough.** Specify the actor, effective permissions, starting account or record state, and entry route. Number the actions in order using the labels visible on screen. After each significant action, state what the tester should see and how to confirm any saved change. Include relevant failure and recovery paths. For example, a version-conflict case needs two editors, the order of their saves, the visible conflict, and the fresh read before retry. Document any setup that needs to be restored after the run.
+3. **Pair the UI action with its API checkpoint.** Use the M03 [request and response checkpoints](#request-and-response-checkpoints) as the worked example. Record the method, path, relevant query parameters, expected HTTP status, and sanitized JSON request and response. Preserve the fields that determine the outcome, including pagination, omitted values, versions and structured errors where applicable. Use illustrative data in published examples. Redact credentials, cookies, personal contact details, document numbers and banking information from captured evidence.
+4. **Record what actually ran.** Mark a new live case **Not run** until exercised. Append each run to the [verification record](#verification-record) with date, environment, commit, account type, case labels, result and sanitized request IDs or notes. Include the backend revision when known. Identify fixture-browser, local connected-backend and Codespaces runs separately. For a failure, record the expected and observed behavior. For a blocked case, record the missing prerequisite and the last completed step. After a fix, append a fresh run linked to the original case.
+
+A tester should be able to start from the stated prerequisites, follow the UI, identify the corresponding Network request, and decide whether the case passed without consulting the original conversation.
+
 ## How to run the verification
 
 Run the backend locally and confirm its API base URL is reachable from the browser that serves the frontend. Start the frontend with the repository's normal development command. Use a dedicated test worker account and a separate staff account. Never record passwords, one-time codes, access tokens, refresh tokens, or complete cookie values in this document.
