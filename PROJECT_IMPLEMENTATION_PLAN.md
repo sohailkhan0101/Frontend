@@ -140,6 +140,8 @@ The module IDs are stable planning identifiers. Each module can be implemented i
 
 ### M03 · Staff access and permissions
 
+Planned Admin sections use the standard content-panel margin and padding around their banners.
+
 **Purpose.** Give the Super Admin a safe way to provision business Admin accounts and make every Admin workflow follow effective permissions.
 
 **Rules.** Only a Super Admin can create an Admin, including another Super Admin. The form asks for email, initial password, and business roles. It asks for no worker name and creates no worker profile. Hide the internal Developer role. Staff can change their password after sign-in.

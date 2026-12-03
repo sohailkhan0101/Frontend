@@ -154,7 +154,7 @@ export function AdminPanel({viewer,refresh=0}: {viewer:AdminIdentity;refresh?:nu
       </aside>
       <main className="admin-main">
         <div key={section ?? "overview"} className={directory || isMetricDirectory(section) || inTaxonomy || inMasterData || inForms || inPublishing || inReviews ? "admin-content admin-directory" : "admin-content"}>
-        {forbidden ? <section><h1>{ar?"الوصول غير متاح":"Access unavailable"}</h1><Link to="/admin">{overview}</Link></section> : <>{!inReviews && !inTaxonomy && !inMasterData && !inForms && !inPublishing && <div className={directory || isMetricDirectory(section) ? "admin-staff-heading" : "admin-banner"}>
+        {forbidden ? <section><h1>{ar?"الوصول غير متاح":"Access unavailable"}</h1><Link to="/admin">{overview}</Link></section> : <>{!inReviews && !inTaxonomy && !inMasterData && !inForms && !inPublishing && <div className={directory || isMetricDirectory(section) ? "admin-staff-heading" : current ? "admin-banner" : "admin-banner admin-overview-banner"}>
           <h1>{current ? current.name[i] : overview}</h1>
           <p>{current ? current.scope[i] : ar ? "مساحة إدارة مطلوب من مجموعة ليجند" : "Matloob administration by Legend Group"}</p>
         </div>}

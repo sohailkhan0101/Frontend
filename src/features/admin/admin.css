@@ -50,8 +50,8 @@
   overflow-y: auto;
   padding: clamp(14px, 2vw, 26px);
 }
-.admin-main:has(.admin-banner) { margin-block-start: 0; border-block-start: 0; }
-.admin-content:has(> .admin-banner) { padding-block-start: 0; }
+.admin-main:has(.admin-overview-banner) { margin-block-start: 0; border-block-start: 0; }
+.admin-content:has(> .admin-overview-banner) { padding-block-start: 0; }
 .admin-directory { container-type: inline-size; display: flex; flex-direction: column; overflow: hidden; }
 .staff-directory-body { flex: 1; min-height: 0; overflow-y: auto; margin-inline-end: -12px; }
 .admin-banner {
