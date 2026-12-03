@@ -215,6 +215,7 @@ Record each run below without removing earlier runs.
 | 2026-12-04 | Connected local backend / Codespaces | M04 review based on 6cbfa76 | Manager, viewer and worker | M04-01 through M04-04 | Not run | Configured API at 127.0.0.1:8000 was unreachable. Database, authorization and cross-browser checks remain pending. |
 | 2026-12-04 | Chromium, intercepted M05 reference API | M05 review based on fef8f42 | Fixture manager | M05-01 and M05-04 (selected checks) | Passed | Submitted all seven Create forms in English and Arabic and inspected their keys. Simulated a committed POST with a lost response and verified one creation. Simulated a stale education edit, reloaded, and verified an explicit PATCH of only the intended label at version 2. No backend writes. |
 | 2026-12-04 | Local connected backend / Codespaces | M05 review based on fef8f42 | Manager, job publisher, workers | M05-01 through M05-04 | Not run | The configured local API on port 8000 was unreachable. Worker persistence, authorization and cross-account retirement still need a connected run. |
+| 2026-12-04 | Chromium with intercepted M15 example responses | M15 review based on 9bb0a4e | Fixture manager | M15-01 | Passed | Opened the supplied bank and definition details in fresh browser contexts. Connected-backend verification is pending. |
 
 ## H. M03 staff access and Admin overview
 
@@ -5728,3 +5729,15 @@ Empty response body.
 Connected-backend status: Not run.
 
 Local preview result: Passed in Chromium at 1280px and 390px in both English and Arabic. Checked the relative positions of the avatar, camera, title and status, absence of the header link, and opening the photo dialog through the camera.
+
+
+## M15 · Admin question bank and form authoring
+
+Use separate author and publisher accounts on a connected test backend. Record the actual response status and resulting version for writes. The Chromium run in the verification record covers the two example detail reads.
+
+| Case | Action | Expected result |
+|---|---|---|
+| M15-01 | Open bookmarked question and form versions in new browser sessions using the shapes in `bank_detail_travel` and `form_get`. Include a parent on the second directory page. | Both editors show the correct scope and bilingual content. A parent directory read supplies the scope when the version detail omits it. |
+| M15-02 | Create a category, add an existing published question, then copy the question into a draft form. Change the bank category and reopen the form. | The directory reflects the new membership. The form retains its placement and source edition. |
+| M15-03 | Give the placement bilingual section titles and a required setting. Add a follow-up and eligibility comparison referencing one choice. Publish a bank revision without that choice, then update the placement explicitly. | The new wording appears. Section titles, required state and placement relationships survive. The editor flags the invalid comparison and requires repair before save. Preview both branches after repair. |
+| M15-04 | Save and publish a form as an authorized publisher. Revise it, reload both versions, and try publishing with an author-only account. | The revision is a separate draft, the published edition retains its original wording, and the author-only account cannot publish. |

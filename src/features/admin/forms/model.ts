@@ -242,3 +242,24 @@ export function importQuestion(
     source_template_version_id: source.version_id,
   };
 }
+
+export function refreshBankPlacement(
+  blueprint: Blueprint,
+  placement: Question,
+  latest: BankDetail,
+): Blueprint {
+  const refreshed: Question = {
+    ...importQuestion(latest, placement.question_key),
+    visibility_group: placement.visibility_group,
+    is_required: placement.is_required,
+    section_title_en: placement.section_title_en,
+    section_title_ar: placement.section_title_ar,
+  };
+  // Keep authored conditions so the editor can flag and repair removed options.
+  return {
+    ...blueprint,
+    questions: blueprint.questions.map((q) =>
+      q.question_key === placement.question_key ? refreshed : q,
+    ),
+  };
+}

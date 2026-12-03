@@ -196,6 +196,36 @@ const write = <T>(
     false,
   );
 
+// Private version reads may precede any directory visit (for example, a bank refresh).
+async function readVersion<T>(
+  path: string,
+  id: string,
+  parentField: string,
+  response: (scope?: Scope) => z.ZodType<T>,
+  list: (params: Filters) => Promise<Page<{ id: string; usage_scope: Scope }>>,
+) {
+  const raw = await get(versionPath(path, id), z.unknown());
+  const version = versionFields.safeParse(raw);
+  if (version.success) {
+    const parent = version.data[parentField];
+    if (
+      typeof parent === "string" &&
+      !version.data.usage_scope &&
+      !version.data.settings.usage_scope &&
+      !currentScopes().has(parent)
+    ) {
+      for (let page = 1; ; page++) {
+        const result = await list({ page, page_size: 50 });
+        const owner = result.items.find((row) => row.id === parent);
+        if (owner) return response(owner.usage_scope).parse(raw);
+        if (!result.items.length || page * result.page_size >= result.total)
+          break;
+      }
+    }
+  }
+  return response().parse(raw);
+}
+
 export type CategoryFields = Omit<Category, "id">;
 export type BankCreate = {
   code: string;
@@ -235,7 +265,13 @@ export const formsApi = {
   createQuestion: (data: BankCreate) =>
     write(questionPath, "POST", bankDetailResponse(data.usage_scope), data),
   question: (id: string) =>
-    get(versionPath(questionPath, id), bankDetailResponse()),
+    readVersion<BankDetail>(
+      questionPath,
+      id,
+      "template_id",
+      bankDetailResponse,
+      (params) => get(questionPath, bankPage(params), params),
+    ),
   saveQuestion: (id: string, row_version: number, question: Question) =>
     write(versionPath(questionPath, id), "PATCH", bankDetailResponse(), {
       row_version,
@@ -258,7 +294,14 @@ export const formsApi = {
   forms: (params: Filters) => get(formPath, formPage(params), params),
   createForm: (data: FormCreate) =>
     write(formPath, "POST", formDetailResponse(data.usage_scope), data),
-  form: (id: string) => get(versionPath(formPath, id), formDetailResponse()),
+  form: (id: string) =>
+    readVersion<FormDetail>(
+      formPath,
+      id,
+      "definition_id",
+      formDetailResponse,
+      (params) => get(formPath, formPage(params), params),
+    ),
   saveForm: (id: string, row_version: number, blueprint: Blueprint) =>
     write(versionPath(formPath, id), "PATCH", formDetailResponse(), {
       row_version,
@@ -307,7 +350,7 @@ export const formsApi = {
       scope === "role"
         ? pagination(referenceSchema, "roles", { page, page_size: 25 })
         : pagination(jobReference, "jobs", { page, page_size: 25 }),
-      { page, page_size: 25, search },
+      { page, page_size: 25, ...(search.trim() && { search: search.trim() }) },
     ),
   references: async () => {
     const [language_id, country_id, taxonomy_credential_id] = await Promise.all(

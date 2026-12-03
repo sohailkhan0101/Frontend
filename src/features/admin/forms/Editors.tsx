@@ -34,6 +34,7 @@ import {
 import {
   blankBlueprint,
   importQuestion,
+  refreshBankPlacement,
   newQuestion,
   type BankDetail,
   type Blueprint,
@@ -758,11 +759,7 @@ export function DefinitionEditor({
           "تم تحديث نص السؤال وخياراته. راجع القواعد المتأثرة.",
         ),
       );
-      updateQuestion({
-        ...importQuestion(latest, question.question_key),
-        visibility_group: question.visibility_group,
-        is_required: question.is_required,
-      });
+      setBlueprint(refreshBankPlacement(blueprint, question, latest));
     });
   }
   if (preview)

@@ -1,7 +1,7 @@
 import { afterEach, expect, it } from "vitest";
 import { http } from "../../../api/client";
 import { formsApi } from "./api";
-import { blankBlueprint, newQuestion } from "./model";
+import { blankBlueprint, newQuestion, refreshBankPlacement } from "./model";
 import {
   addFollowUp,
   changePlacement,
@@ -568,4 +568,136 @@ it("opens a published bank question from a named directory row whose detail omit
     row_version: 2,
     question,
   });
+});
+
+it.each(["questions", "definitions"] as const)(
+  "resolves the scope of a cold %s detail from its own parent",
+  async (kind) => {
+    const parent = kind + "-cold",
+      version = parent + "-v1";
+    const question = newQuestion();
+    const row = {
+      id: parent,
+      version_id: version,
+      status: "published",
+      version_number: 1,
+      usage_scope: "role",
+      name_en: "Equipment",
+      name_ar: "معدات",
+    };
+    const detail = {
+      id: version,
+      status: "published",
+      version_number: 1,
+      row_version: 4,
+      ...(kind === "questions"
+        ? {
+            template_id: parent,
+            question,
+            settings: { is_active: true, category_ids: [], row_version: 2 },
+          }
+        : {
+            definition_id: parent,
+            blueprint: blankBlueprint,
+            settings: { is_active: true, is_reusable: true, row_version: 2 },
+          }),
+    };
+    const calls: string[] = [];
+    http.defaults.adapter = async (config) => {
+      calls.push(config.url!);
+      return {
+        config,
+        headers: {},
+        status: 200,
+        statusText: "OK",
+        data: config.url?.endsWith(version)
+          ? detail
+          : {
+              items: [
+                config.params.page === 1
+                  ? { ...row, id: "unrelated", usage_scope: "both" }
+                  : row,
+              ],
+              pagination: {
+                page: config.params.page,
+                page_size: 1,
+                total_items: 2,
+              },
+            },
+      };
+    };
+    const open = kind === "questions" ? formsApi.question : formsApi.form;
+    expect(await open(version)).toMatchObject({
+      id: parent,
+      version_id: version,
+      usage_scope: "role",
+      row_version: 4,
+    });
+    expect(calls).toHaveLength(3);
+    await open(version);
+    expect(calls).toHaveLength(4);
+  },
+);
+
+it("keeps placement headings and flags a condition whose bank option was removed", async () => {
+  const store = createPreviewStore();
+  const original = {
+    ...newQuestion(),
+    question_type: "single_select" as const,
+    section_title_en: "Travel to the venue",
+    section_title_ar: "الوصول إلى الموقع",
+    is_required: true,
+    options: [
+      {
+        option_key: "shuttle",
+        value_code: "shuttle",
+        label_en: "Shuttle",
+        label_ar: "الحافلة",
+      },
+    ],
+  };
+  const followUp = { ...newQuestion(), visibility_group: "pickup" };
+  const blueprint = {
+    ...blankBlueprint,
+    questions: [original, followUp],
+    groups: [
+      {
+        key: "pickup",
+        match_mode: "all" as const,
+        conditions: [
+          {
+            source_key: original.question_key,
+            operator: "selected",
+            option_key: "shuttle",
+          },
+        ],
+      },
+    ],
+  };
+  const latest = await store.createQuestion({
+    code: "travel",
+    usage_scope: "job",
+    category_ids: [],
+    question: {
+      ...original,
+      text_en: "Updated travel question",
+      options: [],
+      section_title_en: null,
+      section_title_ar: null,
+      is_required: false,
+    },
+  });
+  const updated = refreshBankPlacement(blueprint, original, latest);
+  expect(updated.questions[0]).toMatchObject({
+    question_key: original.question_key,
+    source_template_version_id: latest.version_id,
+    text_en: "Updated travel question",
+    is_required: true,
+    section_title_en: original.section_title_en,
+    section_title_ar: original.section_title_ar,
+  });
+  expect(updated.questions[1].visibility_group).toBe("pickup");
+  expect(ruleIssues(updated, await store.lookups())).toContainEqual(
+    expect.objectContaining({ reason: "value" }),
+  );
 });

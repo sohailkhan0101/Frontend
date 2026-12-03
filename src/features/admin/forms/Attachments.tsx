@@ -9,7 +9,7 @@ import {
 } from "./Editors";
 import { Check, Dropdown, FormMessage, useFormsText, useName } from "./fields";
 import { formsStore } from "./store";
-import type { FormDetail, Target, TargetScope } from "./model";
+import type { FormDetail, FormRow, Target, TargetScope } from "./model";
 
 export function AttachmentWorkspace({ onClose }: { onClose: () => void }) {
   const t = useFormsText();
@@ -120,7 +120,7 @@ function AttachedForms({ target }: { target: Target }) {
   const [form, setForm] = useState<FormDetail>();
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
-  const [selection, setSelection] = useState<FormDetail>();
+  const [selection, setSelection] = useState<FormRow>();
   const [required, setRequired] = useState(true);
   const links = useQuery({
     enabled: true,
@@ -156,9 +156,6 @@ function AttachedForms({ target }: { target: Target }) {
         page_size: 10,
       }),
   });
-  const strict = selection?.blueprint.eligibility.some(
-    (rule) => rule.is_strict,
-  );
   const invalidate = () =>
     client.invalidateQueries({ queryKey: ["dynamic-forms"] });
   function close() {
@@ -169,11 +166,7 @@ function AttachedForms({ target }: { target: Target }) {
   async function attach() {
     if (!selection) return;
     await operation.run(async () => {
-      await formsStore.attach(
-        target,
-        selection.version_id,
-        !!strict || required,
-      );
+      await formsStore.attach(target, selection.version_id, required);
       close();
       await invalidate();
     });
@@ -348,16 +341,13 @@ function AttachedForms({ target }: { target: Target }) {
                   type="button"
                   aria-pressed={selection?.version_id === row.version_id}
                   disabled={operation.busy || operation.stale}
-                  onClick={() =>
-                    void operation.run(async () => {
-                      const selected = await formsStore.form(row.version_id);
-                      setSelection(selected);
-                      const existing = links.data?.find(
-                        (link) => link.version_id === selected.version_id,
-                      );
-                      setRequired(existing?.is_required ?? true);
-                    })
-                  }
+                  onClick={() => {
+                    setSelection(row);
+                    const existing = links.data?.find(
+                      (link) => link.version_id === row.version_id,
+                    );
+                    setRequired(existing?.is_required ?? true);
+                  }}
                 >
                   {name(row) || t("Untitled form", "نموذج بلا عنوان")} ·{" "}
                   {t("Version", "النسخة")} {row.version_number}
@@ -377,8 +367,7 @@ function AttachedForms({ target }: { target: Target }) {
             <div className="forms-inline">
               <Check
                 label={t("Required form", "نموذج إلزامي")}
-                checked={!!strict || required}
-                disabled={strict}
+                checked={required}
                 onChange={setRequired}
               />
               <Button
