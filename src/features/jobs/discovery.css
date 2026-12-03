@@ -125,8 +125,7 @@
 .opportunity-map { width:100%; height:10rem; border:0; border-radius:.65rem; margin-top:.75rem; }
 .opportunity-shifts { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr)); gap:.85rem; margin-top:.75rem; }
 .opportunity-shift { border:1px solid var(--border); border-radius:.65rem; overflow:hidden; align-self:start; }
-.opportunity-shift h4 { padding:.5rem .75rem; font-weight:650; background:#f3e6f8; }
-.opportunity-shift p { padding:.5rem .75rem; }
+.opportunity-shift caption { text-align:start; font-size:1rem; padding:.5rem .75rem; font-weight:650; background:#f3e6f8; }
 .opportunity-shift table { width:100%; table-layout:fixed; font-size:.85rem; }
 .opportunity-shift :is(th,td) { padding:.5rem .3rem; text-align:center; border-top:1px solid var(--border); }
 @media(max-width:760px) {

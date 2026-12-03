@@ -255,6 +255,49 @@ function Job({
     hour: "2-digit",
     minute: "2-digit",
   });
+  const schedules =
+    job.schedule_mode === "single_period"
+      ? [
+          {
+            id: "single",
+            title: say("Single shift", "وردية واحدة"),
+            columns: [say("Starts", "البداية"), say("Ends", "النهاية")],
+            rows: [
+              {
+                id: "period",
+                cells: [
+                  timestamp(job.work_starts_at) || "—",
+                  timestamp(job.work_ends_at) || "—",
+                ],
+              },
+            ],
+          },
+        ]
+      : shifts.map((shift) => ({
+          id: shift.id,
+          title: name(shift),
+          columns: [
+            say("Date", "التاريخ"),
+            say("Time", "الوقت"),
+            say("Break (min)", "استراحة (د)"),
+          ],
+          rows: shift.occurrences.map((o) => {
+            const start = new Date(o.starts_at),
+              end = new Date(o.ends_at);
+            const endLabel =
+              day.format(start) === day.format(end)
+                ? clock.format(end)
+                : timestamp(o.ends_at);
+            return {
+              id: o.id,
+              cells: [
+                day.format(start),
+                clock.format(start) + " – " + endLabel,
+                o.break_minutes.toLocaleString(locale),
+              ],
+            };
+          }),
+        }));
   return (
     <div className="opportunity">
       <nav
@@ -342,83 +385,33 @@ function Job({
             </section>
           )}
           <section>
-            <h3>
-              {job.schedule_mode === "single_period"
-                ? say("Work schedule", "جدول العمل")
-                : say("Shift schedule", "جدول الورديات")}
-            </h3>
+            <h3>{say("Work schedule", "جدول العمل")}</h3>
             <p>
               {say("Local time", "التوقيت المحلي")} · {zone}
             </p>
-            {job.schedule_mode === "single_period" ? (
+            {schedules.length ? (
               <div className="opportunity-shifts">
-                <div className="opportunity-shift">
-                  <table aria-label={say("Work schedule", "جدول العمل")}>
-                    <thead>
-                      <tr>
-                        <th scope="col">{say("Starts", "البداية")}</th>
-                        <th scope="col">{say("Ends", "النهاية")}</th>
-                        <th scope="col">{say("Workers", "العاملون")}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <td>{timestamp(job.work_starts_at) || "—"}</td>
-                        <td>{timestamp(job.work_ends_at) || "—"}</td>
-                        <td>
-                          {job.headcount_required?.toLocaleString(locale) ??
-                            "—"}
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            ) : shifts.length ? (
-              <div className="opportunity-shifts">
-                {shifts.map((shift) => (
-                  <div key={shift.id} className="opportunity-shift">
-                    <h4>{name(shift)}</h4>
-                    {local(shift.instructions_en, shift.instructions_ar) && (
-                      <p>
-                        {local(shift.instructions_en, shift.instructions_ar)}
-                      </p>
-                    )}
-                    <table aria-label={name(shift)}>
+                {schedules.map((schedule) => (
+                  <div key={schedule.id} className="opportunity-shift">
+                    <table>
+                      <caption>{schedule.title}</caption>
                       <thead>
                         <tr>
-                          {[
-                            say("Date", "التاريخ"),
-                            say("Time", "الوقت"),
-                            say("Workers", "العاملون"),
-                            say("Break (min)", "استراحة (د)"),
-                          ].map((h) => (
-                            <th scope="col" key={h}>
-                              {h}
+                          {schedule.columns.map((label) => (
+                            <th scope="col" key={label}>
+                              {label}
                             </th>
                           ))}
                         </tr>
                       </thead>
                       <tbody>
-                        {shift.occurrences.map((o) => {
-                          const start = new Date(o.starts_at),
-                            end = new Date(o.ends_at);
-                          return (
-                            <tr key={o.id}>
-                              <td>{day.format(start)}</td>
-                              <td>
-                                {clock.format(start)} –{" "}
-                                {day.format(start) === day.format(end)
-                                  ? clock.format(end)
-                                  : timestamp(o.ends_at)}
-                              </td>
-                              <td>
-                                {o.headcount_required.toLocaleString(locale)}
-                              </td>
-                              <td>{o.break_minutes.toLocaleString(locale)}</td>
-                            </tr>
-                          );
-                        })}
+                        {schedule.rows.map((row) => (
+                          <tr key={row.id}>
+                            {row.cells.map((cell, index) => (
+                              <td key={schedule.columns[index]}>{cell}</td>
+                            ))}
+                          </tr>
+                        ))}
                       </tbody>
                     </table>
                   </div>
