@@ -126,6 +126,7 @@ export function AccountMenu({ preview }: { preview: boolean }) {
           </label>
           {!preview && (
             <>
+              <Link to="/change-password" onClick={() => setSettings(false)}>{t("changeKnownPassword")}</Link>
               <h3>{t("connectAccount")}</h3>
               <ProviderButtons link />
             </>

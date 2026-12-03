@@ -128,9 +128,9 @@ describe("registration request contracts", () => {
     await authApi.exchange();
     expect(JSON.parse(seen[0].data)).toEqual({ email: "changed@example.com" });
     expect(seen[0].method).toBe("patch");
-    expect(JSON.parse(seen[1].data)).toEqual({ phone_e164: "+966 501234567" });
+    expect(JSON.parse(seen[1].data)).toEqual({ phone_e164: "+966501234567" });
     expect(seen[1].method).toBe("post");
-    expect(JSON.parse(seen[2].data)).toEqual({ phone_e164: "+91 9876543210" });
+    expect(JSON.parse(seen[2].data)).toEqual({ phone_e164: "+919876543210" });
     expect(seen[2].method).toBe("patch");
     expect(seen[3].url).toBe("/auth/otp/email/verify");
     expect(seen[4].url).toBe("/auth/otp/phone/verify");

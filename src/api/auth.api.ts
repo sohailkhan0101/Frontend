@@ -12,7 +12,31 @@ import {
 import { z } from "zod";
 import type { Locale } from "../i18n/messages";
 
+const localeResponse = z.object({ preferred_locale: z.enum(["en", "ar"]) });
 export const authApi = {
+  policyState: () =>
+    request(
+      { url: "/workers/me/policies" },
+      z.object({
+        outstanding_documents: z.array(
+          z.object({
+            version_id: z.string(),
+            version_label: z.string(),
+            title_en: z.string(),
+            title_ar: z.string().nullable(),
+          }),
+        ),
+      }),
+      "access",
+    ),
+  preferredLocale: () => {
+    const kind = session.get().kind;
+    return request(
+      { url: "/auth/preferred-locale" },
+      localeResponse,
+      kind === "anonymous" ? "public" : kind,
+    );
+  },
   setPreferredLocale: (preferred_locale: Locale) => {
     const kind = session.get().kind;
     return request(
@@ -21,7 +45,7 @@ export const authApi = {
         url: "/auth/preferred-locale",
         data: { preferred_locale },
       },
-      z.object({ preferred_locale: z.enum(["en", "ar"]) }),
+      localeResponse,
       kind === "anonymous" ? "public" : kind,
     );
   },
@@ -48,7 +72,7 @@ export const authApi = {
       {
         method: "POST",
         url: "/auth/registration/contacts",
-        data: { phone_e164 },
+        data: { phone_e164: phone_e164.replace(/\s/g, "") },
       },
       contactsSchema,
       "registration",
@@ -64,7 +88,7 @@ export const authApi = {
       {
         method: "PATCH",
         url: "/auth/registration/contacts",
-        data: { phone_e164 },
+        data: { phone_e164: phone_e164.replace(/\s/g, "") },
       },
       contactsSchema,
       "registration",

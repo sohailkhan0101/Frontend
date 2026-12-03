@@ -28,11 +28,10 @@ import {
   registerFormSchema,
   validPhone,
 } from "../../schemas/registration.schema";
-import { consumePendingNext } from "../../lib/safeNext";
-import { accountDestination } from "./SessionStart";
+import { loginDestination } from "./SessionStart";
 type Mode = "login" | "phone" | "forgot" | "change";
 export function LoginPage({ mode }: { mode: Mode }) {
-  const { t, locale } = usePreferences(),
+  const { t } = usePreferences(),
     navigate = useNavigate(),
     task = useApiTask(),
     query = useQueryClient();
@@ -79,22 +78,22 @@ export function LoginPage({ mode }: { mode: Mode }) {
   );
   const cooldown = (wait = 60) => {
     setNow(Date.now());
-    setDeadline(Date.now() + Math.max(60, wait) * 1000);
+    setDeadline(Date.now() + Math.max(0, wait) * 1000);
   };
-  const accept = async (value: {
-    access_token: string;
-    expires_in: number;
-    must_change_password: boolean;
-  }) => {
-    query.clear();
-    session.set("access", value.access_token, value.expires_in);
-    await authApi.setPreferredLocale(locale);
-    if (value.must_change_password) return "/change-password";
-    const destination = await accountDestination();
-    return destination === "/profile"
-      ? (consumePendingNext() ?? destination)
-      : destination;
-  };
+  async function requestLoginCode(number: string) {
+    try {
+      const result = await loginApi.requestPhone(number);
+      cooldown(result.resend_after ?? 60);
+    } catch (problem) {
+      const failure = apiError(problem);
+      if (failure.code !== "otp_resend_cooldown") throw failure;
+      cooldown(failure.retryAfter || 60);
+      // The previous code can still be verified while resending is disabled.
+      task.setError(failure);
+    }
+    setPhone(number);
+    setSent(true);
+  }
   async function submit() {
     await task.run(async () => {
       if (mode === "login") {
@@ -104,36 +103,38 @@ export function LoginPage({ mode }: { mode: Mode }) {
         const value = await loginApi.login(address.data, password);
         setPassword("");
         query.clear();
-        if (value.access_type === "registration") {
-          session.set(
-            "registration",
-            value.registration_token,
-            value.expires_in,
-          );
-          await authApi.setPreferredLocale(locale);
-          navigate("/register");
-        } else {
-          navigate(await accept(value));
-        }
+        navigate(await loginDestination(value));
       }
       if (mode === "phone") {
         if (!sent) {
+          if (seconds) return;
           let formatted: string;
           try {
             formatted = validPhone(phone, country);
           } catch {
             throw new ApiError("phone_invalid", 422);
           }
-          const response = await loginApi.requestPhone(formatted);
-          setPhone(formatted);
-          setSent(true);
-          cooldown(response.resend_after ?? 60);
+          await requestLoginCode(formatted);
         } else {
           if (!codeSchema.safeParse(code).success)
             throw new ApiError("invalid_otp", 422);
-          const value = await loginApi.verifyPhone(phone, code);
+          const value = await loginApi
+            .verifyPhone(phone, code)
+            .catch((problem) => {
+              const failure = apiError(problem);
+              if (
+                failure.code === "otp_expired" ||
+                failure.code === "otp_locked"
+              ) {
+                setCode("");
+                setSent(false);
+                cooldown(failure.retryAfter);
+              }
+              throw failure;
+            });
           setCode("");
-          setDestination(await accept(value));
+          query.clear();
+          setDestination(await loginDestination(value));
         }
       }
       if (mode === "forgot") {
@@ -182,8 +183,7 @@ export function LoginPage({ mode }: { mode: Mode }) {
     await task.run(async () => {
       setCode("");
       if (mode === "phone") {
-        const response = await loginApi.requestPhone(phone);
-        cooldown(response.resend_after ?? 60);
+        await requestLoginCode(phone);
       } else {
         await loginApi.forgot(email);
         cooldown();
@@ -344,7 +344,9 @@ export function LoginPage({ mode }: { mode: Mode }) {
               <Button
                 className="full-width"
                 type="submit"
-                disabled={task.seconds > 0}
+                disabled={
+                  task.seconds > 0 || (mode === "phone" && !sent && seconds > 0)
+                }
               >
                 {t(
                   mode === "phone"

@@ -35,12 +35,22 @@ export function RegistrationError({
   if (error.code === "about_not_complete") key = "aboutProgressPending";
   if (error.code === "skills_incomplete") key = "skillsIncomplete";
   if (error.code === "form_incomplete") key = "formIncomplete";
-  if (error.code === "work_locations_incomplete") key = "workLocationsIncomplete";
+  if (error.code === "work_locations_incomplete")
+    key = "workLocationsIncomplete";
   if (error.code === "work_progress_pending") key = "workProgressPending";
   if (error.code === "payment_invalid") key = "paymentInvalid";
   if (error.code === "auth_fields_invalid") key = "authFieldsInvalid";
   if (error.code === "phone_invalid") key = "phoneInvalid";
   if (error.status === 429) key = "accountRateLimited";
+  if (error.code === "unknown_onboarding_step") key = "unknownOnboardingStep";
+  if (
+    ["email_delivery_unavailable", "whatsapp_delivery_unavailable"].includes(
+      error.code,
+    )
+  )
+    key = "otpDeliveryFailed";
+  if (error.code === "otp_resend_cooldown") key = "otpCooldown";
+  if (error.code === "otp_locked") key = "otpLocked";
   if (error.status === 401) key = "accountSessionExpired";
   if (error.code === "invalid_credentials") key = "invalidSignIn";
   if (error.code === "invalid_password_reset_code") key = "invalidResetCode";

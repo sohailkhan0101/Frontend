@@ -11,10 +11,21 @@ const pageSteps = [
 export function completedPages(
   progress?: Pick<Progress, "steps"> & Partial<Pick<Progress, "current_step">>,
 ) {
-  const currentIndex = pageSteps.findIndex((codes) =>
+  const currentCodes = [
+    "personal",
+    "work_preferences",
+    "payment",
+    "review_submit",
+  ];
+  const groups: readonly (readonly string[])[] =
+    currentCodes.includes(progress?.current_step ?? "") ||
+    progress?.steps.some((step) => currentCodes.includes(step.code))
+      ? currentCodes.map((code) => [code])
+      : pageSteps;
+  const currentIndex = groups.findIndex((codes) =>
     codes.some((code) => code === progress?.current_step),
   );
-  return pageSteps.map(
+  return groups.map(
     (codes, index) =>
       (currentIndex > index &&
         !progress?.steps.some(

@@ -6,7 +6,7 @@ import {
 import { formatPhoneForApi } from "../utils/phone";
 
 export const PASSWORD_MIN =
-  Number(import.meta.env.VITE_PASSWORD_MIN_LENGTH) || 8;
+  Number(import.meta.env.VITE_PASSWORD_MIN_LENGTH) || 12;
 export const PASSWORD_MAX =
   Number(import.meta.env.VITE_PASSWORD_MAX_LENGTH) || 128;
 export const emailSchema = z

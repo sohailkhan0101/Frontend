@@ -1,3 +1,4 @@
+import { loginDestination } from "../features/auth/SessionStart";
 import { afterEach, expect, it } from "vitest";
 import {
   AxiosError,
@@ -169,4 +170,28 @@ it("distinguishes correctable duplicates from uncertain saves and stale versions
     true,
   );
   expect(needsReconciliation(new ApiError("network_error"))).toBe(true);
+});
+
+it("accepts a restricted session after phone sign-in and sends the full international number", async () => {
+  http.defaults.adapter = async (config) => {
+    expect(config.url).toBe("/auth/login/phone/verify");
+    expect(JSON.parse(config.data)).toEqual({
+      phone_e164: "+966501124578",
+      code: "123456",
+    });
+    return reply(config, {
+      registration_token: "restricted",
+      expires_in: 1800,
+      account_status: "pending_verification",
+      email: "worker@example.test",
+      phone_e164: "+966501124578",
+      verification_complete: false,
+      onboarding_session_id: id,
+      access_type: "registration",
+      next_action: "verify_contacts",
+    });
+  };
+  const result = await loginApi.verifyPhone("+966 501124578", "123456");
+  expect(await loginDestination(result)).toBe("/register");
+  expect(session.get().kind).toBe("registration");
 });

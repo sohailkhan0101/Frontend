@@ -1,3 +1,4 @@
+import { WorkerPolicyNotice } from "../features/auth/WorkerPolicyNotice";
 import { WorkerReviews } from "../features/reviews/WorkerReviews";
 import { AdminRoute } from "../features/admin/AdminRoute";
 import { PaymentPage } from "../features/onboarding/payment-details/PaymentPage";
@@ -87,6 +88,7 @@ export function AppRouter() {
   return (
     <BrowserRouter>
       <FirstVisit>
+        <WorkerPolicyNotice />
         <Routes>
           {/* Public Routes outside AccountShell */}
           <Route path="/profile/reviews" element={<WorkerReviews />} />
@@ -166,6 +168,7 @@ export function AppRouter() {
                   element={<OAuthPreview state={state} />}
                 />
               ))}
+            <Route path="/auth/oauth/callback" element={<OAuthCallback />} />
             <Route path="/oauth/callback" element={<OAuthCallback />} />
             <Route
               path="/login"

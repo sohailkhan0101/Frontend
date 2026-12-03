@@ -4,7 +4,6 @@ import { authApi } from "../../api/auth.api";
 import { ApiError, apiError, refreshAccess } from "../../api/client";
 import { session, useSession } from "../../stores/session";
 import type { Contacts, Progress, Verification } from "../../types/auth";
-import { usePreferences } from "../../stores/preferences";
 import type { Locale } from "../../i18n/messages";
 
 type ContactState = Pick<
@@ -17,7 +16,6 @@ type ContactState = Pick<
 >;
 export function useRegistration() {
   const auth = useSession();
-  const { locale } = usePreferences();
   const [contacts, setContacts] = useState<ContactState | null>(null);
   const [page, setPage] = useState<"email" | "phone">("email");
   const [progress, setProgress] = useState<Progress | null>(null);
@@ -26,6 +24,8 @@ export function useRegistration() {
   const [error, setError] = useState<ApiError | null>(null);
   const [uncertain, setUncertain] = useState(false);
   const [phoneSent, setPhoneSent] = useState(false);
+  const [maskedDestination, setMaskedDestination] = useState("");
+  const [emailNeedsCode, setEmailNeedsCode] = useState(false);
   const [sent, setSent] = useState(false);
   const [deadline, setDeadline] = useState(0);
   const [retryDeadline, setRetryDeadline] = useState(0);
@@ -116,7 +116,7 @@ export function useRegistration() {
     setContacts(saved);
     setProgress(saved);
     setUncertain(false);
-    if (!saved.email_verified) setPage("email");
+    setPage(saved.email_verified ? "phone" : "email");
     setCodeRevision((v) => v + 1);
     return saved;
   }
@@ -129,8 +129,13 @@ export function useRegistration() {
     } catch (problem) {
       const failure = apiError(problem);
       setError(failure);
-      if (failure.status === 429) {
-        const until = Date.now() + Math.max(60, failure.retryAfter) * 1000;
+      if (
+        failure.status === 429 &&
+        !["otp_resend_cooldown", "otp_request_limit", "otp_locked"].includes(
+          failure.code,
+        )
+      ) {
+        const until = Date.now() + (failure.retryAfter || 60) * 1000;
         setRetryDeadline(until);
         setDeadline((previous) => Math.max(previous, until));
       }
@@ -139,29 +144,50 @@ export function useRegistration() {
       mutation.reset();
     }
   }
-  async function requestPhone() {
-    setPhoneSent(false);
+  async function requestCode(channel: "email" | "phone") {
+    const markSent = channel === "email" ? setSent : setPhoneSent;
     try {
-      const result = await authApi.requestPhone();
-      setPhoneSent(true);
+      const result = await (channel === "email"
+        ? authApi.requestEmail()
+        : authApi.requestPhone());
+      markSent(true);
+      if (channel === "email") setEmailNeedsCode(false);
+      setMaskedDestination(result.destination_masked ?? "");
       cooldown(result.resend_after ?? 60);
       setCodeRevision((v) => v + 1);
-    } catch (error) {
-      const failure = apiError(error);
-      if (failure.status === 429) {
-        // A previous dispatch can still be verified while resend is rate limited.
-        setPhoneSent(true);
-        cooldown(failure.retryAfter);
+    } catch (problem) {
+      const failure = apiError(problem);
+      if (failure.code === "otp_resend_cooldown") {
+        markSent(true);
+        if (channel === "email") setEmailNeedsCode(false);
       }
-      throw error;
+      if (failure.code === "otp_locked") {
+        markSent(false);
+        if (channel === "email") setEmailNeedsCode(true);
+      }
+      if (failure.status === 429) cooldown(failure.retryAfter || 60);
+      throw problem;
     }
   }
-  async function requestEmail() {
-    await authApi.setPreferredLocale(locale);
-    const result = await authApi.requestEmail();
-    setSent(true);
-    cooldown(result.resend_after ?? 60);
-    setCodeRevision((v) => v + 1);
+  const requestPhone = () => requestCode("phone");
+  const requestEmail = () => requestCode("email");
+  async function enterPhone(
+    saved?: Pick<
+      ContactState,
+      "email_verified" | "phone_verified" | "phone_e164"
+    > | null,
+  ) {
+    setPage("phone");
+    setMaskedDestination("");
+    cooldown(0);
+    if (
+      session.get().kind === "registration" &&
+      saved?.email_verified &&
+      saved.phone_e164 &&
+      !saved.phone_verified &&
+      !phoneSent
+    )
+      await requestPhone();
   }
   async function finish() {
     if (uncertain) throw new ApiError("contact_state_uncertain");
@@ -185,6 +211,10 @@ export function useRegistration() {
           } catch {
             throw failure;
           }
+        } else if (failure.code === "verification_required") {
+          const saved = await reconcile();
+          if (saved?.email_verified) await enterPhone(saved);
+          throw failure;
         } else throw failure;
       }
     }
@@ -204,8 +234,14 @@ export function useRegistration() {
     initializing,
     error,
     sent,
+    emailNeedsCode,
     phoneSent,
-    resendPhone: () => run(requestPhone),
+    maskedDestination,
+    resendPhone: () =>
+      run(async () => {
+        if (!uncertain && !contacts?.phone_verified && deadline <= Date.now())
+          await requestPhone();
+      }),
     seconds,
     retrySeconds,
     expired,
@@ -242,6 +278,7 @@ export function useRegistration() {
         } catch {
           /* storage unavailable */
         }
+        await authApi.setPreferredLocale(values.preferred_locale);
         await requestEmail();
       }),
     resendEmail: () =>
@@ -253,35 +290,42 @@ export function useRegistration() {
     verifyEmail: (code: string) =>
       run(async () => {
         if (uncertain || contacts?.email_verified) return;
+        let saved = contacts;
         try {
           const flags = await authApi.verifyEmail(code);
           applyFlags(flags);
-          if (flags.email_verified) {
-            setPage("phone");
-            setError(null);
-          }
+          if (saved) saved = { ...saved, ...flags };
         } catch (problem) {
           try {
-            const saved = await reconcile();
-            if (saved?.email_verified) {
-              setPage("phone");
-              setError(null);
-              return;
-            }
+            saved = (await reconcile()) ?? null;
           } catch {
             setUncertain(true);
           }
-          throw problem;
+          if (!saved?.email_verified) {
+            const failure = apiError(problem);
+            if (
+              failure.code === "otp_expired" ||
+              failure.code === "otp_locked"
+            ) {
+              setEmailNeedsCode(true);
+              setSent(false);
+              cooldown(failure.retryAfter);
+            }
+            throw problem;
+          }
         }
+        if (saved?.email_verified) await enterPhone(saved);
       }),
     changeEmail: (email: string) =>
       run(async () => {
         if (uncertain || session.get().kind !== "registration") return;
         if (email === contacts?.email) return;
         try {
+          setMaskedDestination("");
           const result = await authApi.changeEmail(email);
           setContacts(result);
           setSent(true);
+          setEmailNeedsCode(false);
           cooldown();
           setCodeRevision((v) => v + 1);
         } catch (problem) {
@@ -308,6 +352,8 @@ export function useRegistration() {
           return;
         if (contacts?.phone_e164 === phone) return;
         try {
+          setMaskedDestination("");
+          cooldown(0);
           setPhoneSent(false);
           const result = contacts?.phone_e164
             ? await authApi.changePhone(phone)
@@ -317,7 +363,7 @@ export function useRegistration() {
           setCodeRevision((v) => v + 1);
           if (!result.email_verified) {
             setPage("email");
-            setSent(!result.email_otp_required);
+            setSent(result.email_otp_required);
             return;
           }
         } catch (problem) {
@@ -352,14 +398,24 @@ export function useRegistration() {
           } catch {
             setUncertain(true);
           }
-          if (!complete) throw failure;
+          if (!complete) {
+            if (
+              failure.code === "otp_expired" ||
+              failure.code === "otp_locked"
+            ) {
+              setPhoneSent(false);
+              cooldown(failure.retryAfter);
+            }
+            throw failure;
+          }
         }
         if (complete) await finish();
       }),
     finish: () => run(finish),
     reload: () =>
       run(async () => {
-        await reconcile();
+        const saved = await reconcile();
+        if (saved?.email_verified) await enterPhone(saved);
       }),
   };
 }

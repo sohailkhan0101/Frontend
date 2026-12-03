@@ -119,14 +119,14 @@ export function AccountShell({
             </button>
 
             {/* Authenticated Sign out or Unauthenticated Sign in */}
-            {active.kind === "access" ? (
+            {active.kind !== "anonymous" ? (
               <Button
                 variant="ghost"
                 className="reg-signin-btn"
                 disabled={task.busy}
                 onClick={() =>
                   void task.run(async () => {
-                    await loginApi.logout();
+                    if (active.kind === "access") await loginApi.logout();
                     session.clear();
                     query.clear();
                     navigate("/login", { replace: true });

@@ -146,7 +146,10 @@ export function RegistrationContacts({
             } else {
               try {
                 const phone = validPhone(draft, country);
-                if (phone === saved.phone_e164) {
+                if (
+                  phone.replace(/\s/g, "") ===
+                  saved.phone_e164?.replace(/\s/g, "")
+                ) {
                   closeEditor();
                   return;
                 }
@@ -239,6 +242,11 @@ export function RegistrationContacts({
       )}
       {!contactEditor && (
         <>
+          {!verified && flow.maskedDestination && (
+            <p role="status" dir="auto">
+              {t("codeSentTo")} <bdi>{flow.maskedDestination}</bdi>
+            </p>
+          )}
           {verified ? (
             <div className="verification-success" role="status">
               <span>
@@ -258,7 +266,9 @@ export function RegistrationContacts({
             >
               <fieldset
                 className="registration-code-controls"
-                disabled={disabled || (!email && !flow.phoneSent)}
+                disabled={
+                  disabled || (email ? flow.emailNeedsCode : !flow.phoneSent)
+                }
               >
                 <OtpInput
                   value={code}
@@ -312,13 +322,11 @@ export function RegistrationContacts({
                   <button
                     type="button"
                     className="text-link"
-                    disabled={disabled || (flow.phoneSent && flow.seconds > 0)}
+                    disabled={disabled || flow.seconds > 0}
                     onClick={() => void flow.resendPhone()}
                   >
                     {t(flow.phoneSent ? "resend" : "sendVerification")}{" "}
-                    {flow.phoneSent && flow.seconds > 0 && (
-                      <span dir="ltr">{flow.seconds}s</span>
-                    )}
+                    {flow.seconds > 0 && <span dir="ltr">{flow.seconds}s</span>}
                   </button>
                 </p>
               </>

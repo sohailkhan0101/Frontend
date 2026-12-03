@@ -1,14 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { authApi } from "../../api/auth.api";
 import { loginApi } from "../../api/login.api";
 import { ApiError } from "../../api/client";
-import { session } from "../../stores/session";
 import { usePreferences } from "../../stores/preferences";
 import { Alert, Button } from "../../components/ui/primitives";
-import { consumePendingNext } from "../../lib/safeNext";
-import { accountDestination } from "./SessionStart";
+import { loginDestination } from "./SessionStart";
 
 type Provider = "google" | "apple";
 
@@ -23,10 +20,13 @@ export function ProviderButtons({
 }) {
   const { locale, t } = usePreferences();
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<
+    "providerUnavailable" | "oauthSignInAgain" | null
+  >(null);
+  const navigate = useNavigate();
   async function start(provider: Provider) {
     setBusy(true);
-    setFailed(false);
+    setFailed(null);
     try {
       beforeStart?.();
       const base = import.meta.env.VITE_API_BASE_URL;
@@ -42,8 +42,13 @@ export function ProviderButtons({
       if (!link) url.searchParams.set("preferred_locale", locale);
       if (!["https:", "http:"].includes(url.protocol)) throw new Error();
       location.assign(url.href);
-    } catch {
-      setFailed(true);
+    } catch (problem) {
+      setFailed(
+        problem instanceof ApiError &&
+          problem.code === "oauth_reauthentication_required"
+          ? "oauthSignInAgain"
+          : "providerUnavailable",
+      );
       setBusy(false);
     }
   }
@@ -61,13 +66,19 @@ export function ProviderButtons({
           </Button>
         ))}
       </div>
-      {failed && <Alert>{t("providerUnavailable")}</Alert>}
+      {failed && (
+        <Alert>
+          {t(failed)}{" "}
+          {failed === "oauthSignInAgain" && (
+            <Button onClick={() => navigate("/login")}>{t("signin")}</Button>
+          )}
+        </Alert>
+      )}
     </>
   );
 }
 
 export function OAuthCallback() {
-  const { locale } = usePreferences();
   const navigate = useNavigate();
   const query = useQueryClient();
   const [params] = useState(() => {
@@ -77,7 +88,9 @@ export function OAuthCallback() {
       : new URLSearchParams(url.hash.slice(1));
   });
   const code = params.get("code");
-  const [state, setState] = useState<"working" | "email" | "failed">("working");
+  const [state, setState] = useState<"working" | "email" | "failed" | "link">(
+    "working",
+  );
 
   const pending = useRef<ReturnType<typeof loginApi.exchangeOAuth> | null>(
     null,
@@ -86,7 +99,11 @@ export function OAuthCallback() {
   useEffect(() => {
     window.history.replaceState(window.history.state, "", location.pathname);
     if (!code || code.length < 40 || code.length > 128 || params.has("error")) {
-      setState("failed");
+      setState(
+        params.get("error") === "oauth_account_link_required"
+          ? "link"
+          : "failed",
+      );
       return;
     }
     let active = true;
@@ -96,30 +113,8 @@ export function OAuthCallback() {
       .then(async (value) => {
         if (!active) return;
         query.clear();
-        if (value.access_type === "registration") {
-          session.set(
-            "registration",
-            value.registration_token,
-            value.expires_in,
-          );
-          await authApi.setPreferredLocale(locale);
-          navigate("/register", { replace: true });
-          return;
-        }
-        session.set("access", value.access_token, value.expires_in);
-        await authApi.setPreferredLocale(locale);
-        const path = value.must_change_password
-          ? "/change-password"
-          : value.next_action === "open_application"
-            ? "/jobs"
-            : await accountDestination();
-        if (active)
-          navigate(
-            path === "/profile" || path === "/jobs"
-              ? (consumePendingNext() ?? "/jobs")
-              : path,
-            { replace: true },
-          );
+        const path = await loginDestination(value);
+        if (active) navigate(path, { replace: true });
       })
       .catch((error) => {
         if (active)
@@ -127,7 +122,10 @@ export function OAuthCallback() {
             error instanceof ApiError &&
               (error.code.includes("email_required") || error.fields.email)
               ? "email"
-              : "failed",
+              : error instanceof ApiError &&
+                  error.code === "oauth_account_link_required"
+                ? "link"
+                : "failed",
           );
       });
     return () => {
@@ -150,7 +148,7 @@ export function OAuthResult({
   state,
   onEmail,
 }: {
-  state: "working" | "email" | "failed";
+  state: "working" | "email" | "failed" | "link";
   onEmail: (email: string) => void;
 }) {
   const { t } = usePreferences();
@@ -160,9 +158,11 @@ export function OAuthResult({
     <div className="auth-content form-stack">
       <h1>{t("signin")}</h1>
       {state === "working" && <p role="status">{t("working")}</p>}
-      {state === "failed" && (
+      {(state === "failed" || state === "link") && (
         <>
-          <Alert>{t("oauthFailure")}</Alert>
+          <Alert>
+            {t(state === "link" ? "oauthLinkRequired" : "oauthFailure")}
+          </Alert>
           <Button onClick={() => navigate("/login", { replace: true })}>
             {t("signin")}
           </Button>

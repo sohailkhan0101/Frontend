@@ -114,7 +114,7 @@ The module IDs are stable planning identifiers. Each module can be implemented i
 
 **Definition of done.** A refreshed browser returns to the server-selected screen. A pending registration survives same-tab reloads until its restricted token expires. Only the backend can renew the session using its HttpOnly refresh cookie. OAuth cancellation and missing-email cases are recoverable. Provider buttons report backend unavailability without pretending to authenticate. Protected routes and Admin routes enforce the session and permission returned by the backend.
 
-**Current repository coverage.** `src/features/auth`, `src/api/login.api.ts`, `src/api/auth.api.ts`, `src/stores/session.ts`, and the OAuth callback are present. Live provider completion still requires backend credentials and callback configuration.
+**Current repository coverage.** `src/features/auth`, `src/api/login.api.ts`, `src/api/auth.api.ts`, `src/stores/session.ts`, and both frontend OAuth callback paths are present. Password, phone-code and provider sign-in share account routing. The worker resumes at the saved onboarding step and can verify a previously requested phone code during the resend cooldown. Account entry restores the saved language and checks for outstanding policy documents. Live provider completion still requires backend credentials and callback configuration.
 
 ### M02 · Worker onboarding and profile
 

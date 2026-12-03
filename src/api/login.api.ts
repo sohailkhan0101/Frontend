@@ -49,7 +49,7 @@ export const loginApi = {
       {
         url: "/auth/login/phone/request",
         method: "POST",
-        data: { phone_e164: phone },
+        data: { phone_e164: phone.replace(/\s/g, "") },
       },
       dispatchSchema,
       "public",
@@ -59,9 +59,9 @@ export const loginApi = {
       {
         url: "/auth/login/phone/verify",
         method: "POST",
-        data: { phone_e164: phone, code },
+        data: { phone_e164: phone.replace(/\s/g, ""), code },
       },
-      accessSchema,
+      loginSchema,
       "public",
     ),
   forgot: (email: string) =>

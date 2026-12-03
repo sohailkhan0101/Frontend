@@ -3,10 +3,27 @@ import { useNavigate } from "react-router-dom";
 import { staffRole } from "../../api/admin-staff.api";
 import { authApi } from "../../api/auth.api";
 import { RegistrationError } from "./RegistrationError";
-import { apiError, type ApiError, refreshAccess } from "../../api/client";
+import { apiError, ApiError, refreshAccess } from "../../api/client";
 import { session } from "../../stores/session";
 import { progressDestination } from "../onboarding/routing";
 import { usePreferences } from "../../stores/preferences";
+import { consumePendingNext } from "../../lib/safeNext";
+import type { loginApi } from "../../api/login.api";
+
+export async function loginDestination(
+  value: Awaited<ReturnType<typeof loginApi.login>>,
+) {
+  if (value.access_type === "registration") {
+    session.set("registration", value.registration_token, value.expires_in);
+    return "/register";
+  }
+  session.set("access", value.access_token, value.expires_in);
+  if (value.must_change_password || value.next_action === "change_password")
+    return "/change-password";
+  const path = await accountDestination();
+  return path === "/profile" ? (consumePendingNext() ?? path) : path;
+}
+
 export async function accountDestination() {
   const state = session.get();
   if (state.kind === "registration") return "/register";
@@ -15,7 +32,11 @@ export async function accountDestination() {
   if (me.must_change_password) return "/change-password";
   if (me.roles.some((role) => staffRole.safeParse(role).success))
     return "/admin";
-  return progressDestination(await authApi.progress("access"));
+  const path = progressDestination(await authApi.progress("access"));
+  if (path !== "/start") return path;
+  const updated = progressDestination(await authApi.progress("access"));
+  if (updated === "/start") throw new ApiError("unknown_onboarding_step");
+  return updated;
 }
 export function SessionStart() {
   const navigate = useNavigate(),
