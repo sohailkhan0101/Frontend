@@ -140,7 +140,7 @@ The module IDs are stable planning identifiers. Each module can be implemented i
 
 ### M03 · Staff access and permissions
 
-Planned Admin sections use the standard content-panel margin and padding around their banners.
+Admin Overview and planned Admin sections use the standard content-panel margin and padding around their banners.
 
 **Purpose.** Give the Super Admin a safe way to provision business Admin accounts and make every Admin workflow follow effective permissions.
 
