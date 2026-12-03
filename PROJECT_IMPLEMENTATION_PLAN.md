@@ -128,7 +128,7 @@ The module IDs are stable planning identifiers. Each module can be implemented i
 - Identity numbers remain editable inputs on return. The worker identity contract returns `document_number_masked` for display. Registration can populate the editable field when the worker endpoint explicitly supplies the full number. Masked values are never submitted as replacements.
 - Identity, health, education, language, certification, and bank evidence retain their row versions and file associations.
 - Disability and chronic-condition reports are separate documents. If a required health type is missing from the initial catalogue, registration searches the authenticated worker endpoint `GET /documents/types?search=chronic` or `?search=disability` when the relevant answer is Yes. Registration resolves the report from this worker catalogue and uses its returned ID, allowed formats, size limit and expiry rules through upload and save. Bank transfer requires a bank, account holder details, IBAN, and the IBAN certificate. Cash does not.
-- Optional education can contain one record in the current product decision. Languages can contain multiple records.
+- The current backend requires one education record before Personal can complete. Personal creates the first record when none exists. Preserve all previously saved records. The Work editor supports multiple languages and their native-language flags.
 - Submission is one complete profile review. Corrections allow any editable profile field to be updated before resubmission.
 - Files are listed with a preview action that opens a modal. Keep the upload area aligned with the surrounding fields.
 
@@ -137,6 +137,10 @@ The module IDs are stable planning identifiers. Each module can be implemented i
 **Definition of done.** A worker can leave and return on another device, see the server's current step, update a saved record without losing unrelated fields, preview private files, submit only when required evidence is present, and understand correction instructions in the selected language.
 
 **Current repository coverage.** Preferred cities and work times are saved with the versioned work-preferences API. Unsaved personal, skills, payment and review inputs are scoped to the authenticated session and cleared on successful save. The onboarding flow, profile preview/live profile, date picker, file preview modal, and responsive shell are present. Live backend validation and full evidence journeys require integration testing.
+
+**M02 contract review (December 2026).** Payment reads the saved method and version, creates the first choice, and patches subsequent changes. Cash continues to review after the progress check. Transfer resumes the bank editor, including a sole account awaiting review. The live bank picker already uses the reference catalogue. Personal already reads applicable identity types and saves identity expiry. Current resume routing supports all four documented step codes.
+
+**Remaining work.** Add identity issue date and scan linking, optional health descriptions, education metadata and per-row certificate selection. Reconcile cached Work edits with newly read row versions and refresh linked education after document replacement. Integrate the M15 worker questionnaire after saving a primary role. Review must display current policy wording, record versioned policy and consent decisions, and link each blocking issue to the relevant correction in both languages. Verify fresh registration, transfer interruptions, cash, corrections and submission against a connected backend.
 
 ### M03 · Staff access and permissions
 

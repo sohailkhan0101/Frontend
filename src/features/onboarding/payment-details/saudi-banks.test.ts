@@ -2,7 +2,7 @@ import { afterEach, expect, it } from "vitest";
 import { AxiosHeaders } from "axios";
 import { localizedBankName, saudiBanks } from "./saudi-banks";
 import { http } from "../../../api/client";
-import { paymentApi, type Bank } from "../../../api/payment.api";
+import { paymentApi, registrationBank, type Bank } from "../../../api/payment.api";
 import { session } from "../../../stores/session";
 
 const originalAdapter = http.defaults.adapter;
@@ -47,4 +47,33 @@ it.each(["en", "ar"] as const)("sends only the %s name string for the bank selec
   await paymentApi.create(create);
   await paymentApi.update(saved, { bank_name: bankName });
   expect(requests).toEqual(["post", "patch"]);
+});
+
+it("uses the saved preference version to choose cash and then switch to transfer", async () => {
+  session.set("access", "test", 900);
+  let method: "cash" | "bank_transfer" | null = null;
+  let version = 27;
+  const verbs: string[] = [];
+  http.defaults.adapter = async (config) => {
+    expect(config.url).toBe("/workers/me/payment-method");
+    verbs.push(config.method!);
+    if (config.method !== "get") {
+      const body = JSON.parse(config.data);
+      expect(body.row_version).toBe(version);
+      method = body.payment_method;
+      version++;
+    }
+    return { config, data: { payment_method: method, row_version: version }, status: config.method === "post" ? 201 : 200, statusText: "OK", headers: new AxiosHeaders() };
+  };
+  const empty = await paymentApi.method();
+  const cash = await paymentApi.saveMethod(empty, "cash");
+  expect(await paymentApi.saveMethod(cash, "bank_transfer")).toEqual({payment_method: "bank_transfer", row_version: 29});
+  expect(verbs).toEqual(["get", "post", "patch"]);
+});
+
+it("restores a sole pending bank draft and flags ambiguous records", () => {
+  const pending = {id: "pending", is_current: false, review_status: "pending_review"} as Bank;
+  expect(registrationBank([])).toBeNull();
+  expect(registrationBank([pending])).toBe(pending);
+  expect(() => registrationBank([pending, {...pending, id: "other"}])).toThrow("bank_account_conflict");
 });

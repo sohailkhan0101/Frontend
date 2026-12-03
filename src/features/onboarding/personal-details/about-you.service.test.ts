@@ -1,3 +1,4 @@
+import { skillsApi } from "../../../api/skills.api";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { workerApi } from "../../../api/worker.api";
 import { documentsApi } from "../../../api/documents.api";
@@ -109,6 +110,7 @@ const progress: Progress = {
   ],
 };
 const empty: AboutSnapshot = {
+  educations: [],
   worker: null,
   identity: null,
   health: null,
@@ -213,6 +215,22 @@ describe("About you ordered saves", () => {
       }),
       undefined,
     );
+  });
+  it("keeps the first education row when its completion request needs a retry", async () => {
+    let snapshot: AboutSnapshot = { ...empty, worker, identity, health };
+    const create = vi.spyOn(skillsApi, "saveEducation").mockResolvedValue({
+      id: "row", education_level_id: "level", row_version: 1,
+      specialization: null, institution_name: null, completion_year: null,
+      country_id: null, certificate_document_id: null,
+    });
+    vi.spyOn(skillsApi, "completeEducation").mockRejectedValueOnce(new Error("interrupted")).mockResolvedValue(progress);
+    const save = () => saveAbout({ ...values, idNumber: "" }, snapshot,
+      {disability: reportDraft, chronic: reportDraft}, false, new Map(),
+      (next) => { snapshot = next; }, () => {}, "level");
+    await expect(save()).rejects.toThrow("interrupted");
+    await save();
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(snapshot.educations[0].id).toBe("row");
   });
   it("retains successful stages and reuses an upload after health save fails", async () => {
     vi.spyOn(workerApi, "save").mockResolvedValue(worker);

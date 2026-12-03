@@ -1,6 +1,6 @@
 import { proficiencyLabel, proficiencySchema } from "../../../api/skills.api";
 import { Plus, Trash2 } from "lucide-react";
-import { Button, Card, Select } from "../../../components/ui/primitives";
+import { Button, Card, Checkbox, Select } from "../../../components/ui/primitives";
 import { OptionalSection } from "../../../components/forms/OptionalSection";
 import { FileUpload } from "../../../components/forms/FileUpload";
 import { documentFileHint } from "../../../utils/document-display";
@@ -119,6 +119,8 @@ export function LiveSkillsFields({
                   ))}
                 </Select>
               </div>
+              <Checkbox label={t("nativeLanguage")} checked={row.native ?? row.saved?.is_native ?? false}
+                onChange={(event) => { row.native = event.target.checked; changed(); }} />
             </Card>
           ))}
           <Button
@@ -187,7 +189,7 @@ export function LiveSkillsFields({
               }}
             >
               <option value="">{t("select")}</option>
-              {draft.levels.map((item) => (
+              {draft.levels.filter((item) => item.is_active || item.id === row.saved?.education_level_id).map((item) => (
                 <option key={item.id} value={item.id}>
                   {name(item)}
                 </option>

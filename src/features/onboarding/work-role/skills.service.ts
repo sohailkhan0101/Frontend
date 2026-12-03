@@ -13,6 +13,7 @@ export type EducationDraft = { key: string; level: string; saved?: Education };
 export type LanguageDraft = {
   key: string;
   language: string;
+  native?: boolean;
   proficiency: Language["proficiency_level"] | "";
   saved?: Language;
 };
@@ -44,12 +45,19 @@ export async function loadSkills(): Promise<SkillsState> {
       documentsApi.types(),
     ]);
   const credentialTypes = types.document_types.filter((type) =>
-    ["resume", "certificate", "accreditation"].includes(type.code),
+    [
+      "resume",
+      "certificate",
+      "certification",
+      "qualification_certificate",
+      "accreditation",
+    ].includes(type.code),
   );
   return {
     levels: levels.education_levels.filter(
       (level) =>
-        !["phd", "doctorate", "doctoral"].includes(level.code.toLowerCase()),
+        level.is_active ||
+        education.educations.some((row) => row.education_level_id === level.id),
     ),
     languageOptions: options.languages,
     types: credentialTypes,
@@ -61,6 +69,7 @@ export async function loadSkills(): Promise<SkillsState> {
     languages: languages.languages.map((saved) => ({
       key: saved.id,
       language: saved.language_id,
+      native: saved.is_native,
       proficiency: saved.proficiency_level,
       saved,
     })),
@@ -200,14 +209,15 @@ export async function saveSkills(draft: SkillsState, checkpoint: () => void) {
     if (
       !row.saved ||
       row.language !== row.saved.language_id ||
-      row.proficiency !== row.saved.proficiency_level
+      row.proficiency !== row.saved.proficiency_level ||
+      (row.native !== undefined && row.native !== row.saved.is_native)
     ) {
       const proficiency = row.proficiency;
       row.saved = await rowWrite(
         row.key,
         { language_id: "language", proficiency_level: "proficiency" },
         "language",
-        () => skillsApi.saveLanguage(row.language, proficiency, row.saved),
+        () => skillsApi.saveLanguage(row.language, proficiency, row.saved, row.native),
       );
       checkpoint();
     }

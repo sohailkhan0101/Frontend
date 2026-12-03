@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { skillsApi } from "../../../api/skills.api";
 import { authApi } from "../../../api/auth.api";
 import { completedPages } from "../onboarding-progress";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -9,7 +10,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { CheckCircle2 } from "lucide-react";
 import { ApiError, apiError } from "../../../api/client";
 import { usePreferences } from "../../../stores/preferences";
-import { Alert, Button, Dialog } from "../../../components/ui/primitives";
+import { Alert, Button, Dialog, Select } from "../../../components/ui/primitives";
 import { RegistrationError } from "../../auth/RegistrationError";
 import {
   aboutDefaults,
@@ -76,6 +77,7 @@ function identityChanged(
 
 export function AboutYouEditor() {
   type Draft = {
+    firstEducationLevel?: string;
     fields: Partial<AboutValues>;
     reports: Partial<Record<ReportKind, ReportDraft>>;
   };
@@ -84,6 +86,7 @@ export function AboutYouEditor() {
   const { t, locale } = usePreferences();
   const navigate = useNavigate();
   const [params] = useSearchParams();
+  const [educationLevel, setEducationLevel] = useState("");
   const [snapshot, setSnapshot] = useState<AboutSnapshot>();
   const saved = useRef<AboutSnapshot | undefined>(undefined);
   const uploaded = useRef(new Map<File, Map<string, WorkerDocument>>());
@@ -113,6 +116,11 @@ export function AboutYouEditor() {
     ),
   });
   const values = form.watch();
+  const levels = useQuery({
+    queryKey: ["worker-reference", "personal-education-levels"],
+    queryFn: skillsApi.levels,
+    enabled: !!snapshot && !snapshot.educations.length,
+  });
   const catalogue = useQuery({
     queryKey: ["worker-reference", "identity"],
     enabled: true,
@@ -198,6 +206,7 @@ export function AboutYouEditor() {
       const [next, draft] = await Promise.all([loadAbout(), cache.read()]);
       if (mounted.current) {
         edits.current = draft ?? { fields: {}, reports: {} };
+        setEducationLevel(next.educations.length ? "" : draft?.firstEducationLevel ?? "");
         hydrate(next);
         setReconcile(false);
       }
@@ -261,6 +270,7 @@ export function AboutYouEditor() {
           checkpoint(next);
         },
         setStage,
+        educationLevel || undefined,
       );
     },
     retry: false,
@@ -528,6 +538,22 @@ export function AboutYouEditor() {
             />
           )}
         />
+        {!snapshot.educations.length && (
+          <>
+            <Select required label={t("educationLevel")} value={educationLevel}
+              onValueChange={(value) => {
+                edits.current.firstEducationLevel = value;
+                cache.write(edits.current);
+                setEducationLevel(value);
+              }}>
+              <option value="">{t("select")}</option>
+              {levels.data?.education_levels.filter((item) => item.is_active).map((item) =>
+                <option key={item.id} value={item.id}>{(locale === "ar" && item.name_ar) || item.name_en}</option>
+              )}
+            </Select>
+            {levels.isError && <Button type="button" onClick={() => void levels.refetch()}>{t("retry")}</Button>}
+          </>
+        )}
       </fieldset>
       {busy && <p role="status">{t(loading ? "working" : stage)}</p>}
       {success && (
@@ -539,7 +565,7 @@ export function AboutYouEditor() {
       <div className="step-actions">
         <Button
           type="submit"
-          disabled={busy || reconcile || awaitingReportType || cooldown > 0}
+          disabled={busy || reconcile || awaitingReportType || cooldown > 0 || (!snapshot.educations.length && !levels.data?.education_levels.some((item) => item.is_active && item.id === educationLevel))}
         >
           {cooldown ? `${t("retry")} (${cooldown}s)` : t("next")}
         </Button>

@@ -502,6 +502,8 @@ export const messages = {
     "This language has already been added.",
     "تمت إضافة هذه اللغة بالفعل.",
   ],
+  nativeLanguage: ["Native language", "لغة أم"],
+  paymentPreference: ["Payment method", "طريقة الدفع"],
   paymentTitle: [
     "Your work. Your preferred way to get paid.",
     "عملك. وطريقتك المفضلة للدفع.",

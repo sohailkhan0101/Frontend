@@ -1,4 +1,5 @@
 import { completedPages } from "../onboarding-progress";
+import { skillsApi, type Education } from "../../../api/skills.api";
 import { workerApi } from "../../../api/worker.api";
 import { documentsApi } from "../../../api/documents.api";
 import { authApi } from "../../../api/auth.api";
@@ -23,6 +24,7 @@ const reportCodes = {
   chronic: "chronic_condition_report",
 } as const;
 export type AboutSnapshot = {
+  educations: Education[];
   worker: Worker | null;
   identity: Identity | null;
   health: Health | null;
@@ -89,19 +91,22 @@ export async function loadAbout(): Promise<AboutSnapshot> {
       worker,
       identity: null,
       health: null,
+      educations: [],
       documents: [],
       types: types.document_types,
     };
-  const [identity, health, documents] = await Promise.all([
+  const [identity, health, documents, education] = await Promise.all([
     workerApi.identity(),
     workerApi.health(),
     documentsApi.list(),
+    skillsApi.educations(),
   ]);
   return {
     worker,
     identity,
     health,
     documents: documents.documents,
+    educations: education.educations,
     types: types.document_types,
   };
 }
@@ -168,6 +173,7 @@ export async function saveAbout(
     step:
       "savingPersonal" | "savingIdentity" | "savingReports" | "savingHealth",
   ) => void,
+  firstEducationLevel?: string,
 ) {
   let snapshot = initial;
   const remember = (changes: Partial<AboutSnapshot>) => {
@@ -255,7 +261,13 @@ export async function saveAbout(
       health: await workerApi.saveHealth(health, snapshot.health?.row_version),
     });
   }
-  const progress = await authApi.progress("access");
+  if (firstEducationLevel && !snapshot.educations.length) {
+    const education = await skillsApi.saveEducation(firstEducationLevel);
+    remember({ educations: [education] });
+  }
+  const progress = firstEducationLevel
+    ? await skillsApi.completeEducation()
+    : await authApi.progress("access");
   if (progress.status !== "in_progress" || !completedPages(progress)[0])
     throw new ApiError("about_not_complete");
   return { snapshot, progress };

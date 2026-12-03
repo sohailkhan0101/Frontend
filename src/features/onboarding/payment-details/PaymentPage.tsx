@@ -5,6 +5,9 @@ import { useNavigate } from "react-router-dom";
 import { ShieldCheck } from "lucide-react";
 import {
   paymentApi,
+  registrationBank,
+  type PaymentPreference,
+  type PaymentMethod,
   type Bank,
   type BankInput,
 } from "../../../api/payment.api";
@@ -18,7 +21,7 @@ import { SaveFeedback } from "../../../components/forms/SaveFeedback";
 import { FileUpload } from "../../../components/forms/FileUpload";
 import { documentFileHint } from "../../../utils/document-display";
 import { IbanInput } from "../../../components/forms/IbanInput";
-import { Input, Button, Card } from "../../../components/ui/primitives";
+import { Input, Button, Card, Select } from "../../../components/ui/primitives";
 import { PageHeading } from "../../../components/common/PageHeading";
 import { OnboardingPage } from "../OnboardingPage";
 import { validReportFile } from "../personal-details/HealthReportUpload";
@@ -29,11 +32,83 @@ import { BankNameSelect, useSaudiBankChoices } from "./BankNameSelect";
 export function PaymentPage() {
   return (
     <OnboardingPage stepIndex={2}>
-      <PaymentEditor />
+      <PaymentChoice />
     </OnboardingPage>
   );
 }
-function PaymentEditor() {
+function PaymentChoice() {
+  const { t } = usePreferences();
+  const navigate = useNavigate();
+  const task = useApiTask();
+  const draft = useStepDraft("payment");
+  const [saved, setSaved] = useState<PaymentPreference>();
+  const [choice, setChoice] = useState<PaymentMethod | "">("");
+  const [editingBank, setEditingBank] = useState(false);
+  const loadMethod = (resumeBank: boolean) =>
+    void task.run(async () => {
+      setSaved(undefined);
+      const current = await paymentApi.method();
+      setSaved(current);
+      setChoice(current.payment_method ?? "");
+      setEditingBank(resumeBank && current.payment_method === "bank_transfer");
+    });
+  const reload = () => loadMethod(true);
+  useEffect(reload, []);
+  async function proceed() {
+    if (!saved || !choice) return;
+    await task.run(async () => {
+      if (choice !== saved.payment_method)
+        setSaved(await paymentApi.saveMethod(saved, choice));
+      if (choice === "bank_transfer") {
+        setEditingBank(true);
+      } else {
+        const progress = await authApi.progress("access");
+        if (!completedPages(progress)[2])
+          throw new ApiError("payment_incomplete");
+        await draft.clear();
+        navigate("/onboarding/review");
+      }
+    }, true);
+  }
+  if (editingBank)
+    return (
+      <PaymentEditor
+        onBack={() => {
+          setEditingBank(false);
+          loadMethod(false);
+        }}
+      />
+    );
+  return (
+    <>
+      <PageHeading required title={t("paymentTitle")} body={t("paymentBody")} />
+      <SaveFeedback task={task} reload={reload} />
+      <Card>
+        <Select
+          required
+          label={t("paymentPreference")}
+          value={choice}
+          disabled={!saved || task.blocked}
+          onValueChange={(value) => setChoice(value as PaymentMethod)}
+        >
+          <option value="">{t("select")}</option>
+          <option value="cash">{t("cash")}</option>
+          <option value="bank_transfer">{t("bankTransfer")}</option>
+        </Select>
+      </Card>
+      <div className="step-actions">
+        <Button variant="ghost" onClick={() => navigate("/onboarding/work")}>
+          {t("back")}
+        </Button>
+        <Button disabled={!saved || !choice || task.blocked} onClick={proceed}>
+          {t("continue")}
+        </Button>
+      </div>
+    </>
+  );
+}
+
+function PaymentEditor({ onBack }: { onBack: () => void }) {
   const cache = useStepDraft<{
     name: string;
     holder: string;
@@ -123,12 +198,7 @@ function PaymentEditor() {
         documentsApi.list(),
         cache.read(),
       ]);
-      const currentAccounts = accounts.bank_accounts.filter(
-        (account) => account.is_current,
-      );
-      if (currentAccounts.length > 1)
-        throw new ApiError("bank_account_conflict", 409);
-      const saved = currentAccounts[0] || null;
+      const saved = registrationBank(accounts.bank_accounts);
       setBank(saved);
       setName(draft?.name ?? saved?.bank_name ?? "");
       setIban(draft?.iban ?? "");
@@ -306,7 +376,7 @@ function PaymentEditor() {
           </Card>
         </fieldset>
         <div className="step-actions">
-          <Button variant="ghost" onClick={() => navigate("/onboarding/work")}>
+          <Button type="button" variant="ghost" onClick={onBack}>
             {t("back")}
           </Button>
           <Button type="submit" disabled={!loaded || task.blocked}>

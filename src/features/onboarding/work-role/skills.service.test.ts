@@ -94,7 +94,7 @@ it("keeps a successful replacement version when a later completion fails", async
   ];
   const replace = vi
     .spyOn(documentsApi, "replace")
-    .mockResolvedValue({ ...doc, row_version: 2 });
+    .mockResolvedValue({ ...doc, id: "successor", row_version: 2 });
   vi.spyOn(skillsApi, "completeEducation")
     .mockRejectedValueOnce(new ApiError("validation_error", 422))
     .mockResolvedValue({} as never);
@@ -102,7 +102,7 @@ it("keeps a successful replacement version when a later completion fails", async
   await expect(saveSkills(value, () => {})).rejects.toBeDefined();
   await saveSkills(value, () => {});
   expect(replace).toHaveBeenCalledTimes(1);
-  expect(value.credentials[0].saved?.row_version).toBe(2);
+  expect(value.credentials[0].saved).toMatchObject({ id: "successor", row_version: 2 });
   expect(value.credentials[0].file).toBeUndefined();
 });
 it("deletes a removed language before adding its replacement", async () => {

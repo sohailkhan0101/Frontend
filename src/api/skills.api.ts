@@ -33,6 +33,7 @@ export function proficiencyLabel(value: z.infer<typeof proficiencySchema>) {
 export const languageSchema = z.object({
   id: z.uuid(),
   language_id: z.uuid(),
+  is_native: z.boolean().optional(),
   language: lookupSchema,
   proficiency_level: proficiencySchema,
   row_version: z.number().int().positive(),
@@ -97,6 +98,7 @@ export const skillsApi = {
     reference: string,
     proficiency: Language["proficiency_level"],
     saved?: Language,
+    native?: boolean,
   ) =>
     request(
       {
@@ -105,6 +107,7 @@ export const skillsApi = {
         data: {
           language_id: reference,
           proficiency_level: proficiency,
+          ...(native !== undefined ? { is_native: native } : !saved ? { is_native: false } : {}),
           ...(saved ? { row_version: saved.row_version } : {}),
         },
       },
