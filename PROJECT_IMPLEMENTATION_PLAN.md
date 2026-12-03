@@ -206,6 +206,8 @@ Countries, regions, and cities are seeded lookup data used by worker and job wor
 
 Discovery location filters search Saudi regions and cities after two characters, showing up to eight matches. Exact role filters results. The Browsing for menu beside keyword search sends `browse_role_id` to rank jobs and retains that choice when sidebar filters are cleared. Guests can search public roles in batches of eight. Signed-in workers can choose their active primary role from `GET /workers/me/role-preferences`. Listing additional saved roles requires a worker role-list contract.
 
+The job detail page groups descriptions, skills and local shift schedules alongside public compensation, application deadline, eligibility actions and venue information. The venue map searches the published venue and locality. Save job is a browser-local bookmark.
+
 The jobs banner pairs a purple panel with a fine gold edge and layered wave lines with a Saudi festival scene. Browse Jobs focuses the job search and Explore Events opens the public event directory. Across modules, desktop typography and component dimensions use a shared 90% root-relative scale on fine-pointer screens at least 800 CSS pixels wide. Touch layouts retain their standard scale.
 
 **Purpose.** Let visitors and workers discover opportunities, inspect job/event details, filter results, and understand whether applications are available.

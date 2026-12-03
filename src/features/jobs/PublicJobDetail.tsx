@@ -1,7 +1,14 @@
 import { useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Share2 } from "lucide-react";
+import {
+  ArrowLeft,
+  Bookmark,
+  CalendarDays,
+  Coins,
+  MapPin,
+  Send,
+} from "lucide-react";
 import { discoveryApi, type Named } from "../../api/discovery.api";
 import { Button, Dialog } from "../../components/ui/primitives";
 import { getSafeNext } from "../../lib/safeNext";
@@ -99,7 +106,23 @@ function ApplyDialog({
 function Job({ id }: { id: string }) {
   const { say, name, local, when, pay, t, locale } = useDiscoveryText();
   const location = useLocation();
-  const [shareMessage, setShareMessage] = useState("");
+  const bookmarkKey = "matloob.saved-job." + id;
+  const [saved, setSaved] = useState(() => {
+    try {
+      return localStorage.getItem(bookmarkKey) === "1";
+    } catch {
+      return false;
+    }
+  });
+  function toggleSaved() {
+    try {
+      if (saved) localStorage.removeItem(bookmarkKey);
+      else localStorage.setItem(bookmarkKey, "1");
+    } catch {
+      /* Keep the toggle usable when browser storage is unavailable. */
+    }
+    setSaved(!saved);
+  }
   const [apply, setApply] = useState(location.state?.apply === true);
   const query = useQuery({
     ...discoveryQuery,
@@ -151,6 +174,7 @@ function Job({ id }: { id: string }) {
     ],
   ].filter(([, value]) => value);
   const criteria = [
+    [say("Event type", "نوع الفعالية"), name(job.event_type)],
     [say("Experience level", "مستوى الخبرة"), name(job.experience_level)],
     [
       say("Minimum years of experience", "الحد الأدنى لسنوات الخبرة"),
@@ -193,94 +217,99 @@ function Job({ id }: { id: string }) {
     }))
     .filter((shift) => shift.occurrences.length);
   const title = local(job.title_en, job.title_ar) || name(job.role);
-  async function share() {
-    const url = window.location.href;
-    try {
-      if (navigator.share) await navigator.share({ title, url });
-      else {
-        await navigator.clipboard.writeText(url);
-        setShareMessage(t("linkCopied"));
-      }
-    } catch (error) {
-      if (!(error instanceof DOMException && error.name === "AbortError"))
-        setShareMessage(
-          say(
-            "Copy the link from your address bar.",
-            "انسخ الرابط من شريط العنوان.",
-          ),
-        );
-    }
-  }
+  const venueName = local(job.venue_name_en, job.venue_name_ar);
+  criteria.push(
+    ...[
+      [say("Venue", "المكان"), venueName],
+      [say("Timezone", "المنطقة الزمنية"), zone],
+    ].filter(([, value]) => value),
+  );
+  const address = [
+    [say("Country", "الدولة"), name(job.country)],
+    [say("Region", "المنطقة"), name(job.region)],
+    [say("City", "المدينة"), name(job.city)],
+    [say("Venue", "المكان"), venueName],
+    [
+      say("Directions", "إرشادات الوصول"),
+      local(job.location_details_en, job.location_details_ar),
+    ],
+  ].filter(([, value]) => value);
+  const day = new Intl.DateTimeFormat(locale, {
+    timeZone: zone,
+    dateStyle: "short",
+  });
+  const clock = new Intl.DateTimeFormat(locale, {
+    timeZone: zone,
+    hour: "2-digit",
+    minute: "2-digit",
+  });
   return (
-    <div className="job-detail-page">
-      <header className="job-detail-header-card">
-        <div className="job-detail-header-inner">
-          <div className="job-detail-top-bar">
-            {back}
-            <Button variant="secondary" onClick={() => void share()}>
-              <Share2 size={16} />
-              {t("shareJob")}
-            </Button>
-          </div>
-          {shareMessage && <p role="status">{shareMessage}</p>}
-          <div className="job-detail-titles">
-            <p>
-              {[name(job.industry), name(job.category), name(job.subcategory)]
-                .filter(Boolean)
-                .join(" / ")}
-            </p>
-            <h1>{title}</h1>
-            {title !== name(job.role) && <p>{name(job.role)}</p>}
-          </div>
-          {job.event && (
-            <Link to={"/events/" + job.event.id}>
-              {[name(job.event), name(job.event_type)]
-                .filter(Boolean)
-                .join(" · ")}
-            </Link>
+    <div className="opportunity">
+      <nav
+        className="opportunity-trail"
+        aria-label={say("Breadcrumb", "مسار التنقل")}
+      >
+        {back}
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">{title}</span>
+      </nav>
+      <header className="jobs-hero-banner opportunity-hero">
+        <div className="jobs-hero-content">
+          {job.event_type && (
+            <span className="opportunity-type">
+              <CalendarDays size={15} />
+              {name(job.event_type)}
+            </span>
           )}
+          <h1>{title}</h1>
+          <div className="opportunity-meta">
+            {job.event && (
+              <Link to={"/events/" + job.event.id}>
+                <CalendarDays size={17} />
+                {name(job.event)}
+              </Link>
+            )}
+            {(job.city || job.country) && (
+              <span>
+                <MapPin size={17} />
+                {[name(job.city), name(job.country)]
+                  .filter(Boolean)
+                  .join(say(", ", "، "))}
+              </span>
+            )}
+          </div>
         </div>
       </header>
-      <div className="job-detail-layout">
-        <div className="job-detail-main-col">
+      <div className="opportunity-columns">
+        <article className="opportunity-card opportunity-description">
+          <h2>{say("Job description", "الوصف الوظيفي")}</h2>
           {paragraphs.map(([label, value]) => (
-            <section className="job-section-card" key={label}>
-              <h2 className="job-section-heading">{label}</h2>
+            <section key={label}>
+              <h3>{label}</h3>
               <p className="discovery-prose">{value}</p>
             </section>
           ))}
-          {(criteria.length > 0 || job.skills.length > 0) && (
-            <section className="job-section-card">
-              <h2 className="job-section-heading">
-                {say("Candidate requirements", "متطلبات المرشح")}
-              </h2>
-              <dl className="discovery-facts">
-                {criteria.map(([label, value]) => (
-                  <div key={label}>
-                    <dt>{label}</dt>
-                    <dd>{value}</dd>
-                  </div>
+          {!!job.skills.length && (
+            <section>
+              <h3>{say("Skills", "المهارات")}</h3>
+              <ul className="job-skill-tags">
+                {job.skills.map((skill) => (
+                  <li className="job-skill-tag" key={skill.id}>
+                    {name(skill)}
+                  </li>
                 ))}
-              </dl>
-              {job.skills.length > 0 && (
-                <>
-                  <h3>{say("Skills", "المهارات")}</h3>
-                  <ul className="job-skill-tags">
-                    {job.skills.map((skill) => (
-                      <li className="job-skill-tag" key={skill.id}>
-                        {name(skill)}
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
+              </ul>
             </section>
           )}
-          <section className="job-section-card">
-            <h2 className="job-section-heading">
-              {say("Work schedule", "جدول العمل")}
-            </h2>
-            <p>{zone}</p>
+          <section>
+            <h3>
+              {job.schedule_mode === "single_period"
+                ? say("Work schedule", "جدول العمل")
+                : say("Shift schedule", "جدول الورديات")}
+            </h3>
+            <p>
+              {say("Local time", "التوقيت المحلي")} · {zone}
+            </p>
             {job.schedule_mode === "single_period" ? (
               <>
                 <p>
@@ -290,79 +319,146 @@ function Job({ id }: { id: string }) {
                 </p>
                 {job.headcount_required != null && (
                   <p>
-                    {say("Positions", "عدد الشواغر")} ·{" "}
+                    {say("Workers", "العاملون")} ·{" "}
                     {job.headcount_required.toLocaleString(locale)}
                   </p>
                 )}
               </>
             ) : shifts.length ? (
-              shifts.map((s) => (
-                <div className="discovery-stack" key={s.id}>
-                  <h3>{name(s)}</h3>
-                  {local(s.instructions_en, s.instructions_ar) && (
-                    <p>{local(s.instructions_en, s.instructions_ar)}</p>
-                  )}
-                  <ul className="job-bullets-list">
-                    {s.occurrences.map((o) => (
-                      <li key={o.id}>
-                        {timestamp(o.starts_at)} – {timestamp(o.ends_at)}
-                        <br />
-                        {say("Positions", "عدد الشواغر")} ·{" "}
-                        {o.headcount_required.toLocaleString(locale)} ·{" "}
-                        {say("Break (minutes)", "الاستراحة (دقائق)")} ·{" "}
-                        {o.break_minutes.toLocaleString(locale)}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))
+              <div className="opportunity-shifts">
+                {shifts.map((shift) => (
+                  <div key={shift.id} className="opportunity-shift">
+                    <h4>{name(shift)}</h4>
+                    {local(shift.instructions_en, shift.instructions_ar) && (
+                      <p>
+                        {local(shift.instructions_en, shift.instructions_ar)}
+                      </p>
+                    )}
+                    <table aria-label={name(shift)}>
+                      <thead>
+                        <tr>
+                          {[
+                            say("Date", "التاريخ"),
+                            say("Time", "الوقت"),
+                            say("Workers", "العاملون"),
+                            say("Break (min)", "استراحة (د)"),
+                          ].map((h) => (
+                            <th scope="col" key={h}>
+                              {h}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {shift.occurrences.map((o) => {
+                          const start = new Date(o.starts_at),
+                            end = new Date(o.ends_at);
+                          return (
+                            <tr key={o.id}>
+                              <td>{day.format(start)}</td>
+                              <td>
+                                {clock.format(start)} –{" "}
+                                {day.format(start) === day.format(end)
+                                  ? clock.format(end)
+                                  : timestamp(o.ends_at)}
+                              </td>
+                              <td>
+                                {o.headcount_required.toLocaleString(locale)}
+                              </td>
+                              <td>{o.break_minutes.toLocaleString(locale)}</td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                ))}
+              </div>
             ) : (
               <p>{say("No scheduled shifts.", "لا توجد ورديات مجدولة.")}</p>
             )}
           </section>
-          {venue && (
-            <section className="job-section-card">
-              <h2 className="job-section-heading">
-                {say("Location", "الموقع")}
-              </h2>
-              <p>{venue}</p>
-              <p className="discovery-prose">
-                {local(job.location_details_en, job.location_details_ar)}
-              </p>
-            </section>
-          )}
-        </div>
-        <aside className="job-sticky-sidebar">
-          <section className="job-side-card">
-            <h2>
-              {job.applications_are_open
-                ? say("Applications open", "التقديم مفتوح")
-                : say("Applications closed", "التقديم مغلق")}
-            </h2>
-            <dl className="discovery-facts">
-              {[
-                [say("Compensation", "الأجر"), pay(job.compensation)],
-                [
-                  say("Applications open", "بداية التقديم"),
-                  timestamp(job.applications_open_at),
-                ],
-                [
-                  say("Application deadline", "آخر موعد للتقديم"),
-                  timestamp(job.application_deadline_at),
-                ],
-              ]
-                .filter(([, v]) => v)
-                .map(([label, value]) => (
-                  <div key={label}>
-                    <dt>{label}</dt>
-                    <dd>{value}</dd>
-                  </div>
-                ))}
-            </dl>
-            {job.applications_are_open && (
-              <Button onClick={() => setApply(true)}>{t("applyNow")}</Button>
+        </article>
+        <aside className="opportunity-side">
+          <section
+            className="opportunity-card opportunity-offer"
+            aria-label={say("Application details", "تفاصيل التقديم")}
+          >
+            {job.compensation?.amount != null && (
+              <div className="opportunity-stat">
+                <Coins />
+                <div>
+                  <span>{say("Salary", "الأجر")}</span>
+                  <strong>{pay(job.compensation, true)}</strong>
+                </div>
+              </div>
             )}
+            {job.application_deadline_at && (
+              <div className="opportunity-stat">
+                <CalendarDays />
+                <div>
+                  <span>{say("Application deadline", "آخر موعد للتقديم")}</span>
+                  <strong>{timestamp(job.application_deadline_at)}</strong>
+                </div>
+              </div>
+            )}
+            <Button
+              disabled={!job.applications_are_open}
+              onClick={() => setApply(true)}
+            >
+              <Send size={17} />
+              {job.applications_are_open
+                ? t("applyNow")
+                : say("Applications closed", "التقديم مغلق")}
+            </Button>
+            <Button
+              variant="secondary"
+              aria-pressed={saved}
+              onClick={toggleSaved}
+            >
+              <Bookmark size={17} fill={saved ? "currentColor" : "none"} />
+              {saved
+                ? say("Job saved", "تم حفظ الوظيفة")
+                : say("Save job", "حفظ الوظيفة")}
+            </Button>
           </section>
+          {[
+            {
+              heading: say("Job at a glance", "لمحة عن الوظيفة"),
+              facts: criteria,
+            },
+            { heading: say("Location", "الموقع"), facts: address },
+          ].map(({ heading, facts }, index) => {
+            return (
+              facts.length > 0 && (
+                <section className="opportunity-card" key={heading}>
+                  <h2>{heading}</h2>
+                  <dl className="opportunity-facts">
+                    {facts.map(([label, value]) => (
+                      <div key={label}>
+                        <dt>{label}</dt>
+                        <dd>{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  {index === 1 && venueName && (
+                    <iframe
+                      className="opportunity-map"
+                      title={say("Venue map", "خريطة المكان")}
+                      loading="lazy"
+                      referrerPolicy="no-referrer-when-downgrade"
+                      src={
+                        "https://maps.google.com/maps?output=embed&q=" +
+                        encodeURIComponent(venue) +
+                        "&hl=" +
+                        locale
+                      }
+                    />
+                  )}
+                </section>
+              )
+            );
+          })}
         </aside>
       </div>
       {apply && job.applications_are_open && (

@@ -20,7 +20,7 @@ export function useDiscoveryText() {
           timeZone: zone,
         }).format(new Date(date))
       : "";
-  const pay = (v: PublicJob["compensation"]) => {
+  const pay = (v: PublicJob["compensation"], useCurrencyCode = false) => {
     if (v?.amount == null) return "";
     const units: Record<string, string> = {
       per_hour: say("hour", "ساعة"),
@@ -32,7 +32,7 @@ export function useDiscoveryText() {
     };
     return [
       Number(v.amount).toLocaleString(locale),
-      name(v.currency),
+      useCurrencyCode ? v.currency.code : name(v.currency),
       v.basis && units[v.basis] ? "/ " + units[v.basis] : "",
     ]
       .filter(Boolean)
