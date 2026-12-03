@@ -200,7 +200,7 @@ export function JobTerms({
             items={(preview
               ? sampleCurrencies
               : (settings.data?.currencies ?? [])
-            ).map((o) => ({ value: o.code, label: name(o) }))}
+            ).map((o) => ({ value: o.code, label: o.code }))}
             onChange={(v) => set("currency_code", v)}
           />
           {dropdown(

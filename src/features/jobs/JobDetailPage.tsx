@@ -549,7 +549,7 @@ export function JobDetailPage({
                 {resolvedJob.payBasis !== "undisclosed" && typeof resolvedJob.payAmount === "number" ? (
                   <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
                     <span style={{ fontSize: 26, fontWeight: 500, color: "var(--text)" }}>
-                      {resolvedJob.payAmount} {locale === "ar" ? "ر.س" : "SAR"}
+                      {resolvedJob.payAmount} {resolvedJob.currency}
                     </span>
                     <span style={{ fontSize: 15, color: "var(--muted)" }}>
                       {resolvedJob.payBasis === "day"
@@ -713,7 +713,7 @@ export function JobDetailPage({
           {typeof resolvedJob.payAmount === "number" ? (
             <div>
               <span style={{ fontSize: 18, fontWeight: 500 }}>
-                {resolvedJob.payAmount} {locale === "ar" ? "ر.س" : "SAR"}
+                {resolvedJob.payAmount} {resolvedJob.currency}
               </span>
               <span style={{ fontSize: 12, color: "var(--muted)" }}>
                 {" "}

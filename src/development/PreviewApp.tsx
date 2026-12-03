@@ -25,7 +25,8 @@ import { usePreferences } from "../stores/preferences";
 import { SplashScreen } from "../features/splash/SplashScreen";
 import { PublicShell } from "../layouts/PublicShell";
 import { JobsPage } from "../features/jobs/JobsPage";
-import { JobDetailPage } from "../features/jobs/JobDetailPage";
+import { PublicJobDetail } from "../features/jobs/PublicJobDetail";
+import { sampleOpportunity } from "./fixtures/opportunity";
 import { ApplyGateDialog } from "../features/jobs/ApplyGateDialog";
 import { JobsStatePreview } from "./JobsStatePreview";
 import { SAMPLE_JOBS } from "./fixtures/jobs";
@@ -179,7 +180,7 @@ function PreviewRoute() {
   if (screen === "job-detail") {
     return (
       <PublicShell>
-        <JobDetailPage job={SAMPLE_JOBS[0]} />
+        <PublicJobDetail sample={sampleOpportunity} />
       </PublicShell>
     );
   }

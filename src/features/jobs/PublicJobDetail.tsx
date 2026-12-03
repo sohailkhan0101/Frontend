@@ -3,6 +3,8 @@ import { Link, useLocation, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowLeft,
+  House,
+  ChevronRight,
   Bookmark,
   CalendarDays,
   Coins,
@@ -103,7 +105,13 @@ function ApplyDialog({
   );
 }
 
-function Job({ id }: { id: string }) {
+function Job({
+  id,
+  sample,
+}: {
+  id: string;
+  sample?: Awaited<ReturnType<typeof discoveryApi.job>>;
+}) {
   const { say, name, local, when, pay, t, locale } = useDiscoveryText();
   const location = useLocation();
   const bookmarkKey = "matloob.saved-job." + id;
@@ -126,10 +134,11 @@ function Job({ id }: { id: string }) {
   const [apply, setApply] = useState(location.state?.apply === true);
   const query = useQuery({
     ...discoveryQuery,
+    enabled: !sample,
     queryKey: ["published-job", id],
     queryFn: ({ signal }) => discoveryApi.job(id, signal),
   });
-  const job = query.data;
+  const job = sample ?? query.data;
   const back = (
     <Link
       className="job-back-link"
@@ -173,17 +182,20 @@ function Job({ id }: { id: string }) {
       local(job.additional_requirements_en, job.additional_requirements_ar),
     ],
   ].filter(([, value]) => value);
+  const min = job.minimum_experience_years?.toLocaleString(locale);
+  const max = job.maximum_experience_years?.toLocaleString(locale);
+  const experience =
+    min && max
+      ? say(`${min}–${max} years`, `${min}–${max} سنة`)
+      : min
+        ? say(`${min}+ years`, `${min} سنة فأكثر`)
+        : max
+          ? say(`Up to ${max} years`, `حتى ${max} سنة`)
+          : "";
   const criteria = [
     [say("Event type", "نوع الفعالية"), name(job.event_type)],
     [say("Experience level", "مستوى الخبرة"), name(job.experience_level)],
-    [
-      say("Minimum years of experience", "الحد الأدنى لسنوات الخبرة"),
-      job.minimum_experience_years?.toLocaleString(locale),
-    ],
-    [
-      say("Maximum years of experience", "الحد الأقصى لسنوات الخبرة"),
-      job.maximum_experience_years?.toLocaleString(locale),
-    ],
+    [say("Experience", "الخبرة"), experience],
     [
       job.gender_is_strict
         ? say("Required gender", "الجنس المطلوب")
@@ -249,8 +261,22 @@ function Job({ id }: { id: string }) {
         className="opportunity-trail"
         aria-label={say("Breadcrumb", "مسار التنقل")}
       >
-        {back}
-        <span aria-hidden="true">/</span>
+        <Link to="/" aria-label={say("Home", "الرئيسية")}>
+          <House size={16} />
+        </Link>
+        <ChevronRight aria-hidden="true" size={14} />
+        <Link to={"/jobs" + (location.state?.jobsSearch || "")}>
+          {say("Find Jobs", "البحث عن وظائف")}
+        </Link>
+        {job.event && (
+          <>
+            <ChevronRight aria-hidden="true" size={14} />
+            <Link to={sample ? "/events" : "/events/" + job.event.id}>
+              {say("Event Jobs", "وظائف الفعالية")}
+            </Link>
+          </>
+        )}
+        <ChevronRight aria-hidden="true" size={14} />
         <span aria-current="page">{title}</span>
       </nav>
       <header className="jobs-hero-banner opportunity-hero">
@@ -264,7 +290,7 @@ function Job({ id }: { id: string }) {
           <h1>{title}</h1>
           <div className="opportunity-meta">
             {job.event && (
-              <Link to={"/events/" + job.event.id}>
+              <Link to={sample ? "/events" : "/events/" + job.event.id}>
                 <CalendarDays size={17} />
                 {name(job.event)}
               </Link>
@@ -286,7 +312,21 @@ function Job({ id }: { id: string }) {
           {paragraphs.map(([label, value]) => (
             <section key={label}>
               <h3>{label}</h3>
-              <p className="discovery-prose">{value}</p>
+              {value
+                .split("\n")
+                .filter(Boolean)
+                .every((line) => /^[•*-]\s/.test(line)) ? (
+                <ul className="opportunity-bullets">
+                  {value
+                    .split("\n")
+                    .filter(Boolean)
+                    .map((line, i) => (
+                      <li key={i}>{line.slice(2)}</li>
+                    ))}
+                </ul>
+              ) : (
+                <p className="discovery-prose">{value}</p>
+              )}
             </section>
           ))}
           {!!job.skills.length && (
@@ -311,19 +351,29 @@ function Job({ id }: { id: string }) {
               {say("Local time", "التوقيت المحلي")} · {zone}
             </p>
             {job.schedule_mode === "single_period" ? (
-              <>
-                <p>
-                  {[timestamp(job.work_starts_at), timestamp(job.work_ends_at)]
-                    .filter(Boolean)
-                    .join(" – ")}
-                </p>
-                {job.headcount_required != null && (
-                  <p>
-                    {say("Workers", "العاملون")} ·{" "}
-                    {job.headcount_required.toLocaleString(locale)}
-                  </p>
-                )}
-              </>
+              <div className="opportunity-shifts">
+                <div className="opportunity-shift">
+                  <table aria-label={say("Work schedule", "جدول العمل")}>
+                    <thead>
+                      <tr>
+                        <th scope="col">{say("Starts", "البداية")}</th>
+                        <th scope="col">{say("Ends", "النهاية")}</th>
+                        <th scope="col">{say("Workers", "العاملون")}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td>{timestamp(job.work_starts_at) || "—"}</td>
+                        <td>{timestamp(job.work_ends_at) || "—"}</td>
+                        <td>
+                          {job.headcount_required?.toLocaleString(locale) ??
+                            "—"}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
             ) : shifts.length ? (
               <div className="opportunity-shifts">
                 {shifts.map((shift) => (
@@ -389,7 +439,7 @@ function Job({ id }: { id: string }) {
                 <Coins />
                 <div>
                   <span>{say("Salary", "الأجر")}</span>
-                  <strong>{pay(job.compensation, true)}</strong>
+                  <strong>{pay(job.compensation)}</strong>
                 </div>
               </div>
             )}
@@ -461,13 +511,29 @@ function Job({ id }: { id: string }) {
           })}
         </aside>
       </div>
-      {apply && job.applications_are_open && (
+      {apply && sample && (
+        <Dialog open title={t("applyNow")} onClose={() => setApply(false)}>
+          <p>
+            {say(
+              "This is a sample opportunity. Browse published jobs to apply.",
+              "هذه فرصة تجريبية. تصفّح الوظائف المنشورة للتقديم.",
+            )}
+          </p>
+          <Link to="/jobs">{say("Find Jobs", "البحث عن وظائف")}</Link>
+        </Dialog>
+      )}
+      {apply && !sample && job.applications_are_open && (
         <ApplyDialog id={id} role={job.role} onClose={() => setApply(false)} />
       )}
     </div>
   );
 }
-export function PublicJobDetail() {
+export function PublicJobDetail({
+  sample,
+}: {
+  sample?: Awaited<ReturnType<typeof discoveryApi.job>>;
+}) {
   const { id } = useParams();
+  if (sample) return <Job key={sample.id} id={sample.id} sample={sample} />;
   return id ? <Job key={id} id={id} /> : null;
 }

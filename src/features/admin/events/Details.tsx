@@ -153,7 +153,7 @@ export function Details({
               t("Advertised pay", "الأجر المعلن"),
               [
                 data.pay_amount,
-                name(row.compensation?.currency ?? {}) || data.currency_code,
+                row.compensation?.currency.code || data.currency_code,
                 word(data.pay_basis),
               ]
                 .filter((v) => v != null && v !== "")

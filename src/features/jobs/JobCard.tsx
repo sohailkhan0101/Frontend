@@ -195,7 +195,7 @@ export function JobCard({
             {job.payBasis !== "undisclosed" && typeof job.payAmount === "number" ? (
               <>
                 <span className="job-pay-amount">
-                  {job.payAmount} {locale === "ar" ? "ر.س" : "SAR"}
+                  {job.payAmount} {job.currency}
                 </span>
                 <span className="job-pay-period">
                   {job.payBasis === "day"
