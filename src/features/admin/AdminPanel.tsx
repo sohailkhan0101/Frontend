@@ -1,12 +1,15 @@
 import { PageMenu } from "../../development/PageMenu";
 import { useEffect, useState } from "react";
 import { Link, Navigate, NavLink, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ArrowUpRight, ChevronDown, Globe2, LayoutDashboard, LogOut, Menu } from "lucide-react";
+import { ChevronDown, Globe2, LayoutDashboard, LogOut, Menu } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { loginApi } from "../../api/login.api";
 import { session } from "../../stores/session";
 import { usePreferences } from "../../stores/preferences";
 import { adminSections } from "./sections";
+import { allowsSection, type AdminIdentity } from "./access";
+import { isMetricDirectory, MetricDirectory } from "./MetricDirectory";
+import { Overview } from "./Overview";
 import { StaffAccess } from "./StaffAccess";
 import { Taxonomy, taxonomyUrl } from "./taxonomy/Taxonomy";
 import { collections, hierarchy, shared } from "./taxonomy/catalogue";
@@ -26,7 +29,7 @@ const masterDataLinks = [
   ["document-types", ["Upload document types", "أنواع مستندات الرفع"]],
 ] as const;
 
-export function AdminPanel() {
+export function AdminPanel({viewer,refresh=0}: {viewer:AdminIdentity;refresh?:number}) {
   const { section } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
@@ -47,7 +50,8 @@ export function AdminPanel() {
   useEffect(() => setFormsExpanded(undefined), [inForms]);
   const activeFormsView = formsView(search.get("view"));
   const inReviews=section==="reviews";
-  const reviewScope=search.get("scope")==="role"?"role":"profile";
+  const requestedScope = search.get("scope");
+  const reviewScope = requestedScope === "role" || (!requestedScope && !viewer.permissions.includes("profile.review") && viewer.permissions.includes("role.review")) ? "role" : "profile";
   const [reviewExpanded,setReviewExpanded]=useState<boolean>();
   const showReviews=reviewExpanded??inReviews;
   useEffect(()=>setReviewExpanded(undefined),[inReviews]);
@@ -59,8 +63,12 @@ export function AdminPanel() {
   const ar = locale === "ar";
   const i = ar ? 1 : 0;
   const current = adminSections.find(item => item.slug === section);
+  const visible = adminSections.filter(s=>allowsSection(viewer,s.slug));
+  const directory = section === "staff" || section === "workers";
   const overview = ar ? "نظرة عامة" : "Overview";
   if (section && !current) return <Navigate replace to="/admin" />;
+
+  const forbidden = !!section && (!allowsSection(viewer,section) || (inReviews && !viewer.permissions.includes(reviewScope+".review")));
 
   async function signOut() {
     setLogoutState("pending");
@@ -83,7 +91,7 @@ export function AdminPanel() {
           <strong>{ar ? "مطلوب" : "Matloob"}</strong>
           <span>{ar ? "الإدارة" : "Administration"}</span>
         </Link>
-        {import.meta.env.DEV && <PageMenu />}
+        {import.meta.env.DEV && <PageMenu viewer={viewer} />}
         <button type="button" className="admin-language" onClick={() => setLocale(ar ? "en" : "ar")}>
           <Globe2 size={16} />{ar ? "English" : "العربية"}
         </button>
@@ -97,7 +105,7 @@ export function AdminPanel() {
           onClick={() => setMenuOpen(!menuOpen)}><Menu size={18} />{ar ? "القائمة" : "Menu"}</button>
         <nav id="admin-nav" aria-label={ar ? "أقسام الإدارة" : "Admin sections"} data-open={menuOpen}>
           <NavLink to="/admin" end onClick={() => setMenuOpen(false)}><LayoutDashboard />{overview}</NavLink>
-          {adminSections.map(({ slug, name, icon: Icon }) => slug === "taxonomy" ? (
+          {visible.map(({ slug, name, icon: Icon }) => slug === "taxonomy" ? (
             <div key={slug} className="tax-nav">
               <button className="tax-nav-toggle" data-active={inTaxonomy} aria-expanded={showTaxonomy} onClick={() => setExpanded(!showTaxonomy)}><Icon size={18}/>{name[i]}<ChevronDown size={15}/></button>
               {showTaxonomy && <div className="tax-nav-links">{[hierarchy,shared].map((group,index) => <div key={index}>
@@ -107,7 +115,7 @@ export function AdminPanel() {
           ) : slug === "reviews" ? (
             <div key={slug} className="tax-nav">
               <button className="tax-nav-toggle" data-active={inReviews} aria-expanded={showReviews} onClick={()=>setReviewExpanded(!showReviews)}><Icon size={18}/>{name[i]}<ChevronDown size={15}/></button>
-              {showReviews && <div className="tax-nav-links"><div>{(["profile","role"] as const).map(scope=>
+              {showReviews && <div className="tax-nav-links"><div>{(["profile","role"] as const).filter(scope=>viewer.permissions.includes(scope+".review")).map(scope=>
                 <Link key={scope} to={"/admin/reviews?scope="+scope} aria-current={inReviews&&reviewScope===scope?"page":undefined} onClick={()=>setMenuOpen(false)}>
                   {scope==="profile"?(ar?"مراجعات الملفات":"Profile reviews"):(ar?"مراجعات الأدوار":"Role reviews")}</Link>)}</div></div>}
             </div>
@@ -145,33 +153,21 @@ export function AdminPanel() {
         </nav>
       </aside>
       <main className="admin-main">
-        <div key={section ?? "overview"} className={section === "staff" || inTaxonomy || inMasterData || inForms || inPublishing || inReviews ? "admin-content admin-directory" : "admin-content"}>
-        {!inReviews && !inTaxonomy && !inMasterData && !inForms && !inPublishing && <div className={section === "staff" ? "admin-staff-heading" : "admin-banner"}>
+        <div key={section ?? "overview"} className={directory || isMetricDirectory(section) || inTaxonomy || inMasterData || inForms || inPublishing || inReviews ? "admin-content admin-directory" : "admin-content"}>
+        {forbidden ? <section><h1>{ar?"الوصول غير متاح":"Access unavailable"}</h1><Link to="/admin">{overview}</Link></section> : <>{!inReviews && !inTaxonomy && !inMasterData && !inForms && !inPublishing && <div className={directory || isMetricDirectory(section) ? "admin-staff-heading" : "admin-banner"}>
           <h1>{current ? current.name[i] : overview}</h1>
           <p>{current ? current.scope[i] : ar ? "مساحة إدارة مطلوب من مجموعة ليجند" : "Matloob administration by Legend Group"}</p>
         </div>}
         {inReviews ? <Reviews key={reviewScope} scope={reviewScope}/> : inPublishing ? <Publishing key={location.key} kind={publishingView}/> : inTaxonomy ? <Taxonomy/> : inMasterData ? <MasterData /> : inForms ?
           <FormsAdmin key={location.key}
-            view={activeFormsView} initiallyUncategorized={search.get("category") === "uncategorized"} /> : section === "staff" ? <StaffAccess /> : current ? (
+            view={activeFormsView} initiallyUncategorized={search.get("category") === "uncategorized"} /> : directory ? <StaffAccess worker={section==="workers"} viewer={viewer.id}/> : isMetricDirectory(section) ? <MetricDirectory key={location.search} section={section} viewer={viewer}/> : current ? (
           <section className="admin-planned">
             <current.icon aria-hidden="true" />
             <h2>{ar ? "قسم قيد التخطيط" : "Planned workspace"}</h2>
             <p>{ar ? "ستتوفر أدوات هذا القسم في مرحلة لاحقة." : "Workflows for this section will be added in a later update."}</p>
             <Link to="/admin">{overview}</Link>
           </section>
-        ) : (
-          <section>
-            <h2>{ar ? "إعداد الإدارة" : "Administration setup"}</h2>
-            <div className="admin-cards">
-              {adminSections.slice(0, 2).map(({ slug, name, icon: Icon, scope }) => (
-                <Link key={slug} to={`/admin/${slug}`}>
-                  <Icon className="admin-card-icon" /><ArrowUpRight className="admin-arrow" />
-                  <h3>{name[i]}</h3><p>{scope[i]}</p>
-                </Link>
-              ))}
-            </div>
-          </section>
-        )}
+        ) : <Overview viewer={viewer} refresh={refresh}/>}</>}
         </div>
       </main>
     </div>

@@ -80,7 +80,7 @@ The module IDs are stable planning identifiers. Each module can be implemented i
 | --- | --- | --- | --- | --- |
 | M01 | Worker account and access | Foundation | Foundation present | Auth UI, session store, locale. Depends on `/auth` contracts and provider configuration for OAuth. |
 | M02 | Worker onboarding and profile | Foundation | Foundation present | Onboarding, profile, documents, payment UI. Depends on M01 and reference data. |
-| M03 | Staff access and permissions | Phase 1 | Foundation present | Admin shell and staff access. Depends on authenticated Admin session and permission-aware navigation. |
+| M03 | Staff access and permissions | Phase 1 | Frontend implemented · live acceptance pending | Admin dashboard, staff and worker account management. Depends on authenticated Admin session and permission-aware navigation. |
 | M04 | Taxonomy | Phase 1 | Frontend complete · live acceptance pending | Admin taxonomy browser/editor. Depends on M03 and taxonomy lookups. |
 | M05 | Master data | Phase 2 | Navigation prepared | Admin master-data lists. Depends on M03 and seeded reference-data behavior. Locations are read-only lookup data and are outside this Admin module. |
 | M06 | Profile and role reviews | Phase 3 | Frontend implemented · live acceptance pending | Admin review queue, evidence, comparison, decisions. Depends on M02, M03, and review revision contracts. |
@@ -144,11 +144,11 @@ The module IDs are stable planning identifiers. Each module can be implemented i
 
 **Rules.** Only a Super Admin can create an Admin, including another Super Admin. The form asks for email, initial password, and business roles. It asks for no worker name and creates no worker profile. Hide the internal Developer role. Staff can change their password after sign-in.
 
-**Primary API surface.** Admin role lookup and Admin account creation endpoints in the auth/admin contract, plus `/auth/me`, refresh, logout, and change-password.
+**Primary API surface.** Staff and worker directories, detail, access changes, access history, staff role lookup and replacement, staff provisioning, and the admin dashboard, plus `/auth/me`, refresh, logout, and change-password.
 
 **Definition of done.** Navigation hides actions the current user cannot perform, direct URL access still receives backend permission errors, validation is field-specific, duplicate email and stale session states are clear, and the created role is shown with its localized name.
 
-**Current repository coverage.** Staff Access reads the paginated directory and individual accounts via GET /auth/admins and GET /auth/admins/{id}. Creation uses the role lookup and submits the selected roles. Access changes, history and role editing require separate implementation.
+**Current repository coverage.** Staff access supports multi-role creation and replacement, status and role filters, versioned access changes, and paginated history. Worker accounts supports name or email search, status filters, detail, suspension, restoration and history. The overview displays returned metrics and links to the relevant workspaces. Dashboard links open filtered review and job lists, a job-based applicant directory, staffing coverage, payment records, and draft policies. These destinations provide read-only drill-downs for M03.
 
 ### M04 · Taxonomy
 
@@ -303,7 +303,7 @@ The recommended delivery order is:
 
 1. Stabilize M01 session, locale, permissions, and error conventions.
 2. Finish live M02 onboarding, profile, documents, and payment evidence.
-3. Complete M03 staff access and permission-aware Admin navigation.
+3. Run M03 connected-backend acceptance for staff and worker access and permission-aware navigation.
 4. M04 taxonomy frontend is complete. Later selectors depend on M04 taxonomy and M05 reference data.
 5. Build M15 form authoring and rendering before attaching forms to jobs or applications.
 6. Build M06 review workflows so submitted profiles and roles have a usable decision path.

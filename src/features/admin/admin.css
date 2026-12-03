@@ -207,3 +207,13 @@ dialog:has(.tax-form[data-role-editor="true"]) { max-width:min(52rem, calc(100vw
 .tax-table[data-collection="categories"] th:nth-child(2) { width:38%; }
 
 .admin-pagination button:disabled { opacity: .5; cursor: default; }
+
+.admin-staff .staff-tools { flex-wrap: wrap; justify-content: flex-start; }
+.admin-staff .staff-tools .admin-create { margin-inline-start: auto; }
+.account-actions, .overview-metrics dl { display: flex; flex-wrap: wrap; gap: 16px; }
+.account-actions button { border: 1px solid var(--border); border-radius: var(--field-radius); padding: 8px 16px; color: var(--primary); }
+.account-detail h2, .account-detail h3 { margin-block: 18px 10px; }
+.account-detail .staff-table { min-width: 620px; }
+.overview-metrics strong, .overview-metrics dd { display: block; font-size: 1.6rem; margin: 8px 0 0; }
+.admin-staff .staff-table th:first-child { width: 42%; }
+.account-detail .staff-table th:first-child { width: 22%; }

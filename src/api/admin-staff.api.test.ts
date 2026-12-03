@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { AxiosError, AxiosHeaders } from "axios";
 import { http } from "./client";
-import { staffApi } from "./admin-staff.api";
+import { staffApi, accountApi, dashboard } from "./admin-staff.api";
 import { session } from "../stores/session";
 import { authApi } from "./auth.api";
 import { accountDestination } from "../features/auth/SessionStart";
@@ -84,4 +84,43 @@ it("pages the staff directory and loads all roles for an individual account", as
   expect((await staffApi.list(" staff ", 2, 5)).items).toEqual([row]);
   expect(await staffApi.detail(row.id)).toEqual(row);
   expect(paths).toEqual(["/auth/admins", "/auth/admins/" + row.id]);
+});
+
+it("uses the reviewed version and the complete role set for staff changes", async () => {
+  session.set("access", "manager", 600);
+  const row = {...created, account_status:"active", row_version:4};
+  http.defaults.adapter = async config => {
+    expect(config.method).toBe("patch");
+    expect(config.url).toBe("/auth/admins/" + created.id + "/roles");
+    expect(JSON.parse(config.data)).toEqual({roles:["finance_admin","operations_admin"],row_version:3});
+    return {config, status:200, statusText:"OK", headers:{}, data:row};
+  };
+  expect(await staffApi.replaceRoles(created.id, ["finance_admin","operations_admin"], 3)).toEqual(row);
+});
+
+it("restores a pending worker using the account ID and reads independently paged history", async () => {
+  session.set("access", "manager", 600);
+  const worker = accountApi(true);
+  const row = {...created, roles:["user"],account_status:"pending_verification",row_version:6};
+  http.defaults.adapter = async config => {
+    const history = config.url?.endsWith("/history");
+    if (history) {
+      expect(config.params).toEqual({page:2,page_size:20});
+    } else {
+      expect(config.url).toBe("/admin/worker-accounts/"+row.id+"/access");
+      expect(JSON.parse(config.data)).toEqual({enabled:true,reason:"Resume registration",row_version:5});
+    }
+    return {config,status:200,statusText:"OK",headers:{},data:history?{items:[],pagination:{total_items:20}}:row};
+  };
+  expect((await worker.access(row.id,true,"Resume registration",5)).account_status).toBe("pending_verification");
+  expect((await worker.history(row.id,2)).items).toEqual([]);
+});
+
+it("preserves returned zero metrics and omitted dashboard metrics", async () => {
+  session.set("access", "reviewer", 600);
+  http.defaults.adapter = async config => {
+    expect(config.url).toBe("/admin/dashboard");
+    return {config,status:200,statusText:"OK",headers:{},data:{pending_role_reviews:0}};
+  };
+  expect(await dashboard()).toEqual({pending_role_reviews:0});
 });

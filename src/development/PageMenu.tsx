@@ -2,11 +2,12 @@ import { useState } from "react";
 import { LayoutGrid } from "lucide-react";
 import { NavLink } from "react-router-dom";
 import { Dialog } from "../components/ui/primitives";
+import { allowsSection, type AdminIdentity } from "../features/admin/access";
 import { adminSections } from "../features/admin/sections";
 import { usePreferences } from "../stores/preferences";
 import { screens, type ScreenId } from "./screens";
 
-export function PageMenu() {
+export function PageMenu({ viewer }: { viewer?: AdminIdentity }) {
   const [open, setOpen] = useState(false);
   const { locale, t } = usePreferences();
   const ar = locale === "ar";
@@ -90,7 +91,7 @@ export function PageMenu() {
       name: ar ? "لوحة الإدارة" : "Admin panel",
       links: [
         ["/admin", ar ? "نظرة عامة" : "Overview"],
-        ...adminSections.map((section) => [
+        ...adminSections.filter(section => viewer && allowsSection(viewer, section.slug)).map((section) => [
           `/admin/${section.slug}`,
           section.name[ar ? 1 : 0],
         ]),

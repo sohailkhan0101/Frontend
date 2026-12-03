@@ -265,10 +265,10 @@ export const previewStore = {
     );
   },
   choices: async (key: Lookup, parent?: string) => choices(key, parent),
-  async list(kind: Kind, search: string, page: number, event?: string) {
+  async list(kind: Kind, search: string, page: number, event?: string, status?: string) {
     const rows = read()[kind].filter(
       (row) =>
-        (!event || row.event?.id === event) &&
+        (!status || row.publication_status === status) && (!event || row.event?.id === event) &&
         (!search ||
           [
             row.name_en,

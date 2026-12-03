@@ -2,6 +2,8 @@ import { UsersRound, Network, Database, ClipboardCheck, CalendarDays, Inbox, Cal
 
 export const adminSections = [
   { slug: "staff", name: ["Staff access", "حسابات الموظفين"], icon: UsersRound, scope: ["Business admin accounts and assigned roles", "حسابات الإدارة والأدوار المعيّنة"] },
+  { slug: "workers", name: ["Worker accounts", "حسابات العاملين"], icon: UsersRound, scope: ["Manage worker sign-in access and inspect account history", "إدارة وصول العاملين ومراجعة سجل الحساب"] },
+  { slug: "policies", name: ["Policies", "السياسات"], icon: ClipboardCheck, scope: ["Policy versions and publication", "إصدارات السياسات ونشرها"] },
   { slug: "taxonomy", name: ["Taxonomy", "التصنيف"], icon: Network, scope: ["Categories, subcategories, roles and related skills", "الفئات والفئات الفرعية والأدوار والمهارات المرتبطة بها"] },
   { slug: "reviews", name: ["Profile & role reviews", "مراجعات الملفات والأدوار"], icon: ClipboardCheck, scope: ["Submissions, evidence and review decisions", "الطلبات والأدلة وقرارات المراجعة"] },
   { slug: "events-jobs", name: ["Events & jobs", "الفعاليات والوظائف"], icon: CalendarDays, scope: ["Event planning, job publishing and application windows", "تخطيط الفعاليات ونشر الوظائف وفترات التقديم"] },

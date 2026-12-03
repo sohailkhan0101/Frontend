@@ -57,10 +57,11 @@ function Directory({ kind, preview, parent, open, add }: DirectoryProps) {
     status = useStatus();
   const [search, setSearch] = useState(""),
     [page, setPage] = useState(1);
+  const filter = new URLSearchParams(useLocation().search).get("status") === "published" && kind === "jobs" ? "published" : undefined;
   const results = useQuery({
-    queryKey: ["directory", kind, parent?.id, search, page],
+    queryKey: ["directory", kind, parent?.id, search, page, filter],
     queryFn: () =>
-      (preview ? previewStore : live).list(kind, search, page, parent?.id),
+      (preview ? previewStore : live).list(kind, search, page, parent?.id, filter),
   });
   const event = kind === "events";
   const cols = event
@@ -73,7 +74,7 @@ function Directory({ kind, preview, parent, open, add }: DirectoryProps) {
         <Heading>
           {event
             ? t("Events", "الفعاليات")
-            : t("Job opportunities", "فرص العمل")}
+            : filter ? t("Published jobs","الوظائف المنشورة") : t("Job opportunities", "فرص العمل")}
         </Heading>
         <Button onClick={add}>
           {event
@@ -81,6 +82,7 @@ function Directory({ kind, preview, parent, open, add }: DirectoryProps) {
             : t("Add job", "إضافة وظيفة")}
         </Button>
       </header>
+      {filter && <Link to="/admin/events-jobs?view=jobs">{t("View all jobs","عرض جميع الوظائف")}</Link>}
       <label className="staff-search posting-search">
         <Search size={16} />
         <input

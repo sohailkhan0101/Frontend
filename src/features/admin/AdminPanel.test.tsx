@@ -10,7 +10,8 @@ vi.mock("../../app/guestPreview", () => ({ guestPreview: true }));
 beforeEach(() => vi.stubGlobal("sessionStorage", { getItem: (key: string) => key === "preferred_locale" ? "en" : null }));
 afterEach(() => vi.unstubAllGlobals());
 
-function renderRoute(path: string, element = <AdminPanel />) {
+const manager = {id: "manager", roles: ["super_admin"], permissions: ["user.admin_manage", "worker.access_manage", "taxonomy.view", "reference_data.manage"]};
+function renderRoute(path: string, element = <AdminPanel viewer={manager} />) {
   return renderToStaticMarkup(
     <MemoryRouter initialEntries={[path]}>
       <Providers>
@@ -27,7 +28,7 @@ it("opens the overview with entry points for staff access and taxonomy", () => {
   expect(html).toContain("<h1>Overview</h1>");
   expect(html).toContain("Sign out</button>");
   expect(html).toContain('href="/admin/staff"');
-  expect(html).toContain('href="/admin/taxonomy"');
+  expect(html).toContain('Taxonomy<');
   expect(html).toContain("Master data");
 });
 
@@ -57,3 +58,13 @@ it.each(["/admin", "/admin/staff", "/admin/taxonomy?view=categories"])(
     expect(html).not.toContain("admin-shell");
   },
 );
+
+it("gates staff direct links on both the role and the effective permission", () => {
+  for (const viewer of [{...manager, roles:["finance_admin"]},{...manager, permissions:["worker.access_manage"]}]) {
+    const html = renderRoute("/admin/staff", <AdminPanel viewer={viewer}/>);
+    expect(html).toContain("Access unavailable");
+    expect(html).not.toContain("Create admin");
+    expect(html).not.toContain('href="/admin/staff"');
+    expect(html).toContain('href="/admin/workers"');
+  }
+});

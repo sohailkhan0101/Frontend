@@ -1,0 +1,27 @@
+export type AdminIdentity = {
+  id: string;
+  roles: string[];
+  permissions: string[];
+};
+const sectionPermissions: Record<string, string[]> = {
+  staff: ["user.admin_manage"],
+  workers: ["worker.access_manage"],
+  taxonomy: ["taxonomy.view", "taxonomy.manage"],
+  reviews: ["profile.review", "role.review"],
+  "events-jobs": ["job.manage", "job.publish"],
+  applications: ["application.review"],
+  assignments: ["assignment.manage"],
+  assessments: ["rating.read", "rating.write"],
+  payments: ["payment.read"],
+  reports: ["operational_report.read", "payment.read"],
+  policies: ["policy.manage", "policy.publish"],
+  "master-data": ["reference_data.manage"],
+  forms: ["form.manage", "form.publish"],
+};
+export function allowsSection(viewer: AdminIdentity, section: string) {
+  if (section === "staff" && !viewer.roles.includes("super_admin"))
+    return false;
+  return !!sectionPermissions[section]?.some((permission) =>
+    viewer.permissions.includes(permission),
+  );
+}

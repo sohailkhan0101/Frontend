@@ -24,11 +24,11 @@ export async function loginDestination(
   return path === "/profile" ? (consumePendingNext() ?? path) : path;
 }
 
-export async function accountDestination() {
+export async function accountDestination(identity?: Awaited<ReturnType<typeof authApi.me>>) {
   const state = session.get();
   if (state.kind === "registration") return "/register";
   if (state.kind === "anonymous") await refreshAccess();
-  const me = await authApi.me();
+  const me = identity ?? await authApi.me();
   if (me.must_change_password) return "/change-password";
   if (me.roles.some((role) => staffRole.safeParse(role).success))
     return "/admin";

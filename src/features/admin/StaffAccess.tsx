@@ -3,9 +3,11 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Select } from "../../components/ui/Select";
 import { Dialog } from "../../components/ui/primitives";
 import { Search, Plus } from "lucide-react";
-import { Link } from "react-router-dom";
+import { AccountDetail, statuses } from "./AccountDetail";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   staffApi,
+  accountApi,
   type RoleOption,
   type StaffRole,
   type StaffAccount,
@@ -36,13 +38,34 @@ const previewRoles: RoleOption[] = [
   },
 ];
 
-export function StaffAccess() {
+export function StaffAccess({
+  worker = false,
+  viewer = "",
+}: {
+  worker?: boolean;
+  viewer?: string;
+}) {
   const auth = useSession();
   const preview = guestPreview && auth.kind === "anonymous";
-  return <StaffForm key={preview ? "preview" : auth.kind} preview={preview} />;
+  return (
+    <StaffForm
+      key={preview ? "preview" : auth.kind}
+      preview={preview}
+      worker={worker}
+      viewer={viewer}
+    />
+  );
 }
 
-function StaffForm({ preview }: { preview: boolean }) {
+function StaffForm({
+  preview,
+  worker,
+  viewer,
+}: {
+  preview: boolean;
+  worker: boolean;
+  viewer: string;
+}) {
   const { locale } = usePreferences();
   const ar = locale === "ar";
   const roleOptions = useRef<RoleOption[] | undefined>(undefined);
@@ -52,12 +75,19 @@ function StaffForm({ preview }: { preview: boolean }) {
   const [loading, setLoading] = useState(!preview);
   const [busy, setBusy] = useState(false);
   const sending = useRef(false);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const [created, setCreated] = useState<{
     email: string;
     roles: StaffRole[];
   } | null>(null);
   const [accounts, setAccounts] = useState<
-    Pick<StaffAccount, "id" | "email" | "roles">[]
+    (Pick<StaffAccount, "id" | "email" | "roles"> & Partial<StaffAccount>)[]
   >(() =>
     preview
       ? [
@@ -87,8 +117,12 @@ function StaffForm({ preview }: { preview: boolean }) {
   );
   const [selectedRoles, setSelectedRoles] = useState<StaffRole[]>([]);
   const [total, setTotal] = useState(0);
-  const [detail, setDetail] = useState<StaffAccount>();
-  const [detailId, setDetailId] = useState("");
+  const [params, setParams] = useSearchParams();
+  const detailId = params.get("account");
+  const [role, setRole] = useState("");
+  const [state, setState] = useState("");
+  const [feedback, setFeedback] = useState("");
+  const [fields, setFields] = useState<Record<string, string>>({});
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
@@ -104,17 +138,23 @@ function StaffForm({ preview }: { preview: boolean }) {
     async function loadRoles() {
       if (session.get().kind === "anonymous") await refreshAccess();
       return Promise.all([
-        roleOptions.current ?? staffApi.roles(),
-        staffApi.list(query, page, size),
+        worker ? [] : (roleOptions.current ?? staffApi.roles()),
+        accountApi(worker).list(query, page, size, state, role),
       ]);
     }
     void loadRoles()
       .then(([options, directory]) => {
         if (active) {
-          roleOptions.current = options;
+          roleOptions.current = options.length ? options : undefined;
           setRoles(options);
           setAccounts(directory.items);
           setTotal(directory.pagination.total_items);
+          setPage((n) =>
+            Math.min(
+              n,
+              Math.max(1, Math.ceil(directory.pagination.total_items / size)),
+            ),
+          );
         }
       })
       .catch((error) => {
@@ -126,26 +166,7 @@ function StaffForm({ preview }: { preview: boolean }) {
     return () => {
       active = false;
     };
-  }, [preview, attempt, query, page, size]);
-  useEffect(() => {
-    if (!detailId) return;
-    let active = true;
-    void staffApi
-      .detail(detailId)
-      .then((row) => {
-        if (active) setDetail(row);
-      })
-      .catch((e) => {
-        if (active) {
-          setStatus(apiError(e).status);
-          setDetailId("");
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, [detailId]);
-
+  }, [preview, attempt, query, page, size, worker, state, role]);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (sending.current) return;
@@ -155,6 +176,8 @@ function StaffForm({ preview }: { preview: boolean }) {
     const email = String(data.get("email")).trim();
     setStatus(null);
     setCreated(null);
+    setFeedback("");
+    setFields({});
     sending.current = true;
     setBusy(true);
     try {
@@ -170,6 +193,7 @@ function StaffForm({ preview }: { preview: boolean }) {
             String(data.get("password")),
             selectedRoles,
           );
+      if (!mounted.current) return;
       if (preview) setAccounts((previous) => [account, ...previous]);
       else setAttempt((n) => n + 1);
       setCreated(account);
@@ -178,8 +202,68 @@ function StaffForm({ preview }: { preview: boolean }) {
       setOpen(false);
       form.reset();
     } catch (error) {
+      if (!mounted.current) return;
       const problem = apiError(error);
       setStatus(problem.status);
+      setFields({
+        ...problem.fields,
+        ...(problem.code === "password_policy_error"
+          ? {
+              password:
+                problem.safeMessage ||
+                (ar
+                  ? "كلمة المرور غير مقبولة"
+                  : "Password does not meet policy"),
+            }
+          : {}),
+      });
+      setFeedback(
+        problem.safeMessage ||
+          (problem.status === 409 && problem.code !== "registration_conflict"
+            ? ar
+              ? "راجع الأدوار المتاحة."
+              : "Review the available business roles."
+            : ""),
+      );
+      if (problem.status === 409 && problem.code !== "registration_conflict") {
+        roleOptions.current = undefined;
+        setRoles([]);
+        setSelectedRoles([]);
+        setAttempt((n) => n + 1);
+      }
+      if (!problem.status || problem.status >= 500) {
+        const intendedRoles = selectedRoles.slice().sort().join(",");
+        try {
+          const result = await staffApi.list(email, 1, 100);
+          if (!mounted.current) return;
+          const match = result.items.find(
+            (row) => row.email.toLowerCase() === email.toLowerCase(),
+          );
+          if (match && match.roles.slice().sort().join(",") === intendedRoles) {
+            setOpen(false);
+            setQuery(email);
+            setPage(1);
+            setRole("");
+            setState("");
+            setParams({ account: match.id });
+            setAttempt((n) => n + 1);
+            return;
+          }
+        } catch {
+          /* The directory below offers a fresh search and retry. */
+        }
+        setOpen(false);
+        setQuery(email);
+        setRole("");
+        setState("");
+        setPage(1);
+        setAttempt((n) => n + 1);
+        setFeedback(
+          ar
+            ? "تحقق من البريد والأدوار في القائمة قبل إعادة المحاولة."
+            : "Check the exact email and selected roles in the directory before retrying creation.",
+        );
+      }
       if (problem.status === 403 || problem.status === 401) {
         setRoles([]);
         setAccounts([]);
@@ -222,10 +306,11 @@ function StaffForm({ preview }: { preview: boolean }) {
   const term = query.trim().toLocaleLowerCase();
   const matches = !preview
     ? accounts
-    : accounts.filter((account) =>
-        [account.email, displayRoles(account.roles)].some((value) =>
-          value.toLocaleLowerCase().includes(term),
-        ),
+    : accounts.filter(
+        (account) =>
+          account.email.toLowerCase().includes(term) &&
+          (!role || account.roles.includes(role)) &&
+          (!state || state === "active"),
       );
   const start = (page - 1) * size;
   const count = preview ? matches.length : total;
@@ -233,13 +318,25 @@ function StaffForm({ preview }: { preview: boolean }) {
   const createLabel = ar ? "إنشاء حساب إداري" : "Create admin";
   const errorNotice = status !== null && (
     <p role="alert">
-      {notice}{" "}
+      {feedback || notice}{" "}
       {status === 401 && (
         <Link to="/login">{ar ? "تسجيل الدخول" : "Sign in"}</Link>
       )}
     </p>
   );
 
+  if (detailId && !preview)
+    return (
+      <AccountDetail
+        key={detailId}
+        id={detailId}
+        worker={worker}
+        self={viewer === detailId}
+        roles={roles}
+        back={() => setParams({})}
+        changed={() => setAttempt((n) => n + 1)}
+      />
+    );
   return (
     <section className="admin-staff">
       <div className="staff-tools">
@@ -247,8 +344,25 @@ function StaffForm({ preview }: { preview: boolean }) {
           <Search size={17} aria-hidden="true" />
           <input
             type="search"
-            aria-label={ar ? "بحث عن مسؤول" : "Search admins"}
-            placeholder={ar ? "البحث بالبريد الإلكتروني" : "Search by email"}
+            maxLength={150}
+            aria-label={
+              worker
+                ? ar
+                  ? "بحث عن عامل"
+                  : "Search workers"
+                : ar
+                  ? "بحث عن مسؤول"
+                  : "Search admins"
+            }
+            placeholder={
+              worker
+                ? ar
+                  ? "البحث بالاسم أو البريد"
+                  : "Search by name or email"
+                : ar
+                  ? "البحث بالبريد الإلكتروني"
+                  : "Search by email"
+            }
             value={query}
             onChange={(event) => {
               setQuery(event.target.value);
@@ -256,26 +370,81 @@ function StaffForm({ preview }: { preview: boolean }) {
             }}
           />
         </label>
-        <button
-          type="button"
-          className="admin-create"
-          disabled={!roles.length || loading}
-          onClick={() => {
-            setStatus(null);
-            setSelectedRoles([]);
-            setOpen(true);
+        {!worker && (
+          <Select
+            label={ar ? "الدور" : "Role"}
+            hideLabel
+            value={role}
+            onValueChange={(v) => {
+              setRole(v);
+              setPage(1);
+            }}
+          >
+            <option value="">{ar ? "جميع الأدوار" : "All roles"}</option>
+            {roles.map((r) => (
+              <option key={r.code} value={r.code}>
+                {roleName(r)}
+              </option>
+            ))}
+          </Select>
+        )}
+        <Select
+          label={ar ? "الحالة" : "Status"}
+          hideLabel
+          value={state}
+          onValueChange={(v) => {
+            setState(v);
+            setPage(1);
           }}
         >
-          <Plus size={16} aria-hidden="true" />
-          {createLabel}
-        </button>
+          <option value="">{ar ? "كل الحالات" : "All statuses"}</option>
+          {Object.entries(statuses).map(([k, v]) => (
+            <option key={k} value={k}>
+              {v[ar ? 1 : 0]}
+            </option>
+          ))}
+        </Select>
+        {!worker && (
+          <button
+            type="button"
+            className="admin-create"
+            disabled={!roles.length || loading || !!status}
+            onClick={() => {
+              setStatus(null);
+              setFeedback("");
+              setFields({});
+              setSelectedRoles([]);
+              setOpen(true);
+            }}
+          >
+            <Plus size={16} aria-hidden="true" />
+            {createLabel}
+          </button>
+        )}
       </div>
       <div className="staff-directory-body">
         <table className="staff-table">
           <thead>
             <tr>
-              <th scope="col">{ar ? "البريد الإلكتروني" : "Staff email"}</th>
-              <th scope="col">{ar ? "الدور الإداري" : "Business role"}</th>
+              <th scope="col">
+                {worker
+                  ? ar
+                    ? "بريد العامل"
+                    : "Worker email"
+                  : ar
+                    ? "البريد الإلكتروني"
+                    : "Staff email"}
+              </th>
+              <th scope="col">
+                {worker
+                  ? ar
+                    ? "الاسم"
+                    : "Name"
+                  : ar
+                    ? "الدور الإداري"
+                    : "Business role"}
+              </th>
+              <th>{ar ? "الحالة" : "Status"}</th>
             </tr>
           </thead>
           <tbody>
@@ -291,8 +460,7 @@ function StaffForm({ preview }: { preview: boolean }) {
                           type="button"
                           className="text-link"
                           onClick={() => {
-                            setDetail(undefined);
-                            setDetailId(account.id);
+                            setParams({ account: account.id });
                           }}
                         >
                           {account.email}
@@ -300,13 +468,23 @@ function StaffForm({ preview }: { preview: boolean }) {
                       )}
                     </bdi>
                   </td>
-                  <td>{displayRoles(account.roles)}</td>
+                  <td>
+                    {worker
+                      ? (ar ? account.full_name_ar : account.full_name_en) ||
+                        account.full_name_en ||
+                        account.full_name_ar ||
+                        "—"
+                      : displayRoles(account.roles)}
+                  </td>
+                  <td>
+                    {statuses[account.account_status || "active"]?.[ar ? 1 : 0]}
+                  </td>
                 </tr>
               ),
             )}
             {!loading && status === null && !matches.length && (
               <tr>
-                <td colSpan={2}>
+                <td colSpan={3}>
                   {term
                     ? ar
                       ? "لا توجد نتائج مطابقة."
@@ -319,57 +497,34 @@ function StaffForm({ preview }: { preview: boolean }) {
             )}
           </tbody>
         </table>
-        {detailId && (
-          <Dialog
-            open
-            title={ar ? "تفاصيل الموظف" : "Staff details"}
-            onClose={() => {
-              setDetailId("");
-              setDetail(undefined);
-            }}
-          >
-            {detail ? (
-              <dl>
-                <dt>{ar ? "البريد الإلكتروني" : "Email"}</dt>
-                <dd>{detail.email}</dd>
-                <dt>{ar ? "الأدوار" : "Roles"}</dt>
-                <dd>{displayRoles(detail.roles)}</dd>
-                <dt>{ar ? "الحالة" : "Status"}</dt>
-                <dd>
-                  {detail.account_status === "active"
-                    ? ar
-                      ? "نشط"
-                      : "Active"
-                    : detail.account_status === "suspended"
-                      ? ar
-                        ? "موقوف"
-                        : "Suspended"
-                      : detail.account_status}
-                </dd>
-              </dl>
-            ) : (
-              <p role="status">{ar ? "جارٍ التحميل…" : "Loading…"}</p>
-            )}
-          </Dialog>
-        )}
         {loading && (
-          <p role="status">{ar ? "جارٍ تحميل الموظفين…" : "Loading staff…"}</p>
+          <p role="status">
+            {worker
+              ? ar
+                ? "جارٍ تحميل العاملين…"
+                : "Loading workers…"
+              : ar
+                ? "جارٍ تحميل الموظفين…"
+                : "Loading staff…"}
+          </p>
         )}
-        {!open && errorNotice}
-        {!loading && (!roles.length || (status !== null && !open)) && (
-          <>
-            {status === null && (
-              <p>
-                {ar
-                  ? "لا توجد أدوار متاحة."
-                  : "No business roles are available."}
-              </p>
-            )}
-            <button type="button" onClick={() => setAttempt((n) => n + 1)}>
-              {ar ? "إعادة المحاولة" : "Retry"}
-            </button>
-          </>
-        )}
+        {!open &&
+          (errorNotice || (feedback && <p role="status">{feedback}</p>))}
+        {!loading &&
+          ((!worker && !roles.length) || (status !== null && !open)) && (
+            <>
+              {status === null && (
+                <p>
+                  {ar
+                    ? "لا توجد أدوار متاحة."
+                    : "No business roles are available."}
+                </p>
+              )}
+              <button type="button" onClick={() => setAttempt((n) => n + 1)}>
+                {ar ? "إعادة المحاولة" : "Retry"}
+              </button>
+            </>
+          )}
         {open && (
           <Dialog
             open
@@ -402,6 +557,7 @@ function StaffForm({ preview }: { preview: boolean }) {
                   autoComplete="off"
                 />
               </label>
+              {fields.email && <p role="alert">{fields.email}</p>}
               <fieldset>
                 <legend>{ar ? "الأدوار الإدارية" : "Business roles"}</legend>
                 {roles.map((option) => (
@@ -421,6 +577,7 @@ function StaffForm({ preview }: { preview: boolean }) {
                   </label>
                 ))}
               </fieldset>
+              {fields.roles && <p role="alert">{fields.roles}</p>}
               <label>
                 {ar ? "كلمة المرور الأولية" : "Initial password"}
                 <input
@@ -432,6 +589,7 @@ function StaffForm({ preview }: { preview: boolean }) {
                   maxLength={PASSWORD_MAX}
                 />
               </label>
+              {fields.password && <p role="alert">{fields.password}</p>}
               <button
                 className="admin-create"
                 disabled={busy || !selectedRoles.length}

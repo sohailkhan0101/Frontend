@@ -169,6 +169,16 @@ export async function request<T>(
   } catch (error) {
     const problem = apiError(error);
     if (
+      (problem.status === 403 ||
+        (problem.status === 401 && !refreshOnUnauthorized)) &&
+      policy === "access" &&
+      config.url !== "/auth/me" &&
+      typeof window !== "undefined" &&
+      window.location.pathname.startsWith("/admin") &&
+      session.get() === before
+    )
+      window.dispatchEvent(new Event("admin-access-changed"));
+    if (
       problem.status === 401 &&
       policy === "registration" &&
       session.get() === before

@@ -1601,3 +1601,26 @@ Run each group from the actor and account state described in the scenario. For e
 ## Future additions
 
 Add every newly discovered backend response, browser observation, test account state, route, request sequence, and regression check here. Keep the original steps intact so this file remains the complete testing reference for the finished UI.
+
+## M03 implementation verification · Admin account screens and dashboard destinations
+
+The earlier 53 M03 exchanges remain the connected-backend acceptance checklist. The checks below describe the frontend interactions added for these screens. Use disposable accounts for live access changes. Keep authentication tokens, cookies, and initial passwords out of the test evidence.
+
+### Walk the dashboard as a manager and a reviewer
+
+1. Sign in as the test manager. Open `/admin`. Inspect the successful `GET /auth/me` and `GET /admin/dashboard` responses. Compare each card with the returned values. In the supplied manager scenario, Pending role reviews reads 0. In a reviewer session where payment records are omitted, verify that there is no payment count.
+2. Open each pending-review card. Verify its scope and pending-review filter in the destination request. Open Published jobs, confirm that the jobs list requests `status=published`, and use View all jobs to return to the unfiltered directory.
+3. Open Applications, choose a job by title, and compare the displayed worker names, occupational roles and submission times with that job’s applications endpoint. Return to the list and choose a second job to confirm that its records load separately.
+4. Open Staffing. Compare each job’s required, assigned and pending slots with the operations report. With selection permission, open a job and compare its dated shifts and counts with the job staffing response. Confirm that the displayed start time respects the job’s timezone.
+5. Open Payment records and compare worker, job, date, currency amount and recorded/voided status with the returned financial report items. Use the page-size selector and page buttons on a dataset spanning two pages. Open Draft policies and verify the draft status filter, title, version label and change summary.
+6. In a second session, remove the reviewer’s Finance role. Return focus to the reviewer’s tab and confirm a new identity read. Verify the available navigation, dashboard figures, and direct access to the former payment URL. Confirm the reviewer can still open their authorized review queue.
+
+### Exercise the versioned account editor
+
+1. Open Staff access, enter a partial email, select Finance and Active, and inspect the combined server query. Confirm the page resets to one and that a matching dual-role account displays both roles. Open its email link and bookmark the detail URL.
+2. Open Edit roles in two manager sessions. Record the version read when each editor opens. Save a role change in the first. Save the previously opened editor in the second. Verify the second manager sees the server’s conflict, the refreshed account and recent history. Confirm that no PATCH is sent again until the manager explicitly reopens the editor and saves. Inspect the full role array and version of that second intentional write.
+3. In Worker accounts, open a worker with verified email and incomplete phone verification. Suspend with a reason, then restore with a different reason. Compare the returned status and each history entry. Expect pending verification for this worker. Repeat with an active worker and verify the returned status is active. Check English and Arabic labels, and that an unnamed worker can be opened by email.
+4. Use a session with worker-management permission alone. Visit the bookmarked staff URL and confirm the access-unavailable view offers a route to Overview. Inspect the Network panel and verify no staff role, directory, detail or history request was issued for the denied route.
+5. On a slow connection, navigate between two accounts and sign out during an outstanding read. Confirm that old account data never appears under the new account and that returning to the bookmarked URL requires an authorized session.
+
+**Verification performed in the frontend workspace.** Chromium exercised the manager dashboard, job applicants, shift coverage, ledger and draft-policy destinations with intercepted API responses. It also exercised full-set role replacement following a simulated version conflict, suspension and restoration of a pending worker, the Arabic history heading, and a denied staff deep link. These checks exercise browser behavior. Session invalidation, database persistence, permission changes across real accounts, and the last-active-Super-Admin safeguard still require the connected-backend walkthrough above.

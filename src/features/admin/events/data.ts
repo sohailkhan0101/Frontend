@@ -192,7 +192,7 @@ export const live = {
       false,
     );
   },
-  list(kind: Kind, search: string, page: number, event?: string) {
+  list(kind: Kind, search: string, page: number, event?: string, status?: string) {
     return request(
       {
         url: "/admin/" + kind,
@@ -201,6 +201,7 @@ export const live = {
           page,
           page_size: size,
           event_id: event,
+          status,
         },
       },
       paged(record),
