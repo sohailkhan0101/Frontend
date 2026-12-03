@@ -19,6 +19,7 @@ export const workerSchema = z.object({
   profile_status: z.string(),
 });
 export const identitySchema = z.object({
+  expires_on: z.string().nullish(),
   id: z.uuid(),
   identity_type: z.enum(["national_id", "iqama", "passport"]),
   identity_type_name_en: z.string(),
@@ -84,6 +85,7 @@ export type PersonalPayload = Pick<
   | "weight_kg"
 >;
 export type IdentityPayload = {
+  expires_on?: string | null;
   identity_type: Identity["identity_type"];
   document_number?: string;
 };

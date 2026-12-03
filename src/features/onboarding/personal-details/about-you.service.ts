@@ -52,9 +52,7 @@ export function healthReportType(snapshot: AboutSnapshot, kind: ReportKind) {
 }
 
 export function matchReportType(types: DocumentType[], kind: ReportKind) {
-  const standard = types.find(
-    (type) => type.code === reportCodes[kind],
-  );
+  const standard = types.find((type) => type.code === reportCodes[kind]);
   if (standard || kind === "disability") return standard;
 
   // Codes can be generated from editable catalogue names. Resolve a uniquely
@@ -127,6 +125,7 @@ export function aboutValues(snapshot: AboutSnapshot): AboutValues {
       : {}),
     ...(i
       ? {
+          identityExpiry: i.expires_on || "",
           identityType:
             i.identity_type === "national_id" ? "nationalId" : i.identity_type,
         }
@@ -184,7 +183,14 @@ export async function saveAbout(
       worker: await workerApi.save(payload, snapshot.worker?.row_version),
     });
   }
-  if (!snapshot.identity || editIdentity || nationalityChanged) {
+  const expiryChanged =
+    (v.identityExpiry || null) !== (snapshot.identity?.expires_on ?? null);
+  if (
+    !snapshot.identity ||
+    editIdentity ||
+    nationalityChanged ||
+    expiryChanged
+  ) {
     stage("savingIdentity");
     remember({
       identity: await workerApi.saveIdentity(
@@ -193,6 +199,7 @@ export async function saveAbout(
             v.identityType === "nationalId"
               ? "national_id"
               : (v.identityType as "iqama" | "passport"),
+          ...(expiryChanged ? { expires_on: v.identityExpiry || null } : {}),
           ...(!snapshot.identity || editIdentity
             ? { document_number: v.idNumber }
             : {}),

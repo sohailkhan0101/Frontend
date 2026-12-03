@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   ArrowLeft,
@@ -24,6 +24,8 @@ import {
 } from "./api";
 import { AdminPagination } from "../AdminPagination";
 import { Select } from "../../../components/ui/Select";
+
+import { canonicalChoices, writable, changedFields } from "./keys";
 
 const names: Record<MasterResource, [string, string]> = {
   languages: ["Languages", "اللغات"],
@@ -146,6 +148,12 @@ const previewRows: Record<MasterResource, MasterRecord[]> = {
 };
 const label = (row: MasterRecord, locale: string) =>
   String(row[locale === "ar" ? "name_ar" : "name_en"] || row.name_en || "—");
+function masterError(error: unknown) {
+  const failure = apiError(error);
+  if (failure.status === 403)
+    window.dispatchEvent(new Event("admin-access-changed"));
+  return failure;
+}
 const input = (row: MasterRecord, key: string) => String(row[key] ?? "");
 
 export function MasterData() {
@@ -178,6 +186,9 @@ function Directory({ resource }: { resource: MasterResource }) {
   const [inspect, setInspect] = useState<MasterRecord | null>(null);
   const [removing, setRemoving] = useState<MasterRecord | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [lookupError, setLookupError] = useState(false);
+  const [lookupRevision, retryLookup] = useState(0);
+  const [actionError, setActionError] = useState("");
   const [notice, setNotice] = useState("");
   const title = names[resource][ar ? 1 : 0];
 
@@ -219,7 +230,7 @@ function Directory({ resource }: { resource: MasterResource }) {
           .catch((e) => {
             if (active)
               setError(
-                apiError(e).safeMessage ||
+                masterError(e).safeMessage ||
                   (ar ? "تعذّر تحميل البيانات." : "Unable to load records."),
               );
           })
@@ -235,28 +246,46 @@ function Directory({ resource }: { resource: MasterResource }) {
     };
   }, [resource, preview, query, country, record, revision, ar]);
   useEffect(() => {
-    if (resource === "document-types") {
-      if (preview) {
-        setFormats(previewFormats);
-        return;
-      }
-      let active = true;
-      void masterDataApi
-        .formats()
-        .then((options) => {
-          if (active) setFormats(options);
-        })
-        .catch(() => {});
-      return () => {
-        active = false;
-      };
-    }
-    if (!preview && resource === "banks")
+    let current = true;
+    setLookupError(false);
+    if (!preview && resource === "banks") {
       void masterDataApi
         .countries()
-        .then((r) => setCountries(r.countries as MasterRecord[]))
-        .catch(() => {});
-  }, [preview, resource]);
+        .then((result) => {
+          if (current)
+            setCountries(
+              result.countries.filter(
+                (c) => c.is_active !== false,
+              ) as MasterRecord[],
+            );
+        })
+        .catch(() => {
+          if (current) setLookupError(true);
+        });
+    } else if (resource === "document-types") {
+      if (preview) setFormats(previewFormats);
+      else
+        void masterDataApi
+          .formats()
+          .then((result) => {
+            if (current) setFormats(result);
+          })
+          .catch(() => {
+            if (current) setLookupError(true);
+          });
+    }
+    return () => {
+      current = false;
+    };
+  }, [resource, preview, lookupRevision]);
+  const lookupRetry = lookupError && (
+    <p role="alert">
+      {ar ? "تعذّر تحميل الخيارات." : "Could not load choices."}{" "}
+      <button type="button" onClick={() => retryLookup((n) => n + 1)}>
+        {ar ? "إعادة المحاولة" : "Retry"}
+      </button>
+    </p>
+  );
   const pages = Math.max(1, Math.ceil(rows.length / size));
   const current = Math.min(page, pages);
   const start = (current - 1) * size;
@@ -274,6 +303,7 @@ function Directory({ resource }: { resource: MasterResource }) {
           : "Inactive";
   async function remove(row: MasterRecord) {
     if (!row.id || deleting) return;
+    setActionError("");
     setDeleting(true);
     try {
       if (!preview)
@@ -282,8 +312,23 @@ function Directory({ resource }: { resource: MasterResource }) {
       if (record) setParams({ view: resource });
       refresh((n) => n + 1);
     } catch (e) {
-      setError(
-        apiError(e).safeMessage ||
+      const failure = masterError(e);
+      if (!failure.status || failure.status >= 500 || failure.status === 409) {
+        try {
+          const current = await masterDataApi.inspect(resource, row.id);
+          if (current.is_deleted) {
+            setNotice(ar ? "تم حذف الخيار." : "Option removed.");
+            setParams({ view: resource });
+            refresh((n) => n + 1);
+            return;
+          }
+          refresh((n) => n + 1);
+        } catch {
+          /* Keep the original error visible. */
+        }
+      }
+      setActionError(
+        failure.safeMessage ||
           (ar ? "تعذّر حذف السجل." : "Unable to remove the record."),
       );
     } finally {
@@ -291,18 +336,43 @@ function Directory({ resource }: { resource: MasterResource }) {
       setDeleting(false);
     }
   }
-  const actions = (row: MasterRecord) => (
-    <div className="tax-actions">
-      <button onClick={() => setEditor(row)}>
-        <Edit3 size={15} />
-        {ar ? "تحرير" : "Edit"}
-      </button>
-      <button className="tax-remove" onClick={() => setRemoving(row)}>
-        <Trash2 size={15} />
-        {ar ? "حذف" : "Remove"}
-      </button>
-    </div>
-  );
+  async function openAction(
+    row: MasterRecord,
+    action: (row: MasterRecord) => void,
+  ) {
+    try {
+      setActionError("");
+      const latest = preview
+        ? row
+        : await masterDataApi.inspect(resource, String(row.id));
+      if (latest.is_deleted) {
+        refresh((n) => n + 1);
+        return;
+      }
+      action({ ...latest, id: row.id } as MasterRecord);
+    } catch (e) {
+      setError(
+        masterError(e).safeMessage ||
+          (ar ? "تعذّر فتح السجل." : "Could not open record."),
+      );
+    }
+  }
+  const actions = (row: MasterRecord) =>
+    row.is_deleted ? null : (
+      <div className="tax-actions">
+        <button onClick={() => void openAction(row, setEditor)}>
+          <Edit3 size={15} />
+          {ar ? "تحرير" : "Edit"}
+        </button>
+        <button
+          className="tax-remove"
+          onClick={() => void openAction(row, setRemoving)}
+        >
+          <Trash2 size={15} />
+          {ar ? "حذف" : "Remove"}
+        </button>
+      </div>
+    );
   const recordTitle =
     inspect?.id === record
       ? label(inspect, locale)
@@ -337,6 +407,8 @@ function Directory({ resource }: { resource: MasterResource }) {
         </div>
       </header>
       <section className="admin-staff tax-directory">
+        {lookupRetry}
+        {actionError && <p role="alert">{actionError}</p>}
         {error && (
           <p role="alert">
             <AlertCircle size={16} /> {error}{" "}
@@ -552,7 +624,12 @@ function Directory({ resource }: { resource: MasterResource }) {
             value={editor}
             countries={countries}
             formats={formats}
+            lookupRetry={lookupRetry}
             preview={preview}
+            onExisting={(key) => {
+              setEditor(null);
+              setParams({ view: resource, record: key });
+            }}
             onClose={() => setEditor(null)}
             onSaved={() => {
               setEditor(null);
@@ -569,53 +646,183 @@ function Directory({ resource }: { resource: MasterResource }) {
 function Editor({
   resource,
   value,
+  lookupRetry,
   countries,
   formats,
   preview,
   onClose,
   onSaved,
+  onExisting,
 }: {
   resource: MasterResource;
   value: MasterRecord;
+  lookupRetry: React.ReactNode;
   countries: MasterRecord[];
   formats: DocumentFormat[];
   preview: boolean;
   onClose: () => void;
   onSaved: () => void;
+  onExisting: (key: string) => void;
 }) {
   const { locale } = usePreferences();
   const ar = locale === "ar";
   const editing = !!value.id;
-  const [form, setForm] = useState<MasterRecord>({ ...value });
+  const [base, setBase] = useState(value);
+  const [form, setForm] = useState<MasterRecord>({
+    ...(resource === "identity-document-types"
+      ? { applies_to: "any", requires_expiry: true }
+      : {}),
+    ...value,
+  });
+  const options = useMemo(() => canonicalChoices(resource), [resource]);
+  const [key] = useState(() => crypto.randomUUID() as string);
+  const [canonical, setCanonical] = useState("");
+  const [pending, setPending] = useState(false);
+  const lock = useRef(false);
+  const uncertain = useRef("");
+  const [existingKey, setExistingKey] = useState("");
+  const [conflict, setConflict] = useState(false);
+  const [latestSummary, setLatestSummary] = useState("");
+
   const set = (key: string, v: unknown) =>
     setForm((old) => ({ ...old, [key]: v }));
   const [error, setError] = useState("");
   async function save(e: React.FormEvent) {
     e.preventDefault();
-    if (preview) {
-      onSaved();
-      return;
-    }
+    if (lock.current || conflict || lookupRetry) return;
+    lock.current = true;
+    setPending(true);
+    setError("");
+    const stable = options.length ? canonical : key;
+    const keyField = resource === "languages" ? "iso_code" : "code";
     try {
-      const body: Record<string, unknown> = { ...form };
-      delete body.id;
-      delete body.row_version;
-      delete body.is_deleted;
-      delete body.sort_order;
-      delete body.country;
-      delete body.max_size_bytes;
-      delete body.minor_unit_digits;
-      delete body.code;
-      delete body.iso_code;
+      if (
+        resource === "document-types" &&
+        !(form.allowed_mime_types as string[] | undefined)?.length
+      )
+        throw new Error(
+          ar ? "اختر صيغة واحدة على الأقل." : "Choose at least one format.",
+        );
+      if (resource === "banks" && !form.country_id)
+        throw new Error(ar ? "اختر الدولة." : "Select a country.");
+      if (!editing && !stable)
+        throw new Error(ar ? "اختر نوع السجل." : "Select a catalogue entry.");
+      if (preview) {
+        onSaved();
+        return;
+      }
       if (editing) {
-        body.row_version = value.row_version;
-        await masterDataApi.update(resource, String(value.id), body);
-      } else await masterDataApi.create(resource, body);
+        const changes = changedFields(resource, form, base);
+        if (Object.keys(changes).length)
+          await masterDataApi.update(resource, String(value.id), {
+            ...changes,
+            row_version: base.row_version,
+          });
+      } else {
+        if (uncertain.current) {
+          const entries = await masterDataApi.list(resource, {
+            search: uncertain.current,
+          });
+          const match = entries.find((r) => r[keyField] === uncertain.current);
+          if (match) {
+            const existing = await masterDataApi.inspect(
+              resource,
+              String(match.id ?? match.code),
+            );
+            if (
+              Object.entries(writable(resource, form)).every(
+                ([k, v]) => JSON.stringify(existing[k]) === JSON.stringify(v),
+              )
+            ) {
+              onSaved();
+              return;
+            }
+            setExistingKey(String(existing.id ?? existing.code));
+            throw new Error(
+              ar
+                ? "السجل موجود. افتحه للتحقق من القيم المحفوظة."
+                : "This entry exists. Open its detail to review the saved values.",
+            );
+          }
+          uncertain.current = "";
+        }
+        try {
+          await masterDataApi.create(resource, {
+            ...writable(resource, form),
+            [keyField]: stable,
+          });
+        } catch (e) {
+          const status = masterError(e).status;
+          if (!status || status >= 500) uncertain.current = stable;
+          if (status === 409) {
+            const matches = await masterDataApi.list(resource, {
+              search: stable,
+            });
+            const match = matches.find((row) => row[keyField] === stable);
+            if (match) setExistingKey(String(match.id ?? match.code));
+          }
+          throw e;
+        }
+      }
       onSaved();
     } catch (e) {
+      const failure = masterError(e);
+      if (
+        editing &&
+        ((!failure.status && failure.code !== "unexpected_error") ||
+          failure.status >= 500 ||
+          (failure.status === 409 &&
+            /changed|version|stale/i.test(failure.safeMessage || "")))
+      )
+        setConflict(true);
       setError(
-        apiError(e).safeMessage ||
-          (ar ? "تعذر حفظ التغييرات." : "Unable to save changes."),
+        Object.entries(failure.fields)
+          .map(([field, msg]) => field + " · " + msg)
+          .join(" ") ||
+          failure.safeMessage ||
+          (e instanceof Error &&
+          !failure.status &&
+          failure.code === "unexpected_error"
+            ? e.message
+            : ar
+              ? "تعذر حفظ التغييرات."
+              : "Unable to save changes."),
+      );
+    } finally {
+      lock.current = false;
+      setPending(false);
+    }
+  }
+  async function reload() {
+    const changes = changedFields(resource, form, base);
+    try {
+      const latest = (await masterDataApi.inspect(
+        resource,
+        String(value.id),
+      )) as MasterRecord;
+      if (latest.is_deleted) {
+        onSaved();
+        return;
+      }
+      setBase(latest);
+      setForm({ ...latest, ...changes });
+      setConflict(false);
+      setError("");
+      setLatestSummary(
+        Object.keys(changes)
+          .map((k) => {
+            const v = latest[k];
+            if (k === "country_id")
+              return label((latest.country || {}) as MasterRecord, locale);
+            if (k === "allowed_mime_types") return formatNames(v, formats, ar);
+            return String(v ?? "—");
+          })
+          .join(" · "),
+      );
+    } catch (e) {
+      setError(
+        masterError(e).safeMessage ||
+          (ar ? "تعذّر تحميل السجل." : "Could not reload record."),
       );
     }
   }
@@ -643,10 +850,38 @@ function Editor({
   return (
     <Dialog
       open
-      onClose={onClose}
+      onClose={() => {
+        if (!lock.current) onClose();
+      }}
       title={`${editing ? (ar ? "تحرير" : "Edit") : ar ? "إضافة" : "Add"} ${names[resource][ar ? 1 : 0]}`}
     >
       <form className="tax-form" onSubmit={save}>
+        {!editing && options.length > 0 && (
+          <Select
+            searchable
+            required
+            label={names[resource][Number(ar)]}
+            value={canonical}
+            onValueChange={(v) => {
+              setCanonical(v);
+              setExistingKey("");
+              const entry = options.find((o) => o.key === v);
+              if (entry)
+                setForm((old) => ({
+                  ...old,
+                  name_en: entry.en,
+                  name_ar: entry.ar,
+                }));
+            }}
+          >
+            <option value="">{ar ? "اختر…" : "Choose…"}</option>
+            {options.map((o) => (
+              <option key={o.key} value={o.key}>
+                {ar ? o.ar : o.en}
+              </option>
+            ))}
+          </Select>
+        )}
         {basic}
         {resource === "banks" && (
           <Select
@@ -710,6 +945,10 @@ function Editor({
                 <label className="tax-check" key={f.mime_type}>
                   <input
                     type="checkbox"
+                    disabled={
+                      form.code === "profile_photo" &&
+                      !["image/jpeg", "image/png"].includes(f.mime_type)
+                    }
                     checked={(
                       (form.allowed_mime_types as string[]) || []
                     ).includes(f.mime_type)}
@@ -757,10 +996,42 @@ function Editor({
           </p>
         )}
         <div className="tax-actions">
-          <Button type="button" variant="secondary" onClick={onClose}>
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={pending}
+            onClick={onClose}
+          >
             {ar ? "إلغاء" : "Cancel"}
           </Button>
-          <Button type="submit">{ar ? "حفظ" : "Save"}</Button>
+          {lookupRetry}
+          {latestSummary && (
+            <p role="status">
+              {ar ? "القيم المحفوظة" : "Currently saved"} · {latestSummary}
+            </p>
+          )}
+          {existingKey && (
+            <Button type="button" onClick={() => onExisting(existingKey)}>
+              {ar ? "عرض السجل" : "View existing record"}
+            </Button>
+          )}
+          {conflict && (
+            <Button type="button" onClick={() => void reload()}>
+              {ar ? "تحميل أحدث نسخة" : "Reload latest"}
+            </Button>
+          )}
+          <Button
+            type="submit"
+            disabled={
+              pending ||
+              conflict ||
+              !!lookupRetry ||
+              (resource === "document-types" && !formats.length) ||
+              (resource === "banks" && !countries.length && !preview)
+            }
+          >
+            {ar ? "حفظ" : "Save"}
+          </Button>
         </div>
       </form>
     </Dialog>

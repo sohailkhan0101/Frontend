@@ -25,8 +25,7 @@ import { validReportFile } from "../personal-details/HealthReportUpload";
 import { normalizeIban } from "../../../utils/iban";
 import { useStepDraft } from "../stepDraft";
 import { paymentFieldErrors, type PaymentErrors } from "./payment-validation";
-import { BankNameSelect } from "./BankNameSelect";
-import { localizedBankName } from "./saudi-banks";
+import { BankNameSelect, useSaudiBankChoices } from "./BankNameSelect";
 export function PaymentPage() {
   return (
     <OnboardingPage stepIndex={2}>
@@ -44,7 +43,7 @@ function PaymentEditor() {
     certificateId?: string | null;
   }>("payment");
   const dirty = useRef(false);
-  const { t, locale } = usePreferences();
+  const { t } = usePreferences();
   const navigate = useNavigate();
   const task = useApiTask();
   const [validated, setValidated] = useState(false);
@@ -90,9 +89,17 @@ function PaymentEditor() {
         certificateId: certificate?.id ?? null,
       });
   }, [cache, loaded, name, holder, iban, expires, file, certificate]);
-  const bankName = localizedBankName(name, locale);
+  const choices = useSaudiBankChoices();
+  const bankName = name;
   const values = {
-    name: bankName,
+    name:
+      bankName === bank?.bank_name ||
+      (!choices.isError &&
+        choices.data?.some(
+          (row) => row.name_en === bankName || row.name_ar === bankName,
+        ))
+        ? bankName
+        : "",
     holder,
     iban,
     bank,
@@ -212,6 +219,8 @@ function PaymentEditor() {
           <Card>
             <div className="form-stack">
               <BankNameSelect
+                choices={choices}
+                savedName={bank?.bank_name}
                 error={errors.bank_name ? t(errors.bank_name) : undefined}
                 value={name}
                 onChange={(value) => {

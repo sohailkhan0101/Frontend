@@ -4,7 +4,7 @@ import { completedPages } from "../onboarding-progress";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { CheckCircle2 } from "lucide-react";
 import { ApiError, apiError } from "../../../api/client";
@@ -14,9 +14,14 @@ import { RegistrationError } from "../../auth/RegistrationError";
 import {
   aboutDefaults,
   aboutSchema,
+  validIdentityExpiry,
   type AboutValues,
 } from "../../../schemas/about-you.schema";
 import { allowsNumericInput } from "../../../utils/numeric-input";
+import {
+  referenceDataApi,
+  workerReferenceApi,
+} from "../../../api/reference-data.api";
 import { AboutYouFields } from "./AboutYouFields";
 import { HealthReportUpload, validReportFile } from "./HealthReportUpload";
 import {
@@ -31,7 +36,11 @@ import {
 } from "./about-you.service";
 import { useStepDraft } from "../stepDraft";
 import { session } from "../../../stores/session";
-import type { DocumentType, Identity, WorkerDocument } from "../../../types/worker";
+import type {
+  DocumentType,
+  Identity,
+  WorkerDocument,
+} from "../../../types/worker";
 import type { MessageKey } from "../../../i18n/messages";
 
 // For masked-only responses, reuse the number entered for this revision during this session.
@@ -72,7 +81,7 @@ export function AboutYouEditor() {
   };
   const cache = useStepDraft<Draft>("personal");
   const edits = useRef<Draft>({ fields: {}, reports: {} });
-  const { t } = usePreferences();
+  const { t, locale } = usePreferences();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [snapshot, setSnapshot] = useState<AboutSnapshot>();
@@ -104,15 +113,61 @@ export function AboutYouEditor() {
     ),
   });
   const values = form.watch();
+  const catalogue = useQuery({
+    queryKey: ["worker-reference", "identity"],
+    enabled: true,
+    queryFn: ({ signal }) => workerReferenceApi.identityTypes(signal),
+  });
+  const countries = useQuery({
+    queryKey: ["reference-data", "countries"],
+    enabled: true,
+    queryFn: ({ signal }) => referenceDataApi.countries(signal),
+    staleTime: 300000,
+  });
+  const sa = countries.data?.countries.find((c) => c.iso2 === "SA")?.id;
+  const group =
+    values.nationality === sa
+      ? "citizen"
+      : values.residence === sa
+        ? "resident"
+        : "international";
+  const available = (catalogue.data ?? []).filter(
+    (r) => r.applies_to === "any" || r.applies_to === group,
+  );
+  const identityCode =
+    values.identityType === "nationalId" ? "national_id" : values.identityType;
+  const rule = available.find((r) => r.code === identityCode);
+  const historical =
+    snapshot?.identity?.identity_type === identityCode &&
+    !catalogue.data?.some((r) => r.code === identityCode) &&
+    values.nationality === snapshot?.worker?.nationality_country_id &&
+    values.residence === snapshot?.worker?.residence_country_id;
+  const identityOptions = available.map((r) => ({
+    value: r.code === "national_id" ? "nationalId" : r.code,
+    label: (locale === "ar" && r.name_ar) || r.name_en,
+  }));
+  if (historical && snapshot?.identity)
+    identityOptions.push({
+      value: values.identityType as "nationalId" | "iqama" | "passport",
+      label:
+        (locale === "ar" && snapshot.identity.identity_type_name_ar) ||
+        snapshot.identity.identity_type_name_en,
+    });
   const checkpoint = useCallback((next: AboutSnapshot) => {
     saved.current = next;
     if (mounted.current) setSnapshot(next);
   }, []);
-  const includeReportType = useCallback((type: DocumentType) => {
-    const current = saved.current;
-    if (!current) return;
-    checkpoint({...current, types: [...current.types.filter(item => item.id !== type.id), type]});
-  }, [checkpoint]);
+  const includeReportType = useCallback(
+    (type: DocumentType) => {
+      const current = saved.current;
+      if (!current) return;
+      checkpoint({
+        ...current,
+        types: [...current.types.filter((item) => item.id !== type.id), type],
+      });
+    },
+    [checkpoint],
+  );
   const hydrate = (next: AboutSnapshot) => {
     checkpoint(next);
     form.reset({
@@ -317,6 +372,7 @@ export function AboutYouEditor() {
           height_cm: "height",
           weight_kg: "weight",
           document_number: "idNumber",
+          expires_on: "identityExpiry",
           identity_type: "identityType",
           has_disability: "disability",
           has_chronic_condition: "chronic",
@@ -335,6 +391,26 @@ export function AboutYouEditor() {
   }
   async function continuePersonal() {
     if (lock.current || busy || reconcile || cooldown) return;
+    if (
+      !catalogue.data ||
+      !countries.data ||
+      catalogue.isError ||
+      countries.isError
+    )
+      return;
+    if (!rule && !historical) {
+      form.setError("identityType", { message: t("requiredField") });
+      focusError();
+      return;
+    }
+    if (
+      rule?.requires_expiry &&
+      !validIdentityExpiry(values.identityExpiry, true)
+    ) {
+      form.setError("identityExpiry", { message: t("expiryDate") });
+      focusError();
+      return;
+    }
     const unchanged =
       !Object.keys(edits.current.fields).length &&
       !Object.keys(edits.current.reports).length;
@@ -373,7 +449,7 @@ export function AboutYouEditor() {
       </div>
     );
   const awaitingReportType = (["disability", "chronic"] as const).some(
-    kind => values[kind] === "yes" && !healthReportType(snapshot, kind)
+    (kind) => values[kind] === "yes" && !healthReportType(snapshot, kind),
   );
   const errors = Object.fromEntries(
     Object.entries(form.formState.errors).map(([key, value]) => [
@@ -402,12 +478,35 @@ export function AboutYouEditor() {
         </Alert>
       )}
       <fieldset className="screen-fieldset" disabled={busy || reconcile}>
+        {(catalogue.isError || countries.isError) && (
+          <p role="alert">
+            {t("locationLoadError")}{" "}
+            <Button
+              type="button"
+              onClick={() => {
+                void catalogue.refetch();
+                void countries.refetch();
+              }}
+            >
+              {t("retry")}
+            </Button>
+          </p>
+        )}
+        {(catalogue.isPending || countries.isPending) && (
+          <p role="status">{t("working")}</p>
+        )}
         <AboutYouFields
+          identityOptions={identityOptions}
+          expiryRequired={
+            rule?.requires_expiry || (historical && !!values.identityExpiry)
+          }
           values={values}
           set={set}
           errors={errors}
           savedIdentityNumber={
-            (values.identityType === "nationalId" ? "national_id" : values.identityType) === snapshot.identity?.identity_type
+            (values.identityType === "nationalId"
+              ? "national_id"
+              : values.identityType) === snapshot.identity?.identity_type
               ? snapshot.identity?.document_number_masked
               : undefined
           }
@@ -438,7 +537,10 @@ export function AboutYouEditor() {
         </Alert>
       )}
       <div className="step-actions">
-        <Button type="submit" disabled={busy || reconcile || awaitingReportType || cooldown > 0}>
+        <Button
+          type="submit"
+          disabled={busy || reconcile || awaitingReportType || cooldown > 0}
+        >
           {cooldown ? `${t("retry")} (${cooldown}s)` : t("next")}
         </Button>
       </div>

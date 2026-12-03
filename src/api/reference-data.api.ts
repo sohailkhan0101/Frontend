@@ -63,3 +63,52 @@ export const referenceDataApi = {
       "public",
     ),
 };
+
+const namedChoice = z.object({
+  id: z.uuid(),
+  name_en: z.string(),
+  name_ar: z.string().nullable(),
+});
+export const workerReferenceApi = {
+  banks: (countryId: string, signal?: AbortSignal) =>
+    request(
+      {
+        url: "/reference-data/banks",
+        params: { country_id: countryId },
+        signal,
+      },
+      namedChoice.array(),
+      "public",
+    ),
+  identityTypes: (signal?: AbortSignal) =>
+    request(
+      { url: "/reference-data/identity-document-types", signal },
+      namedChoice
+        .extend({
+          code: z.enum(["national_id", "iqama", "passport"]),
+          applies_to: z.enum(["citizen", "resident", "international", "any"]),
+          requires_expiry: z.boolean(),
+        })
+        .array(),
+      "public",
+    ),
+  searchLocations: (search: string, signal?: AbortSignal) =>
+    request(
+      {
+        url: "/reference-data/search",
+        params: { search, limit_per_type: 3 },
+        signal,
+      },
+      z
+        .object({
+          id: z.uuid(),
+          type: z.enum(["country", "region", "city"]),
+          label: z.string(),
+          country_id: z.uuid(),
+          region_id: z.uuid().nullable(),
+          city_id: z.uuid().nullable(),
+        })
+        .array(),
+      "public",
+    ),
+};

@@ -1,9 +1,11 @@
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   referenceDataApi,
+  workerReferenceApi,
   type LocationOption,
 } from "../../../api/reference-data.api";
-import { Button, Select } from "../../../components/ui/primitives";
+import { Button, Select, Dialog } from "../../../components/ui/primitives";
 import { usePreferences } from "../../../stores/preferences";
 
 type LocationField = "nationality" | "residence" | "region" | "city";
@@ -23,7 +25,20 @@ export function LocationFields({
   ) => void;
 }) {
   const { t, locale } = usePreferences();
-  const dataScope = source === referenceDataApi ? "reference-data" : "preview-location-data";
+  const dataScope =
+    source === referenceDataApi ? "reference-data" : "preview-location-data";
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [term, setTerm] = useState("");
+  const [search, setSearch] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setSearch(term.trim()), 250);
+    return () => clearTimeout(timer);
+  }, [term]);
+  const matches = useQuery({
+    queryKey: ["location-search", search],
+    enabled: searchOpen && !!search,
+    queryFn: ({ signal }) => workerReferenceApi.searchLocations(search, signal),
+  });
   const countries = useQuery({
     queryKey: [dataScope, "countries"],
     queryFn: ({ signal }) => source.countries(signal),
@@ -42,11 +57,12 @@ export function LocationFields({
   const regionId = regions.data?.regions.find(
     (item) => item.id === values.region && item.country_id === countryId,
   )?.id;
+  const countryOnly =
+    !!countryId && regions.isSuccess && !regions.data.regions.length;
   const cities = useQuery({
     queryKey: [dataScope, "cities", countryId, regionId],
-    queryFn: ({ signal }) =>
-      source.cities(countryId!, regionId!, signal),
-    enabled: !!countryId && !!regionId,
+    queryFn: ({ signal }) => source.cities(countryId!, regionId!, signal),
+    enabled: !!countryId && (!!regionId || countryOnly),
     staleTime: 300_000,
   });
   function field(
@@ -140,12 +156,68 @@ export function LocationFields({
         "city",
         cities.data?.cities.filter(
           (item) =>
-            item.country_id === countryId && item.region_id === regionId,
+            item.country_id === countryId &&
+            (countryOnly || item.region_id === regionId),
         ) || [],
         cities.isFetching,
         cities.isError,
         () => void cities.refetch(),
-        !regionId ? t("chooseRegionFirst") : undefined,
+        !regionId && !countryOnly ? t("chooseRegionFirst") : undefined,
+      )}
+      {source === referenceDataApi && (
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={() => setSearchOpen(true)}
+        >
+          {t("searchJobLocations")}
+        </Button>
+      )}
+      {searchOpen && (
+        <Dialog
+          open
+          title={t("searchJobLocations")}
+          onClose={() => setSearchOpen(false)}
+        >
+          <label>
+            {t("searchJobLocations")}
+            <input
+              type="search"
+              maxLength={100}
+              value={term}
+              onChange={(e) => setTerm(e.target.value)}
+            />
+          </label>
+          {term.trim() &&
+            (term.trim() !== search || matches.isFetching ? (
+              <p>{t("working")}</p>
+            ) : matches.isError ? (
+              <Button type="button" onClick={() => void matches.refetch()}>
+                {t("retry")}
+              </Button>
+            ) : matches.data?.length ? (
+              <ul>
+                {matches.data.map((row) => (
+                  <li key={row.type + row.id}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onChange("residence", row.country_id);
+                        onChange("region", row.region_id || "");
+                        onChange("city", row.city_id || "");
+                        setSearchOpen(false);
+                        setTerm("");
+                      }}
+                    >
+                      {row.label}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p>{t("locationEmpty")}</p>
+            ))}
+        </Dialog>
       )}
     </div>
   );

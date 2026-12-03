@@ -19,7 +19,11 @@ export function AboutYouFields({
   renderReport,
   savedIdentityNumber,
   locationSource,
+  identityOptions,
+  expiryRequired,
 }: {
+  identityOptions?: { value: string; label: string }[];
+  expiryRequired?: boolean;
   values: Record<string, string>;
   set: (name: string, value: string) => void;
   errors?: Record<string, string | undefined>;
@@ -40,13 +44,18 @@ export function AboutYouFields({
           <RadioCards
             label={t("identity")}
             required
-            value={values.identityType || "nationalId"}
-            options={(["nationalId", "iqama", "passport"] as const).map(
-              (key) => ({ value: key, label: t(key) }),
-            )}
+            value={values.identityType}
+            options={
+              identityOptions ??
+              (["nationalId", "iqama", "passport"] as const).map((key) => ({
+                value: key,
+                label: t(key),
+              }))
+            }
             onChange={(value) => {
               set("identityType", value);
               set("idNumber", "");
+              set("identityExpiry", "");
             }}
           />
           <Input
@@ -57,10 +66,26 @@ export function AboutYouFields({
             required={!savedIdentityNumber}
             label={t("idNumber")}
             placeholder={!values.idNumber ? savedIdentityNumber : undefined}
-            hint={!values.idNumber && savedIdentityNumber ? t("identitySaved") : undefined}
+            hint={
+              !values.idNumber && savedIdentityNumber
+                ? t("identitySaved")
+                : undefined
+            }
             dir="ltr"
             autoComplete="off"
           />
+          {errors.identityType && <p role="alert">{errors.identityType}</p>}
+          {expiryRequired && (
+            <DateField
+              name="identityExpiry"
+              min={new Date().toLocaleDateString("sv-SE")}
+              label={t("expiryDate")}
+              required
+              value={values.identityExpiry || ""}
+              onChange={(v) => set("identityExpiry", v)}
+              error={errors.identityExpiry}
+            />
+          )}
           {/* Scan ID hidden for now — feature not connected
           <Button
             variant="ghost"

@@ -213,6 +213,8 @@ Record each run below without removing earlier runs.
 | 2026-12-03 | Codespaces / local backend | Pending | — | — | Not run | Backend was not reachable from the verification environment. |
 | 2026-12-04 | Local Chromium with M04 example responses | M04 review based on 6cbfa76 | Fixture manager | M04-01, M04-02 (selected checks) | Passed | English and Arabic branch-to-child defaults; retired category and skill excluded from new choices. No backend writes. |
 | 2026-12-04 | Connected local backend / Codespaces | M04 review based on 6cbfa76 | Manager, viewer and worker | M04-01 through M04-04 | Not run | Configured API at 127.0.0.1:8000 was unreachable. Database, authorization and cross-browser checks remain pending. |
+| 2026-12-04 | Chromium, intercepted M05 reference API | M05 review based on fef8f42 | Fixture manager | M05-01 and M05-04 (selected checks) | Passed | Submitted all seven Create forms in English and Arabic and inspected their keys. Simulated a committed POST with a lost response and verified one creation. Simulated a stale education edit, reloaded, and verified an explicit PATCH of only the intended label at version 2. No backend writes. |
+| 2026-12-04 | Local connected backend / Codespaces | M05 review based on fef8f42 | Manager, job publisher, workers | M05-01 through M05-04 | Not run | The configured local API on port 8000 was unreachable. Worker persistence, authorization and cross-account retirement still need a connected run. |
 
 ## H. M03 staff access and Admin overview
 
@@ -4081,6 +4083,1636 @@ Empty response body.
       "details": [],
       "request_id": "3d36e400-2a6a-4e5b-a569-000000000040"
     }
+  }
+}
+```
+
+</details>
+
+## M05 · Master data and reference lookups
+
+**Connected local backend and Codespaces: Not run.** Use a disposable tenant, a manager with `reference_data.manage`, a job publisher without that permission and two workers. Keep two manager tabs open for stale-version checks. Use the default management lists and inspect the Network log. Replace the illustrative IDs and versions below with those returned during the run. Groups 01–04 build up the example. Removals and failures are independent alternatives.
+
+### M05-01 · Create, browse and authorize all seven directories
+
+1. As manager open Master data at `/admin/master-data?view=languages`. Select Create, choose Italian by name, review both labels and save. Verify one POST with `iso_code: "it"`, a 201 response, and a matching directory row after reload. Double-click Save on a throttled connection. Expect one write. For a missing ISO key, compare the independent 422 exchange with the valid request.
+2. Repeat for education and experience, Banks, Currencies, Identity document types and Upload document types using group 02. Use a disposable environment with an unused supported identity kind. For banks, select Saudi Arabia. For currencies choose US Dollar. Confirm USD is the currency detail URL key. Identity type, language and currency selections carry their canonical keys even if the display names are edited. Other create keys must satisfy the contract and remain stable through a retry. Verify there are no ordering, precision or size fields in the write.
+3. Search a bank by name, combine search with the country filter and move between pages. The default management list includes retired rows. Switch language and reload a detail bookmark. Confirm the labels, country context and version come from management detail. Remove a disposable row, confirm 204, revisit its bookmark and verify detail is read-only.
+4. As publisher open job creation. Verify currency and experience choices load. Attempt the bookmarked management route without management permission. Repeat after withdrawing the manager's permission in a second session. Check navigation, denied action, 403 handling and return to Overview.
+
+### M05-02 · Retire, resume and restore across accounts
+
+1. Worker A opens Payment details and selects the new bank. Check the active banks GET carries the Saudi country ID. Save, record the saved bank label and switch the interface language. Reopen Payment details and check that saving another field does not rewrite the saved bank name.
+2. In the manager browser clear Active for the bank and save. Expect a PATCH with only the version and active flag. Reload the worker form. Worker A can read the old name and worker B cannot select the retired bank in a fresh form. Reload the manager's bookmarked detail, confirm the retirement and restore it with the current version. Worker B should see it again.
+3. Edit only the Arabic education label. Verify the same UUID and a one-field PATCH, then refresh an education selector. Repeat the retirement/reactivation checks with the language and experience selectors. Confirm the app's display language remains independent of a worker's spoken languages.
+
+### M05-03 · Identity eligibility and upload rules
+
+1. Choose Saudi nationality, then another nationality with Saudi residence, then international residence. Compare the identity options to the active rules for citizen, resident, international and any. Verify both languages. A change that makes the selected type ineligible must require another valid selection. A previously saved retired type should remain readable when reopening unchanged details.
+2. Select a type requiring expiry. Try a missing date and yesterday, then use a valid date. Inspect the worker identity POST or versioned PATCH and confirm the saved date on reload. Change only the expiry on an existing masked identity and check that the number is not overwritten.
+3. In Upload document types create Professional licence. Select PDF, JPEG and PNG by label, enable expiry and save. Check the MIME values in the request and the server's byte limit in the response. Edit and confirm the checked formats. Fail the format lookup once; retry and confirm the draft survives. Try a type with zero formats, a PDF profile photo and a protected IBAN type retirement/removal. Verify the rejected operation leaves the stored row intact. Registration uses its own document-type lookup for supported upload purposes.
+
+### M05-04 · Location selection, errors and recovery
+
+1. In worker personal details select Saudi Arabia, Riyadh Region and Riyadh from the dependent fields. Delay the cities response, change region and then country. Verify old children clear and old responses cannot populate the new branch. Reload a saved address with slow lookups and confirm loading alone never clears the saved IDs.
+2. Use Search locations, search for الرياض and select the region result. Verify its country and region and an empty city. Select the city result and verify all returned IDs. Test blank search and an unknown term. Inspect `wrong_region` as an independent 400 checkpoint. No location-management controls are needed.
+3. Open a bank editor in both manager tabs. Change one label in A and save. Change another in B. Inspect the 409, choose Reload latest, compare the latest saved value with the retained draft and explicitly save. Check the second PATCH uses the fresh version and only the intended changes.
+4. In a test proxy drop the response after a create has committed. Retry in the same editor. Confirm the management search uses the original key and inspect the matching detail before any second POST. For a duplicate ISO selection use View existing record and compare names. Drop a successful DELETE response and confirm the known detail's deleted flag before another removal. Test failures before commit separately. Close and reopen the affected record to verify the final state.
+5. Restore retired options and any edited labels or upload rules. Use fresh disposable rows for each group 05 removal. Record actual request IDs, UI results, actor, environment and revisions. Never record identity numbers, banking details or authorization headers.
+
+### M05 request and response checkpoints
+
+The 64 illustrative exchanges below cover the 46 operations in the supplied M05 index. They are expected examples for comparison with browser traffic. Bearer headers are omitted.
+
+<details>
+<summary>01 choose location (5 exchanges)</summary>
+
+**countries** — `GET /api/v1/reference-data/countries` → HTTP 200
+
+```json
+{
+  "response": {
+    "countries": [
+      {
+        "id": "53fe9f0a-31f2-46d3-b473-000000000001",
+        "iso2": "SA",
+        "iso3": "SAU",
+        "name_en": "Saudi Arabia",
+        "name_ar": "المملكة العربية السعودية",
+        "nationality_name_en": "Saudi",
+        "nationality_name_ar": "سعودي",
+        "dial_code": "+966",
+        "is_active": true,
+        "sort_order": 1
+      },
+      {
+        "id": "53fe9f0a-31f2-46d3-b473-000000000002",
+        "iso2": "AE",
+        "iso3": "ARE",
+        "name_en": "United Arab Emirates",
+        "name_ar": "الإمارات العربية المتحدة",
+        "nationality_name_en": "Emirati",
+        "nationality_name_ar": "إماراتي",
+        "dial_code": "+971",
+        "is_active": true,
+        "sort_order": 2
+      },
+      {
+        "id": "53fe9f0a-31f2-46d3-b473-000000000003",
+        "iso2": "BH",
+        "iso3": "BHR",
+        "name_en": "Bahrain",
+        "name_ar": "البحرين",
+        "nationality_name_en": "Bahraini",
+        "nationality_name_ar": "بحريني",
+        "dial_code": "+973",
+        "is_active": true,
+        "sort_order": 3
+      }
+    ]
+  }
+}
+```
+
+**saudi_regions** — `GET /api/v1/reference-data/regions?country_id=53fe9f0a-31f2-46d3-b473-000000000001` → HTTP 200
+
+```json
+{
+  "response": {
+    "regions": [
+      {
+        "id": "53fe9f0a-31f2-46d3-b473-000000000011",
+        "country_id": "53fe9f0a-31f2-46d3-b473-000000000001",
+        "code": "riyadh",
+        "name_en": "Riyadh Region",
+        "name_ar": "منطقة الرياض",
+        "is_active": true,
+        "sort_order": 1
+      },
+      {
+        "id": "53fe9f0a-31f2-46d3-b473-000000000012",
+        "country_id": "53fe9f0a-31f2-46d3-b473-000000000001",
+        "code": "makkah",
+        "name_en": "Makkah Region",
+        "name_ar": "منطقة مكة المكرمة",
+        "is_active": true,
+        "sort_order": 2
+      },
+      {
+        "id": "53fe9f0a-31f2-46d3-b473-000000000013",
+        "country_id": "53fe9f0a-31f2-46d3-b473-000000000001",
+        "code": "eastern",
+        "name_en": "Eastern Province",
+        "name_ar": "المنطقة الشرقية",
+        "is_active": true,
+        "sort_order": 3
+      }
+    ]
+  }
+}
+```
+
+**riyadh_cities** — `GET /api/v1/reference-data/cities?country_id=53fe9f0a-31f2-46d3-b473-000000000001&region_id=53fe9f0a-31f2-46d3-b473-000000000011` → HTTP 200
+
+```json
+{
+  "response": {
+    "cities": [
+      {
+        "id": "53fe9f0a-31f2-46d3-b473-000000000021",
+        "country_id": "53fe9f0a-31f2-46d3-b473-000000000001",
+        "region_id": "53fe9f0a-31f2-46d3-b473-000000000011",
+        "code": "riyadh",
+        "name_en": "Riyadh",
+        "name_ar": "الرياض",
+        "is_active": true,
+        "sort_order": 1
+      },
+      {
+        "id": "53fe9f0a-31f2-46d3-b473-000000000022",
+        "country_id": "53fe9f0a-31f2-46d3-b473-000000000001",
+        "region_id": "53fe9f0a-31f2-46d3-b473-000000000011",
+        "code": "al_kharj",
+        "name_en": "Al Kharj",
+        "name_ar": "الخرج",
+        "is_active": true,
+        "sort_order": 2
+      },
+      {
+        "id": "53fe9f0a-31f2-46d3-b473-000000000023",
+        "country_id": "53fe9f0a-31f2-46d3-b473-000000000001",
+        "region_id": "53fe9f0a-31f2-46d3-b473-000000000011",
+        "code": "diriyah",
+        "name_en": "Diriyah",
+        "name_ar": "الدرعية",
+        "is_active": true,
+        "sort_order": 3
+      }
+    ]
+  }
+}
+```
+
+**location_search** — `GET /api/v1/reference-data/search?search=%D8%A7%D9%84%D8%B1%D9%8A%D8%A7%D8%B6&limit_per_type=3` → HTTP 200
+
+```json
+{
+  "response": [
+    {
+      "type": "region",
+      "id": "53fe9f0a-31f2-46d3-b473-000000000011",
+      "label": "Riyadh Region, Saudi Arabia",
+      "country_id": "53fe9f0a-31f2-46d3-b473-000000000001",
+      "region_id": "53fe9f0a-31f2-46d3-b473-000000000011",
+      "city_id": null
+    },
+    {
+      "type": "city",
+      "id": "53fe9f0a-31f2-46d3-b473-000000000021",
+      "label": "Riyadh, Riyadh Region, Saudi Arabia",
+      "country_id": "53fe9f0a-31f2-46d3-b473-000000000001",
+      "region_id": "53fe9f0a-31f2-46d3-b473-000000000011",
+      "city_id": "53fe9f0a-31f2-46d3-b473-000000000021"
+    }
+  ]
+}
+```
+
+**blank_search** — `GET /api/v1/reference-data/search?search=` → HTTP 200
+
+```json
+{
+  "response": []
+}
+```
+
+</details>
+
+<details>
+<summary>02 configure options (15 exchanges)</summary>
+
+**upload_formats** — `GET /api/v1/reference-data/document-formats` → HTTP 200
+
+```json
+{
+  "response": [
+    {
+      "label": "JPEG",
+      "mime_type": "image/jpeg"
+    },
+    {
+      "label": "PNG",
+      "mime_type": "image/png"
+    },
+    {
+      "label": "PDF",
+      "mime_type": "application/pdf"
+    },
+    {
+      "label": "DOCX",
+      "mime_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    }
+  ]
+}
+```
+
+**add_languages** — `POST /api/v1/reference-data/languages` → HTTP 201
+
+```json
+{
+  "request": {
+    "iso_code": "it",
+    "name_en": "Italian",
+    "name_ar": "الإيطالية",
+    "is_active": true
+  },
+  "response": {
+    "iso_code": "it",
+    "name_en": "Italian",
+    "name_ar": "الإيطالية",
+    "is_active": true,
+    "id": "53fe9f0a-31f2-46d3-b473-000000000103",
+    "sort_order": 3,
+    "row_version": 1,
+    "is_deleted": false
+  }
+}
+```
+
+**manage_languages** — `GET /api/v1/reference-data/management/languages` → HTTP 200
+
+```json
+{
+  "response": [
+    {
+      "iso_code": "ar",
+      "name_en": "Arabic",
+      "name_ar": "العربية",
+      "is_active": true,
+      "id": "53fe9f0a-31f2-46d3-b473-000000000101",
+      "sort_order": 1,
+      "row_version": 1,
+      "is_deleted": false
+    },
+    {
+      "iso_code": "en",
+      "name_en": "English",
+      "name_ar": "الإنجليزية",
+      "is_active": true,
+      "id": "53fe9f0a-31f2-46d3-b473-000000000102",
+      "sort_order": 2,
+      "row_version": 1,
+      "is_deleted": false
+    },
+    {
+      "iso_code": "it",
+      "name_en": "Italian",
+      "name_ar": "الإيطالية",
+      "is_active": true,
+      "id": "53fe9f0a-31f2-46d3-b473-000000000103",
+      "sort_order": 3,
+      "row_version": 1,
+      "is_deleted": false
+    }
+  ]
+}
+```
+
+**add_education_levels** — `POST /api/v1/reference-data/education-levels` → HTTP 201
+
+```json
+{
+  "request": {
+    "code": "technical_diploma",
+    "name_en": "Technical diploma",
+    "name_ar": "الدبلوم التقني",
+    "is_active": true
+  },
+  "response": {
+    "code": "technical_diploma",
+    "name_en": "Technical diploma",
+    "name_ar": "الدبلوم التقني",
+    "is_active": true,
+    "id": "53fe9f0a-31f2-46d3-b473-000000000106",
+    "sort_order": 3,
+    "row_version": 1,
+    "is_deleted": false
+  }
+}
+```
+
+**manage_education_levels** — `GET /api/v1/reference-data/management/education-levels` → HTTP 200
+
+```json
+{
+  "response": [
+    {
+      "code": "secondary",
+      "name_en": "Secondary school",
+      "name_ar": "الثانوية العامة",
+      "is_active": true,
+      "id": "53fe9f0a-31f2-46d3-b473-000000000104",
+      "sort_order": 1,
+      "row_version": 1,
+      "is_deleted": false
+    },
+    {
+      "code": "bachelor",
+      "name_en": "Bachelor’s degree",
+      "name_ar": "البكالوريوس",
+      "is_active": true,
+      "id": "53fe9f0a-31f2-46d3-b473-000000000105",
+      "sort_order": 2,
+      "row_version": 1,
+      "is_deleted": false
+    },
+    {
+      "code": "technical_diploma",
+      "name_en": "Technical diploma",
+      "name_ar": "الدبلوم التقني",
+      "is_active": true,
+      "id": "53fe9f0a-31f2-46d3-b473-000000000106",
+      "sort_order": 3,
+      "row_version": 1,
+      "is_deleted": false
+    }
+  ]
+}
+```
+
+**add_experience_levels** — `POST /api/v1/reference-data/experience-levels` → HTTP 201
+
+```json
+{
+  "request": {
+    "code": "senior",
+    "name_en": "Senior",
+    "name_ar": "متقدم",
+    "is_active": true
+  },
+  "response": {
+    "code": "senior",
+    "name_en": "Senior",
+    "name_ar": "متقدم",
+    "is_active": true,
+    "id": "53fe9f0a-31f2-46d3-b473-000000000109",
+    "sort_order": 3,
+    "row_version": 1,
+    "is_deleted": false
+  }
+}
+```
+
+**manage_experience_levels** — `GET /api/v1/reference-data/management/experience-levels` → HTTP 200
+
+```json
+{
+  "response": [
+    {
+      "code": "entry",
+      "name_en": "Entry level",
+      "name_ar": "مبتدئ",
+      "is_active": true,
+      "id": "53fe9f0a-31f2-46d3-b473-000000000107",
+      "sort_order": 1,
+      "row_version": 1,
+      "is_deleted": false
+    },
+    {
+      "code": "intermediate",
+      "name_en": "Intermediate",
+      "name_ar": "متوسط",
+      "is_active": true,
+      "id": "53fe9f0a-31f2-46d3-b473-000000000108",
+      "sort_order": 2,
+      "row_version": 1,
+      "is_deleted": false
+    },
+    {
+      "code": "senior",
+      "name_en": "Senior",
+      "name_ar": "متقدم",
+      "is_active": true,
+      "id": "53fe9f0a-31f2-46d3-b473-000000000109",
+      "sort_order": 3,
+      "row_version": 1,
+      "is_deleted": false
+    }
+  ]
+}
+```
+
+**add_banks** — `POST /api/v1/reference-data/banks` → HTTP 201
+
+```json
+{
+  "request": {
+    "code": "alinma",
+    "name_en": "Alinma Bank",
+    "name_ar": "مصرف الإنماء",
+    "is_active": true,
+    "country_id": "53fe9f0a-31f2-46d3-b473-000000000001"
+  },
+  "response": {
+    "code": "alinma",
+    "name_en": "Alinma Bank",
+    "name_ar": "مصرف الإنماء",
+    "is_active": true,
+    "id": "53fe9f0a-31f2-46d3-b473-000000000112",
+    "sort_order": 3,
+    "country_id": "53fe9f0a-31f2-46d3-b473-000000000001",
+    "country": {
+      "id": "53fe9f0a-31f2-46d3-b473-000000000001",
+      "name_en": "Saudi Arabia",
+      "name_ar": "المملكة العربية السعودية"
+    },
+    "row_version": 1,
+    "is_deleted": false
+  }
+}
+```
+
+**manage_banks** — `GET /api/v1/reference-data/management/banks?country_id=53fe9f0a-31f2-46d3-b473-000000000001` → HTTP 200
+
+```json
+{
+  "response": [
+    {
+      "code": "al_rajhi",
+      "name_en": "Al Rajhi Bank",
+      "name_ar": "مصرف الراجحي",
+      "is_active": true,
+      "id": "53fe9f0a-31f2-46d3-b473-000000000110",
+      "sort_order": 1,
+      "country_id": "53fe9f0a-31f2-46d3-b473-000000000001",
+      "country": {
+        "id": "53fe9f0a-31f2-46d3-b473-000000000001",
+        "name_en": "Saudi Arabia",
+        "name_ar": "المملكة العربية السعودية"
+      },
+      "row_version": 1,
+      "is_deleted": false
+    },
+    {
+      "code": "riyad_bank",
+      "name_en": "Riyad Bank",
+      "name_ar": "بنك الرياض",
+      "is_active": true,
+      "id": "53fe9f0a-31f2-46d3-b473-000000000111",
+      "sort_order": 2,
+      "country_id": "53fe9f0a-31f2-46d3-b473-000000000001",
+      "country": {
+        "id": "53fe9f0a-31f2-46d3-b473-000000000001",
+        "name_en": "Saudi Arabia",
+        "name_ar": "المملكة العربية السعودية"
+      },
+      "row_version": 1,
+      "is_deleted": false
+    },
+    {
+      "code": "alinma",
+      "name_en": "Alinma Bank",
+      "name_ar": "مصرف الإنماء",
+      "is_active": true,
+      "id": "53fe9f0a-31f2-46d3-b473-000000000112",
+      "sort_order": 3,
+      "country_id": "53fe9f0a-31f2-46d3-b473-000000000001",
+      "country": {
+        "id": "53fe9f0a-31f2-46d3-b473-000000000001",
+        "name_en": "Saudi Arabia",
+        "name_ar": "المملكة العربية السعودية"
+      },
+      "row_version": 1,
+      "is_deleted": false
+    }
+  ]
+}
+```
+
+**add_currencies** — `POST /api/v1/reference-data/currencies` → HTTP 201
+
+```json
+{
+  "request": {
+    "code": "USD",
+    "name_en": "US Dollar",
+    "name_ar": "الدولار الأمريكي",
+    "is_active": true
+  },
+  "response": {
+    "code": "USD",
+    "name_en": "US Dollar",
+    "name_ar": "الدولار الأمريكي",
+    "is_active": true,
+    "minor_unit_digits": 2,
+    "row_version": 1,
+    "is_deleted": false
+  }
+}
+```
+
+**manage_currencies** — `GET /api/v1/reference-data/management/currencies` → HTTP 200
+
+```json
+{
+  "response": [
+    {
+      "code": "SAR",
+      "name_en": "Saudi Riyal",
+      "name_ar": "الريال السعودي",
+      "is_active": true,
+      "minor_unit_digits": 2,
+      "row_version": 1,
+      "is_deleted": false
+    },
+    {
+      "code": "AED",
+      "name_en": "UAE Dirham",
+      "name_ar": "الدرهم الإماراتي",
+      "is_active": true,
+      "minor_unit_digits": 2,
+      "row_version": 1,
+      "is_deleted": false
+    },
+    {
+      "code": "USD",
+      "name_en": "US Dollar",
+      "name_ar": "الدولار الأمريكي",
+      "is_active": true,
+      "minor_unit_digits": 2,
+      "row_version": 1,
+      "is_deleted": false
+    }
+  ]
+}
+```
+
+**add_identity_document_types** — `POST /api/v1/reference-data/identity-document-types` → HTTP 201
+
+```json
+{
+  "request": {
+    "code": "passport",
+    "name_en": "Passport",
+    "name_ar": "جواز السفر",
+    "is_active": true,
+    "applies_to": "any",
+    "requires_expiry": true
+  },
+  "response": {
+    "code": "passport",
+    "name_en": "Passport",
+    "name_ar": "جواز السفر",
+    "is_active": true,
+    "id": "53fe9f0a-31f2-46d3-b473-000000000115",
+    "applies_to": "any",
+    "requires_expiry": true,
+    "row_version": 1,
+    "is_deleted": false
+  }
+}
+```
+
+**manage_identity_document_types** — `GET /api/v1/reference-data/management/identity-document-types` → HTTP 200
+
+```json
+{
+  "response": [
+    {
+      "code": "iqama",
+      "name_en": "Iqama",
+      "name_ar": "الإقامة",
+      "is_active": true,
+      "id": "53fe9f0a-31f2-46d3-b473-000000000114",
+      "applies_to": "resident",
+      "requires_expiry": true,
+      "row_version": 1,
+      "is_deleted": false
+    },
+    {
+      "code": "national_id",
+      "name_en": "National ID",
+      "name_ar": "الهوية الوطنية",
+      "is_active": true,
+      "id": "53fe9f0a-31f2-46d3-b473-000000000113",
+      "applies_to": "citizen",
+      "requires_expiry": true,
+      "row_version": 1,
+      "is_deleted": false
+    },
+    {
+      "code": "passport",
+      "name_en": "Passport",
+      "name_ar": "جواز السفر",
+      "is_active": true,
+      "id": "53fe9f0a-31f2-46d3-b473-000000000115",
+      "applies_to": "any",
+      "requires_expiry": true,
+      "row_version": 1,
+      "is_deleted": false
+    }
+  ]
+}
+```
+
+**add_document_types** — `POST /api/v1/reference-data/document-types` → HTTP 201
+
+```json
+{
+  "request": {
+    "code": "licence",
+    "name_en": "Professional licence",
+    "name_ar": "الرخصة المهنية",
+    "is_active": true,
+    "description_en": "Licence issued by the relevant professional body.",
+    "description_ar": "رخصة صادرة من الجهة المهنية المختصة.",
+    "allowed_mime_types": [
+      "application/pdf",
+      "image/jpeg",
+      "image/png"
+    ],
+    "requires_expiry": true
+  },
+  "response": {
+    "code": "licence",
+    "name_en": "Professional licence",
+    "name_ar": "الرخصة المهنية",
+    "is_active": true,
+    "id": "53fe9f0a-31f2-46d3-b473-000000000118",
+    "description_en": "Licence issued by the relevant professional body.",
+    "description_ar": "رخصة صادرة من الجهة المهنية المختصة.",
+    "allowed_mime_types": [
+      "application/pdf",
+      "image/jpeg",
+      "image/png"
+    ],
+    "requires_expiry": true,
+    "max_size_bytes": 921600,
+    "row_version": 1,
+    "is_deleted": false
+  }
+}
+```
+
+**manage_document_types** — `GET /api/v1/reference-data/management/document-types` → HTTP 200
+
+```json
+{
+  "response": [
+    {
+      "code": "iban_certificate",
+      "name_en": "IBAN certificate",
+      "name_ar": "شهادة الآيبان",
+      "is_active": true,
+      "id": "53fe9f0a-31f2-46d3-b473-000000000116",
+      "description_en": "Bank-issued proof of account ownership.",
+      "description_ar": "إثبات ملكية الحساب من البنك.",
+      "allowed_mime_types": [
+        "application/pdf"
+      ],
+      "requires_expiry": false,
+      "max_size_bytes": 921600,
+      "row_version": 1,
+      "is_deleted": false
+    },
+    {
+      "code": "licence",
+      "name_en": "Professional licence",
+      "name_ar": "الرخصة المهنية",
+      "is_active": true,
+      "id": "53fe9f0a-31f2-46d3-b473-000000000118",
+      "description_en": "Licence issued by the relevant professional body.",
+      "description_ar": "رخصة صادرة من الجهة المهنية المختصة.",
+      "allowed_mime_types": [
+        "application/pdf",
+        "image/jpeg",
+        "image/png"
+      ],
+      "requires_expiry": true,
+      "max_size_bytes": 921600,
+      "row_version": 1,
+      "is_deleted": false
+    },
+    {
+      "code": "profile_photo",
+      "name_en": "Profile photo",
+      "name_ar": "الصورة الشخصية",
+      "is_active": true,
+      "id": "53fe9f0a-31f2-46d3-b473-000000000117",
+      "description_en": "A clear portrait of the worker.",
+      "description_ar": "صورة واضحة للعامل.",
+      "allowed_mime_types": [
+        "image/jpeg",
+        "image/png"
+      ],
+      "requires_expiry": false,
+      "max_size_bytes": 921600,
+      "row_version": 1,
+      "is_deleted": false
+    }
+  ]
+}
+```
+
+</details>
+
+<details>
+<summary>03 populate forms (6 exchanges)</summary>
+
+**choices_languages** — `GET /api/v1/reference-data/languages` → HTTP 200
+
+```json
+{
+  "response": {
+    "languages": [
+      {
+        "id": "53fe9f0a-31f2-46d3-b473-000000000101",
+        "name_en": "Arabic",
+        "name_ar": "العربية",
+        "iso_code": "ar",
+        "sort_order": 1,
+        "is_active": true
+      },
+      {
+        "id": "53fe9f0a-31f2-46d3-b473-000000000102",
+        "name_en": "English",
+        "name_ar": "الإنجليزية",
+        "iso_code": "en",
+        "sort_order": 2,
+        "is_active": true
+      },
+      {
+        "id": "53fe9f0a-31f2-46d3-b473-000000000103",
+        "name_en": "Italian",
+        "name_ar": "الإيطالية",
+        "iso_code": "it",
+        "sort_order": 3,
+        "is_active": true
+      }
+    ]
+  }
+}
+```
+
+**choices_education_levels** — `GET /api/v1/reference-data/education-levels` → HTTP 200
+
+```json
+{
+  "response": {
+    "education_levels": [
+      {
+        "id": "53fe9f0a-31f2-46d3-b473-000000000104",
+        "name_en": "Secondary school",
+        "name_ar": "الثانوية العامة",
+        "code": "secondary",
+        "sort_order": 1,
+        "is_active": true
+      },
+      {
+        "id": "53fe9f0a-31f2-46d3-b473-000000000105",
+        "name_en": "Bachelor’s degree",
+        "name_ar": "البكالوريوس",
+        "code": "bachelor",
+        "sort_order": 2,
+        "is_active": true
+      },
+      {
+        "id": "53fe9f0a-31f2-46d3-b473-000000000106",
+        "name_en": "Technical diploma",
+        "name_ar": "الدبلوم التقني",
+        "code": "technical_diploma",
+        "sort_order": 3,
+        "is_active": true
+      }
+    ]
+  }
+}
+```
+
+**choices_experience_levels** — `GET /api/v1/reference-data/experience-levels` → HTTP 200
+
+```json
+{
+  "response": [
+    {
+      "id": "53fe9f0a-31f2-46d3-b473-000000000107",
+      "name_en": "Entry level",
+      "name_ar": "مبتدئ",
+      "code": "entry"
+    },
+    {
+      "id": "53fe9f0a-31f2-46d3-b473-000000000108",
+      "name_en": "Intermediate",
+      "name_ar": "متوسط",
+      "code": "intermediate"
+    },
+    {
+      "id": "53fe9f0a-31f2-46d3-b473-000000000109",
+      "name_en": "Senior",
+      "name_ar": "متقدم",
+      "code": "senior"
+    }
+  ]
+}
+```
+
+**choices_banks** — `GET /api/v1/reference-data/banks?country_id=53fe9f0a-31f2-46d3-b473-000000000001` → HTTP 200
+
+```json
+{
+  "response": [
+    {
+      "id": "53fe9f0a-31f2-46d3-b473-000000000110",
+      "name_en": "Al Rajhi Bank",
+      "name_ar": "مصرف الراجحي",
+      "code": "al_rajhi",
+      "country": {
+        "id": "53fe9f0a-31f2-46d3-b473-000000000001",
+        "name_en": "Saudi Arabia",
+        "name_ar": "المملكة العربية السعودية"
+      }
+    },
+    {
+      "id": "53fe9f0a-31f2-46d3-b473-000000000111",
+      "name_en": "Riyad Bank",
+      "name_ar": "بنك الرياض",
+      "code": "riyad_bank",
+      "country": {
+        "id": "53fe9f0a-31f2-46d3-b473-000000000001",
+        "name_en": "Saudi Arabia",
+        "name_ar": "المملكة العربية السعودية"
+      }
+    },
+    {
+      "id": "53fe9f0a-31f2-46d3-b473-000000000112",
+      "name_en": "Alinma Bank",
+      "name_ar": "مصرف الإنماء",
+      "code": "alinma",
+      "country": {
+        "id": "53fe9f0a-31f2-46d3-b473-000000000001",
+        "name_en": "Saudi Arabia",
+        "name_ar": "المملكة العربية السعودية"
+      }
+    }
+  ]
+}
+```
+
+**choices_currencies** — `GET /api/v1/reference-data/currencies` → HTTP 200
+
+```json
+{
+  "response": [
+    {
+      "code": "SAR",
+      "name_en": "Saudi Riyal",
+      "name_ar": "الريال السعودي",
+      "minor_unit_digits": 2
+    },
+    {
+      "code": "AED",
+      "name_en": "UAE Dirham",
+      "name_ar": "الدرهم الإماراتي",
+      "minor_unit_digits": 2
+    },
+    {
+      "code": "USD",
+      "name_en": "US Dollar",
+      "name_ar": "الدولار الأمريكي",
+      "minor_unit_digits": 2
+    }
+  ]
+}
+```
+
+**choices_identity_document_types** — `GET /api/v1/reference-data/identity-document-types` → HTTP 200
+
+```json
+{
+  "response": [
+    {
+      "id": "53fe9f0a-31f2-46d3-b473-000000000114",
+      "name_en": "Iqama",
+      "name_ar": "الإقامة",
+      "code": "iqama",
+      "applies_to": "resident",
+      "requires_expiry": true
+    },
+    {
+      "id": "53fe9f0a-31f2-46d3-b473-000000000113",
+      "name_en": "National ID",
+      "name_ar": "الهوية الوطنية",
+      "code": "national_id",
+      "applies_to": "citizen",
+      "requires_expiry": true
+    },
+    {
+      "id": "53fe9f0a-31f2-46d3-b473-000000000115",
+      "name_en": "Passport",
+      "name_ar": "جواز السفر",
+      "code": "passport",
+      "applies_to": "any",
+      "requires_expiry": true
+    }
+  ]
+}
+```
+
+</details>
+
+<details>
+<summary>04 lifecycle (22 exchanges)</summary>
+
+**inspect_languages** — `GET /api/v1/reference-data/management/languages/53fe9f0a-31f2-46d3-b473-000000000103` → HTTP 200
+
+```json
+{
+  "response": {
+    "iso_code": "it",
+    "name_en": "Italian",
+    "name_ar": "الإيطالية",
+    "is_active": true,
+    "id": "53fe9f0a-31f2-46d3-b473-000000000103",
+    "sort_order": 3,
+    "row_version": 1,
+    "is_deleted": false
+  }
+}
+```
+
+**retire_languages** — `PATCH /api/v1/reference-data/languages/53fe9f0a-31f2-46d3-b473-000000000103` → HTTP 200
+
+```json
+{
+  "request": {
+    "row_version": 1,
+    "is_active": false
+  },
+  "response": {
+    "iso_code": "it",
+    "name_en": "Italian",
+    "name_ar": "الإيطالية",
+    "is_active": false,
+    "id": "53fe9f0a-31f2-46d3-b473-000000000103",
+    "sort_order": 3,
+    "row_version": 2,
+    "is_deleted": false
+  }
+}
+```
+
+**restore_languages** — `PATCH /api/v1/reference-data/languages/53fe9f0a-31f2-46d3-b473-000000000103` → HTTP 200
+
+```json
+{
+  "request": {
+    "row_version": 2,
+    "is_active": true
+  },
+  "response": {
+    "iso_code": "it",
+    "name_en": "Italian",
+    "name_ar": "الإيطالية",
+    "is_active": true,
+    "id": "53fe9f0a-31f2-46d3-b473-000000000103",
+    "sort_order": 3,
+    "row_version": 3,
+    "is_deleted": false
+  }
+}
+```
+
+**inspect_education_levels** — `GET /api/v1/reference-data/management/education-levels/53fe9f0a-31f2-46d3-b473-000000000106` → HTTP 200
+
+```json
+{
+  "response": {
+    "code": "technical_diploma",
+    "name_en": "Technical diploma",
+    "name_ar": "الدبلوم التقني",
+    "is_active": true,
+    "id": "53fe9f0a-31f2-46d3-b473-000000000106",
+    "sort_order": 3,
+    "row_version": 1,
+    "is_deleted": false
+  }
+}
+```
+
+**retire_education_levels** — `PATCH /api/v1/reference-data/education-levels/53fe9f0a-31f2-46d3-b473-000000000106` → HTTP 200
+
+```json
+{
+  "request": {
+    "row_version": 1,
+    "is_active": false
+  },
+  "response": {
+    "code": "technical_diploma",
+    "name_en": "Technical diploma",
+    "name_ar": "الدبلوم التقني",
+    "is_active": false,
+    "id": "53fe9f0a-31f2-46d3-b473-000000000106",
+    "sort_order": 3,
+    "row_version": 2,
+    "is_deleted": false
+  }
+}
+```
+
+**restore_education_levels** — `PATCH /api/v1/reference-data/education-levels/53fe9f0a-31f2-46d3-b473-000000000106` → HTTP 200
+
+```json
+{
+  "request": {
+    "row_version": 2,
+    "is_active": true
+  },
+  "response": {
+    "code": "technical_diploma",
+    "name_en": "Technical diploma",
+    "name_ar": "الدبلوم التقني",
+    "is_active": true,
+    "id": "53fe9f0a-31f2-46d3-b473-000000000106",
+    "sort_order": 3,
+    "row_version": 3,
+    "is_deleted": false
+  }
+}
+```
+
+**inspect_experience_levels** — `GET /api/v1/reference-data/management/experience-levels/53fe9f0a-31f2-46d3-b473-000000000109` → HTTP 200
+
+```json
+{
+  "response": {
+    "code": "senior",
+    "name_en": "Senior",
+    "name_ar": "متقدم",
+    "is_active": true,
+    "id": "53fe9f0a-31f2-46d3-b473-000000000109",
+    "sort_order": 3,
+    "row_version": 1,
+    "is_deleted": false
+  }
+}
+```
+
+**retire_experience_levels** — `PATCH /api/v1/reference-data/experience-levels/53fe9f0a-31f2-46d3-b473-000000000109` → HTTP 200
+
+```json
+{
+  "request": {
+    "row_version": 1,
+    "is_active": false
+  },
+  "response": {
+    "code": "senior",
+    "name_en": "Senior",
+    "name_ar": "متقدم",
+    "is_active": false,
+    "id": "53fe9f0a-31f2-46d3-b473-000000000109",
+    "sort_order": 3,
+    "row_version": 2,
+    "is_deleted": false
+  }
+}
+```
+
+**restore_experience_levels** — `PATCH /api/v1/reference-data/experience-levels/53fe9f0a-31f2-46d3-b473-000000000109` → HTTP 200
+
+```json
+{
+  "request": {
+    "row_version": 2,
+    "is_active": true
+  },
+  "response": {
+    "code": "senior",
+    "name_en": "Senior",
+    "name_ar": "متقدم",
+    "is_active": true,
+    "id": "53fe9f0a-31f2-46d3-b473-000000000109",
+    "sort_order": 3,
+    "row_version": 3,
+    "is_deleted": false
+  }
+}
+```
+
+**inspect_banks** — `GET /api/v1/reference-data/management/banks/53fe9f0a-31f2-46d3-b473-000000000112` → HTTP 200
+
+```json
+{
+  "response": {
+    "code": "alinma",
+    "name_en": "Alinma Bank",
+    "name_ar": "مصرف الإنماء",
+    "is_active": true,
+    "id": "53fe9f0a-31f2-46d3-b473-000000000112",
+    "sort_order": 3,
+    "country_id": "53fe9f0a-31f2-46d3-b473-000000000001",
+    "country": {
+      "id": "53fe9f0a-31f2-46d3-b473-000000000001",
+      "name_en": "Saudi Arabia",
+      "name_ar": "المملكة العربية السعودية"
+    },
+    "row_version": 1,
+    "is_deleted": false
+  }
+}
+```
+
+**retire_banks** — `PATCH /api/v1/reference-data/banks/53fe9f0a-31f2-46d3-b473-000000000112` → HTTP 200
+
+```json
+{
+  "request": {
+    "row_version": 1,
+    "is_active": false
+  },
+  "response": {
+    "code": "alinma",
+    "name_en": "Alinma Bank",
+    "name_ar": "مصرف الإنماء",
+    "is_active": false,
+    "id": "53fe9f0a-31f2-46d3-b473-000000000112",
+    "sort_order": 3,
+    "country_id": "53fe9f0a-31f2-46d3-b473-000000000001",
+    "country": {
+      "id": "53fe9f0a-31f2-46d3-b473-000000000001",
+      "name_en": "Saudi Arabia",
+      "name_ar": "المملكة العربية السعودية"
+    },
+    "row_version": 2,
+    "is_deleted": false
+  }
+}
+```
+
+**resume_retired_bank** — `GET /api/v1/reference-data/management/banks/53fe9f0a-31f2-46d3-b473-000000000112` → HTTP 200
+
+```json
+{
+  "response": {
+    "code": "alinma",
+    "name_en": "Alinma Bank",
+    "name_ar": "مصرف الإنماء",
+    "is_active": false,
+    "id": "53fe9f0a-31f2-46d3-b473-000000000112",
+    "sort_order": 3,
+    "country_id": "53fe9f0a-31f2-46d3-b473-000000000001",
+    "country": {
+      "id": "53fe9f0a-31f2-46d3-b473-000000000001",
+      "name_en": "Saudi Arabia",
+      "name_ar": "المملكة العربية السعودية"
+    },
+    "row_version": 2,
+    "is_deleted": false
+  }
+}
+```
+
+**restore_banks** — `PATCH /api/v1/reference-data/banks/53fe9f0a-31f2-46d3-b473-000000000112` → HTTP 200
+
+```json
+{
+  "request": {
+    "row_version": 2,
+    "is_active": true
+  },
+  "response": {
+    "code": "alinma",
+    "name_en": "Alinma Bank",
+    "name_ar": "مصرف الإنماء",
+    "is_active": true,
+    "id": "53fe9f0a-31f2-46d3-b473-000000000112",
+    "sort_order": 3,
+    "country_id": "53fe9f0a-31f2-46d3-b473-000000000001",
+    "country": {
+      "id": "53fe9f0a-31f2-46d3-b473-000000000001",
+      "name_en": "Saudi Arabia",
+      "name_ar": "المملكة العربية السعودية"
+    },
+    "row_version": 3,
+    "is_deleted": false
+  }
+}
+```
+
+**inspect_currencies** — `GET /api/v1/reference-data/management/currencies/USD` → HTTP 200
+
+```json
+{
+  "response": {
+    "code": "USD",
+    "name_en": "US Dollar",
+    "name_ar": "الدولار الأمريكي",
+    "is_active": true,
+    "minor_unit_digits": 2,
+    "row_version": 1,
+    "is_deleted": false
+  }
+}
+```
+
+**retire_currencies** — `PATCH /api/v1/reference-data/currencies/USD` → HTTP 200
+
+```json
+{
+  "request": {
+    "row_version": 1,
+    "is_active": false
+  },
+  "response": {
+    "code": "USD",
+    "name_en": "US Dollar",
+    "name_ar": "الدولار الأمريكي",
+    "is_active": false,
+    "minor_unit_digits": 2,
+    "row_version": 2,
+    "is_deleted": false
+  }
+}
+```
+
+**restore_currencies** — `PATCH /api/v1/reference-data/currencies/USD` → HTTP 200
+
+```json
+{
+  "request": {
+    "row_version": 2,
+    "is_active": true
+  },
+  "response": {
+    "code": "USD",
+    "name_en": "US Dollar",
+    "name_ar": "الدولار الأمريكي",
+    "is_active": true,
+    "minor_unit_digits": 2,
+    "row_version": 3,
+    "is_deleted": false
+  }
+}
+```
+
+**inspect_identity_document_types** — `GET /api/v1/reference-data/management/identity-document-types/53fe9f0a-31f2-46d3-b473-000000000115` → HTTP 200
+
+```json
+{
+  "response": {
+    "code": "passport",
+    "name_en": "Passport",
+    "name_ar": "جواز السفر",
+    "is_active": true,
+    "id": "53fe9f0a-31f2-46d3-b473-000000000115",
+    "applies_to": "any",
+    "requires_expiry": true,
+    "row_version": 1,
+    "is_deleted": false
+  }
+}
+```
+
+**retire_identity_document_types** — `PATCH /api/v1/reference-data/identity-document-types/53fe9f0a-31f2-46d3-b473-000000000115` → HTTP 200
+
+```json
+{
+  "request": {
+    "row_version": 1,
+    "is_active": false
+  },
+  "response": {
+    "code": "passport",
+    "name_en": "Passport",
+    "name_ar": "جواز السفر",
+    "is_active": false,
+    "id": "53fe9f0a-31f2-46d3-b473-000000000115",
+    "applies_to": "any",
+    "requires_expiry": true,
+    "row_version": 2,
+    "is_deleted": false
+  }
+}
+```
+
+**restore_identity_document_types** — `PATCH /api/v1/reference-data/identity-document-types/53fe9f0a-31f2-46d3-b473-000000000115` → HTTP 200
+
+```json
+{
+  "request": {
+    "row_version": 2,
+    "is_active": true
+  },
+  "response": {
+    "code": "passport",
+    "name_en": "Passport",
+    "name_ar": "جواز السفر",
+    "is_active": true,
+    "id": "53fe9f0a-31f2-46d3-b473-000000000115",
+    "applies_to": "any",
+    "requires_expiry": true,
+    "row_version": 3,
+    "is_deleted": false
+  }
+}
+```
+
+**inspect_document_types** — `GET /api/v1/reference-data/management/document-types/53fe9f0a-31f2-46d3-b473-000000000118` → HTTP 200
+
+```json
+{
+  "response": {
+    "code": "licence",
+    "name_en": "Professional licence",
+    "name_ar": "الرخصة المهنية",
+    "is_active": true,
+    "id": "53fe9f0a-31f2-46d3-b473-000000000118",
+    "description_en": "Licence issued by the relevant professional body.",
+    "description_ar": "رخصة صادرة من الجهة المهنية المختصة.",
+    "allowed_mime_types": [
+      "application/pdf",
+      "image/jpeg",
+      "image/png"
+    ],
+    "requires_expiry": true,
+    "max_size_bytes": 921600,
+    "row_version": 1,
+    "is_deleted": false
+  }
+}
+```
+
+**retire_document_types** — `PATCH /api/v1/reference-data/document-types/53fe9f0a-31f2-46d3-b473-000000000118` → HTTP 200
+
+```json
+{
+  "request": {
+    "row_version": 1,
+    "is_active": false
+  },
+  "response": {
+    "code": "licence",
+    "name_en": "Professional licence",
+    "name_ar": "الرخصة المهنية",
+    "is_active": false,
+    "id": "53fe9f0a-31f2-46d3-b473-000000000118",
+    "description_en": "Licence issued by the relevant professional body.",
+    "description_ar": "رخصة صادرة من الجهة المهنية المختصة.",
+    "allowed_mime_types": [
+      "application/pdf",
+      "image/jpeg",
+      "image/png"
+    ],
+    "requires_expiry": true,
+    "max_size_bytes": 921600,
+    "row_version": 2,
+    "is_deleted": false
+  }
+}
+```
+
+**restore_document_types** — `PATCH /api/v1/reference-data/document-types/53fe9f0a-31f2-46d3-b473-000000000118` → HTTP 200
+
+```json
+{
+  "request": {
+    "row_version": 2,
+    "is_active": true
+  },
+  "response": {
+    "code": "licence",
+    "name_en": "Professional licence",
+    "name_ar": "الرخصة المهنية",
+    "is_active": true,
+    "id": "53fe9f0a-31f2-46d3-b473-000000000118",
+    "description_en": "Licence issued by the relevant professional body.",
+    "description_ar": "رخصة صادرة من الجهة المهنية المختصة.",
+    "allowed_mime_types": [
+      "application/pdf",
+      "image/jpeg",
+      "image/png"
+    ],
+    "requires_expiry": true,
+    "max_size_bytes": 921600,
+    "row_version": 3,
+    "is_deleted": false
+  }
+}
+```
+
+</details>
+
+<details>
+<summary>05 independent removal (8 exchanges)</summary>
+
+**remove_languages** — `DELETE /api/v1/reference-data/languages/53fe9f0a-31f2-46d3-b473-000000000103?row_version=1` → HTTP 204
+
+Empty response body.
+
+**remove_education_levels** — `DELETE /api/v1/reference-data/education-levels/53fe9f0a-31f2-46d3-b473-000000000106?row_version=1` → HTTP 204
+
+Empty response body.
+
+**remove_experience_levels** — `DELETE /api/v1/reference-data/experience-levels/53fe9f0a-31f2-46d3-b473-000000000109?row_version=1` → HTTP 204
+
+Empty response body.
+
+**remove_banks** — `DELETE /api/v1/reference-data/banks/53fe9f0a-31f2-46d3-b473-000000000112?row_version=1` → HTTP 204
+
+Empty response body.
+
+**inspect_removed_bank** — `GET /api/v1/reference-data/management/banks/53fe9f0a-31f2-46d3-b473-000000000112` → HTTP 200
+
+```json
+{
+  "response": {
+    "code": "alinma",
+    "name_en": "Alinma Bank",
+    "name_ar": "مصرف الإنماء",
+    "is_active": false,
+    "id": "53fe9f0a-31f2-46d3-b473-000000000112",
+    "sort_order": 3,
+    "country_id": "53fe9f0a-31f2-46d3-b473-000000000001",
+    "country": {
+      "id": "53fe9f0a-31f2-46d3-b473-000000000001",
+      "name_en": "Saudi Arabia",
+      "name_ar": "المملكة العربية السعودية"
+    },
+    "row_version": 2,
+    "is_deleted": true
+  }
+}
+```
+
+**remove_currencies** — `DELETE /api/v1/reference-data/currencies/USD?row_version=1` → HTTP 204
+
+Empty response body.
+
+**remove_identity_document_types** — `DELETE /api/v1/reference-data/identity-document-types/53fe9f0a-31f2-46d3-b473-000000000115?row_version=1` → HTTP 204
+
+Empty response body.
+
+**remove_document_types** — `DELETE /api/v1/reference-data/document-types/53fe9f0a-31f2-46d3-b473-000000000118?row_version=1` → HTTP 204
+
+Empty response body.
+
+</details>
+
+<details>
+<summary>06 alternate outcomes (8 exchanges)</summary>
+
+**stale_bank** — `PATCH /api/v1/reference-data/banks/53fe9f0a-31f2-46d3-b473-000000000112` → HTTP 409
+
+```json
+{
+  "request": {
+    "row_version": 1,
+    "name_en": "Alinma Bank"
+  },
+  "response": {
+    "error": {
+      "code": "conflict",
+      "message": "This entry has changed. Reload it before editing.",
+      "details": [],
+      "request_id": "53fe9f0a-31f2-46d3-b473-000000000119"
+    }
+  }
+}
+```
+
+**missing_iso** — `POST /api/v1/reference-data/languages` → HTTP 422
+
+```json
+{
+  "request": {
+    "name_en": "Italian",
+    "name_ar": "الإيطالية",
+    "is_active": true
+  },
+  "response": {
+    "error": {
+      "code": "validation_error",
+      "message": "Request validation failed.",
+      "details": [
+        {
+          "loc": [
+            "body",
+            "iso_code"
+          ],
+          "msg": "Field required",
+          "type": "missing"
+        }
+      ],
+      "request_id": "53fe9f0a-31f2-46d3-b473-000000000120"
+    }
+  }
+}
+```
+
+**duplicate_iso** — `POST /api/v1/reference-data/languages` → HTTP 409
+
+```json
+{
+  "request": {
+    "name_en": "Italian",
+    "name_ar": "الإيطالية",
+    "iso_code": "it"
+  },
+  "response": {
+    "error": {
+      "code": "conflict",
+      "message": "That reference code is already in use.",
+      "details": [],
+      "request_id": "53fe9f0a-31f2-46d3-b473-000000000121"
+    }
+  }
+}
+```
+
+**wrong_region** — `GET /api/v1/reference-data/cities?country_id=53fe9f0a-31f2-46d3-b473-000000000002&region_id=53fe9f0a-31f2-46d3-b473-000000000011` → HTTP 400
+
+```json
+{
+  "response": {
+    "error": {
+      "code": "invalid_reference_data_filter",
+      "message": "Region does not belong to the selected country.",
+      "details": [],
+      "request_id": "53fe9f0a-31f2-46d3-b473-000000000122"
+    }
+  }
+}
+```
+
+**required_document** — `DELETE /api/v1/reference-data/document-types/53fe9f0a-31f2-46d3-b473-000000000116?row_version=1` → HTTP 409
+
+```json
+{
+  "response": {
+    "error": {
+      "code": "conflict",
+      "message": "This document type is required by a registration workflow.",
+      "details": [],
+      "request_id": "53fe9f0a-31f2-46d3-b473-000000000123"
+    }
+  }
+}
+```
+
+**photo_formats** — `PATCH /api/v1/reference-data/document-types/53fe9f0a-31f2-46d3-b473-000000000117` → HTTP 400
+
+```json
+{
+  "request": {
+    "row_version": 1,
+    "allowed_mime_types": [
+      "application/pdf"
+    ]
+  },
+  "response": {
+    "error": {
+      "code": "invalid_reference_data_filter",
+      "message": "Profile photos must use JPEG or PNG.",
+      "details": [],
+      "request_id": "53fe9f0a-31f2-46d3-b473-000000000124"
+    }
+  }
+}
+```
+
+**manager_denied** — `GET /api/v1/reference-data/management/banks` → HTTP 403
+
+```json
+{
+  "response": {
+    "error": {
+      "code": "permission_denied",
+      "message": "You do not have permission to perform this action.",
+      "details": [],
+      "request_id": "53fe9f0a-31f2-46d3-b473-000000000125"
+    }
+  }
+}
+```
+
+**correct_education_label** — `PATCH /api/v1/reference-data/education-levels/53fe9f0a-31f2-46d3-b473-000000000106` → HTTP 200
+
+```json
+{
+  "request": {
+    "row_version": 1,
+    "name_ar": "دبلوم تقني"
+  },
+  "response": {
+    "code": "technical_diploma",
+    "name_en": "Technical diploma",
+    "name_ar": "دبلوم تقني",
+    "is_active": true,
+    "id": "53fe9f0a-31f2-46d3-b473-000000000106",
+    "sort_order": 3,
+    "row_version": 2,
+    "is_deleted": false
   }
 }
 ```

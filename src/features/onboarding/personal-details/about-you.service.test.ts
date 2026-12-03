@@ -3,7 +3,11 @@ import { workerApi } from "../../../api/worker.api";
 import { documentsApi } from "../../../api/documents.api";
 import { authApi } from "../../../api/auth.api";
 import { ApiError } from "../../../api/client";
-import { aboutSchema, aboutDefaults } from "../../../schemas/about-you.schema";
+import {
+  aboutSchema,
+  aboutDefaults,
+  validIdentityExpiry,
+} from "../../../schemas/about-you.schema";
 import { latestAdultBirthDate } from "../../../utils/birth-date";
 import { allowsNumericInput } from "../../../utils/numeric-input";
 import {
@@ -118,7 +122,9 @@ describe("About you frontend rules", () => {
   it("requires names, birth, location, identity and both health answers", () => {
     const schema = aboutSchema((key) => key, true);
     expect(schema.safeParse(values).success).toBe(true);
-    for (const key of Object.keys(values))
+    for (const key of Object.keys(values).filter(
+      (key) => key !== "identityExpiry",
+    ))
       expect(schema.safeParse({ ...values, [key]: "" }).success, key).toBe(
         false,
       );
@@ -138,7 +144,9 @@ describe("About you frontend rules", () => {
     try {
       vi.setSystemTime(new Date(2026, 10, 29, 12));
       const schema = aboutSchema((key) => key, true);
-      expect(schema.safeParse({ ...values, birth: "2008-11-29" }).success).toBe(true);
+      expect(schema.safeParse({ ...values, birth: "2008-11-29" }).success).toBe(
+        true,
+      );
       const underage = schema.safeParse({ ...values, birth: "2008-11-30" });
       expect(underage.error?.issues[0]?.message).toBe("minimumAge");
       expect(latestAdultBirthDate(new Date(2024, 1, 29))).toBe("2006-02-28");
@@ -401,4 +409,12 @@ describe("saved identity and chronic report catalogue responses", () => {
       ),
     ).toBeUndefined();
   });
+});
+
+it("applies the identity catalogue expiry flag and includes the current day", () => {
+  const today = "2026-12-04";
+  expect(validIdentityExpiry("", false, today)).toBe(true);
+  for (const date of ["", "2026-12-03", "2027-02-30"])
+    expect(validIdentityExpiry(date, true, today)).toBe(false);
+  expect(validIdentityExpiry(today, true, today)).toBe(true);
 });
