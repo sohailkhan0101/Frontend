@@ -5,7 +5,13 @@ import { http } from "../../../api/client";
 import { session } from "../../../stores/session";
 import { taxonomyApi } from "./api";
 import { previewCatalogue } from "./preview";
-import { hierarchy, shared, related } from "./catalogue";
+import {
+  createFields,
+  recoverCreation,
+  hierarchy,
+  shared,
+  related,
+} from "./catalogue";
 
 const adapter = http.defaults.adapter;
 afterEach(() => {
@@ -183,4 +189,44 @@ it("resumes a role save after a later association fails without replaying succes
   expect(saved.links.skills).toHaveLength(1);
   expect(saved.links.skills![0].is_core).toBe(false);
   expect(saved.links.aliases!.at(-1)?.alias_term).toBe("Audio specialist");
+});
+
+it("reconciles a committed alias whose response was lost, including a subsequent rename", async () => {
+  const store = previewCatalogue();
+  const role = (await store.list("roles", {})).rows[0];
+  const initial = await editableLinks(store, role.id);
+  const baseline = linkBaseline(initial);
+  const alias = { id: "draft", locale: "en", alias_term: "Vision crew" };
+  const draft = { ...initial, aliases: [...initial.aliases!, alias] };
+  const interrupted = {
+    ...store,
+    save: vi.fn<typeof store.save>(async (...args) => {
+      await store.save(...args);
+      throw new Error("Lost response");
+    }),
+  };
+  await expect(
+    saveLinks(interrupted, role.id, draft, baseline),
+  ).rejects.toThrow("Lost response");
+  alias.alias_term = "Vision technician";
+  const retry = { ...store, save: vi.fn(store.save) };
+  await saveLinks(retry, role.id, draft, baseline);
+  expect(retry.save).toHaveBeenCalledTimes(1);
+  const [, fields, linkId] = retry.save.mock.calls[0];
+  expect(fields).toEqual({ alias_term: "Vision technician", row_version: 1 });
+  expect(linkId).toBeTruthy();
+  const saved = await editableLinks(store, role.id);
+  expect(saved.aliases).toHaveLength(initial.aliases!.length + 1);
+});
+
+it("recovers the exact creation when names collide and identifiers survive a retry", async () => {
+  const store = previewCatalogue();
+  const fields = { name_en: "Stage", name_ar: "مسرح", is_active: false };
+  await store.save("categories", createFields("categories", fields));
+  const intent = createFields("categories", fields);
+  const saved = await store.save("categories", intent);
+  expect(createFields("categories", intent)).toEqual(intent);
+  expect((await recoverCreation(store, "categories", intent))?.id).toBe(
+    saved.id,
+  );
 });

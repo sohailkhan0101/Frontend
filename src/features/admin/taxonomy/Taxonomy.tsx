@@ -265,7 +265,16 @@ function Screen({
         store.one(c, id),
         c === "roles" && !operation?.remove ? editableLinks(store, id) : {},
       ]);
-      return { record, links };
+      // An active child of a retired category can be absent from both directories.
+      const parentId = field(record, "subcategory_id");
+      const parent =
+        c === "roles" &&
+        !operation?.remove &&
+        parentId &&
+        !choices.subcategories?.some((row) => row.id === parentId)
+          ? await store.one("subcategories", parentId)
+          : undefined;
+      return { record, links, parent };
     },
     staleTime: 0,
     refetchOnWindowFocus: false,
@@ -685,7 +694,31 @@ function Screen({
                 operation,
                 store,
                 ar,
-                choices,
+              }}
+              choices={
+                editing.data?.parent &&
+                operation.id &&
+                !choices.subcategories?.some(
+                  (row) => row.id === editing.data.parent?.id,
+                )
+                  ? {
+                      ...choices,
+                      subcategories: [
+                        ...(choices.subcategories ?? []),
+                        editing.data.parent,
+                      ],
+                    }
+                  : choices
+              }
+              branch={branchFields}
+              refreshChoices={() => {
+                void client.invalidateQueries({
+                  queryKey: ["catalogue", "choices"],
+                });
+                void client.invalidateQueries({
+                  queryKey: ["catalogue", "list"],
+                });
+                void client.invalidateQueries({ queryKey: ["access"] });
               }}
               record={operation.id ? editing.data?.record : undefined}
               initialLinks={operation.id ? editing.data?.links : undefined}

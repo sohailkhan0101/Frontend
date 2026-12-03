@@ -57,21 +57,54 @@ export function label(row: Fields | undefined, ar: boolean, prefix = "name") {
     field(row, prefix + "_ar")
   );
 }
-export function detailLabel(row: Fields | undefined, ar: boolean, prefix = "name") {
+export function detailLabel(
+  row: Fields | undefined,
+  ar: boolean,
+  prefix = "name",
+) {
   return field(row, prefix + (ar ? "_ar" : "_en"));
 }
 // The create contracts require private identifiers. Send them only once, and keep them stable on rename.
 export function createFields(c: Collection, fields: Fields): Fields {
   const data = { ...fields };
+  if (
+    (c === "roles" || data.code) &&
+    (!hierarchy.some((key) => key === c) || data.slug)
+  )
+    return data;
   const suffix = crypto.randomUUID();
-  if (c !== "roles") data.code = suffix;
+  if (c !== "roles") data.code ??= suffix;
   if (hierarchy.some((key) => key === c)) {
     const stem = field(fields, "name_en")
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-|-$/g, "")
       .slice(0, 180);
-    data.slug = [stem, suffix].filter(Boolean).join("-");
+    data.slug ??= [stem, suffix].filter(Boolean).join("-");
   }
   return data;
+}
+
+/** Recover only the exact intended creation, even when several names match. */
+export async function recoverCreation(
+  store: Store,
+  c: Collection,
+  intent: Fields,
+) {
+  const key = c === "roles" ? "slug" : "code";
+  const search = field(intent, c === "roles" ? "profile_code" : "name_en");
+  for (const active of [true, false]) {
+    let page = 1;
+    while (true) {
+      const result = await store.list(c, {
+        search,
+        is_active: active,
+        ...(c === "roles" ? { page, page_size: 50 } : {}),
+      });
+      const match = result.rows.find((row) => row[key] === intent[key]);
+      if (match) return store.one(c, match.id);
+      if (page >= result.pages) break;
+      page++;
+    }
+  }
 }

@@ -162,6 +162,8 @@ The module IDs are stable planning identifiers. Each module can be implemented i
 
 **Current repository coverage.** The Admin panel includes the bilingual hierarchy and six shared lists. Categories show descriptions, subcategories show role totals, and role listings lead with the profile code. Each shared list displays English and Arabic names side by side. The role overview displays skills, event types, engagement types, tags and alternative names. Admins maintain these values in the main Add or Edit role form. Codes and slugs required for creation are generated internally. Only the occupational profile code appears in the UI. Codespaces supports an in-memory preview. Live backend acceptance remains pending.
 
+The M04 editor preselects the current branch and restricts new assignments to active targets. Interrupted creates reuse stable internal identifiers; uncertain association writes are reconciled against the scoped list before replay. A manager can inspect a known child of a retired parent. Full enumeration of those hidden descendants requires backend support. See the [M04 walkthrough and API checkpoints](LIVE_VERIFICATION_TESTS.md#m04--occupational-taxonomy) for connected acceptance.
+
 ### M05 · Master data
 
 **Purpose.** Maintain the bilingual choices used throughout worker, Admin, job, payment, and reporting workflows from the Admin Panel's **Master data** section.

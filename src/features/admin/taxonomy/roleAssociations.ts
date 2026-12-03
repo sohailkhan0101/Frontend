@@ -1,3 +1,4 @@
+import { ApiError, apiError } from "../../../api/client";
 import {
   field,
   referenceFields,
@@ -57,12 +58,18 @@ export function validLinks(draft: Links) {
   });
 }
 export function linkBaseline(links: Links) {
-  return new Map(
+  const saved = new Map(
     roleGroups.map((c) => [
       c,
       new Map((links[c] ?? []).map((row) => [row.id, row])),
     ]),
   );
+  return {
+    saved,
+    uncertain: undefined as
+      | { group: Group; key: string; previous?: Row; intended?: Fields }
+      | undefined,
+  };
 }
 
 // Checkpoint each acknowledged mutation so a retry sends only outstanding changes.
@@ -72,25 +79,70 @@ export async function saveLinks(
   draft: Links,
   baseline: ReturnType<typeof linkBaseline>,
 ) {
+  const pending = baseline.uncertain;
+  if (pending) {
+    const { group, key, previous, intended } = pending;
+    const { rows } = await store.list(group, {}, role);
+    const matches = (row: Row) =>
+      intended &&
+      Object.entries(intended).every(
+        ([k, v]) => linkFields(group, row)[k] === v,
+      );
+    const found = previous
+      ? rows.find((r) => r.id === previous.id)
+      : rows.find((row) =>
+          group === "aliases"
+            ? matches(row)
+            : row[referenceFields[group]] ===
+              intended?.[referenceFields[group]],
+        );
+    if (!previous && found && !matches(found)) throw new ApiError("stale", 409);
+    const known = baseline.saved.get(group)!;
+    if (found && matches(found)) known.set(key, found);
+    if (!found && !intended) known.delete(key);
+    baseline.uncertain = undefined;
+  }
   for (const c of roleGroups) {
-    const savedRows = baseline.get(c)!;
+    const savedRows = baseline.saved.get(c)!;
     const rows = draft[c] ?? [];
     const kept = new Set(rows.map((row) => row.id));
     for (const [key, previous] of savedRows) {
       if (!kept.has(key)) {
-        await store.remove(c, previous, role);
+        try {
+          await store.remove(c, previous, role);
+        } catch (error) {
+          const { status } = apiError(error);
+          if (!status || status >= 500)
+            baseline.uncertain = { group: c, key, previous };
+          throw error;
+        }
         savedRows.delete(key);
       }
     }
     for (const row of rows) {
       const previous = savedRows.get(row.id);
       const data = linkFields(c, row);
+      const changes = { ...data };
       if (previous) {
         const old = linkFields(c, previous);
         if (Object.entries(data).every(([k, v]) => old[k] === v)) continue;
-        data.row_version = previous.row_version;
+        for (const key of Object.keys(changes))
+          if (changes[key] === old[key]) delete changes[key];
+        changes.row_version = previous.row_version;
       }
-      savedRows.set(row.id, await store.save(c, data, previous?.id, role));
+      try {
+        savedRows.set(row.id, await store.save(c, changes, previous?.id, role));
+      } catch (error) {
+        const { status } = apiError(error);
+        if (!status || status >= 500)
+          baseline.uncertain = {
+            group: c,
+            key: row.id,
+            previous,
+            intended: data,
+          };
+        throw error;
+      }
     }
   }
 }

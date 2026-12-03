@@ -133,19 +133,27 @@ export function RoleLinkFields({
                             {label(row, ar, "related_name")}
                           </option>
                         )}
-                      {choices[c]?.map((r) => (
-                        <option
-                          key={r.id}
-                          value={r.id}
-                          disabled={rows.some(
-                            (other) =>
-                              other.id !== row.id &&
-                              other[referenceFields[c]] === r.id,
-                          )}
-                        >
-                          {label(r, ar)}
-                        </option>
-                      ))}
+                      {choices[c]
+                        ?.filter(
+                          (r) =>
+                            r.is_active || r.id === row[referenceFields[c]],
+                        )
+                        .map((r) => (
+                          <option
+                            key={r.id}
+                            value={r.id}
+                            disabled={
+                              !r.is_active ||
+                              rows.some(
+                                (other) =>
+                                  other.id !== row.id &&
+                                  other[referenceFields[c]] === r.id,
+                              )
+                            }
+                          >
+                            {label(r, ar)}
+                          </option>
+                        ))}
                     </Select>
                     {c === "skills" && (
                       <label className="tax-check">

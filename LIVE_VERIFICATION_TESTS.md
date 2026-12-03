@@ -211,6 +211,8 @@ Record each run below without removing earlier runs.
 |---|---|---|---|---|---|---|
 | 2026-12-03 | Local fixture browser verification | 920e6c0 | Worker and OAuth fixture flows | Registration resume, cooldown, request limit, delivery failure, phone sign-in, provider callback, account-link callback | Passed | Fixture responses were based on M01 API examples. No real message delivery or provider credentials were used. |
 | 2026-12-03 | Codespaces / local backend | Pending | — | — | Not run | Backend was not reachable from the verification environment. |
+| 2026-12-04 | Local Chromium with M04 example responses | M04 review based on 6cbfa76 | Fixture manager | M04-01, M04-02 (selected checks) | Passed | English and Arabic branch-to-child defaults; retired category and skill excluded from new choices. No backend writes. |
+| 2026-12-04 | Connected local backend / Codespaces | M04 review based on 6cbfa76 | Manager, viewer and worker | M04-01 through M04-04 | Not run | Configured API at 127.0.0.1:8000 was unreachable. Database, authorization and cross-browser checks remain pending. |
 
 ## H. M03 staff access and Admin overview
 
@@ -1633,3 +1635,2454 @@ The earlier 53 M03 exchanges remain the connected-backend acceptance checklist. 
 5. On a slow connection, navigate between two accounts and sign out during an outstanding read. Confirm that old account data never appears under the new account and that returning to the bookmarked URL requires an authorized session.
 
 **Verification performed in the frontend workspace.** Chromium exercised the manager dashboard, job applicants, shift coverage, ledger and draft-policy destinations with intercepted API responses. It also exercised full-set role replacement following a simulated version conflict, suspension and restoration of a pending worker, the Arabic history heading, and a denied staff deep link. These checks exercise browser behavior. Session invalidation, database persistence, permission changes across real accounts, and the last-active-Super-Admin safeguard still require the connected-backend walkthrough above.
+
+## M04 · Occupational taxonomy
+
+**Connected-backend status for all cases below: Not run.** Use a disposable catalogue, a manager with `taxonomy.manage`, a staff browser with only `taxonomy.view`, and a worker who can open Work & skills. Start at `/admin/taxonomy?view=categories`. Enable Preserve log. Use a separate manager tab for conflicts. Substitute the tenant's returned IDs and versions in the checkpoints. The examples describe independent edits and removals after the initial catalogue has been built.
+
+### M04-01 · Permissions and hierarchy creation
+
+1. As the viewer, open Categories, follow a category and subcategory to a role. Inspect `GET /auth/me` and the active reads. No Create, Edit or Remove action should be available. With neither taxonomy permission, try the same bookmarked URL and confirm the catalogue does not load.
+2. As the manager use Create for Event Production and Guest Services. Enter both names. Create Technical Production and Stage Operations inside Event Production. Confirm the parent is already selected. Open Technical Production and create AV Technician with profile code AVT-101 and bilingual equipment/shift guidance. Check the two preselected parents. Verify the three POST sequences in group 01 and the returned parent IDs. Verify the backend assigns order and that internal code and slug are absent from the form.
+3. Use the role directory's filters to choose another category. Verify the subcategory clears, the page resets and the next GET carries a valid combination. Check English and Arabic names, empty branches, pagination totals and the breadcrumb after reload.
+
+### M04-02 · Shared terms and role associations
+
+1. As manager create the six kinds of shared values in group 01. Open the role editor. Add the two aliases, skills, tags, event types and engagement types from group 02 and save. Verify one scoped POST per new association. Reopen Edit and compare all five scoped GET arrays to the form.
+2. Change Audio troubleshooting from core to additional. Check the skill link PATCH uses the association ID, its own row version and only the changed flag. Remove the Backstage link, verify a 204 with no body and reopen the shared Tags directory to confirm Backstage still exists. For the other four link types repeat the inspect/edit/remove checks from groups 04–05 on disposable copies. A combined editor reads the scoped lists. The individual inspect endpoints are separate API checks when a specific link needs inspection.
+3. Rename a shared value and reopen the linked role in the other browser. Retire a skill with an existing association. Its saved label should remain readable. Try adding a fresh skill row on another role and verify the retired option cannot be selected.
+
+### M04-03 · Search, worker choices and moves
+
+1. In the worker browser search by AVT-101, each title and each alias from group 02. Verify the same role ID in the results and the correct bilingual parent context. Inspect the role detail and compare the localized guidance and core flags. Check the independent core-skills query against the same role. Repeat with `is_core=false` after changing a core flag.
+2. In the manager role directory apply category, subcategory and the four relationship filters. Check query keys, selected IDs and totals across pages. Industries and credentials are standalone catalogues. Check their bare array responses separately from the named arrays and paginated roles.
+3. Move the role to Stage Operations and check its new branch, unchanged ID and associations in both browsers. Move the subcategory to Guest Services, refresh and verify the derived category. Run `wrong_branch` as an independent API check for a mismatched pair.
+4. Retire the parent category and reload worker choices. The branch should disappear from new selections. Reopen a bookmarked child as manager and inspect its saved parent. Reopen the category through its own directory, reactivate it, then verify the branch returns and an individually retired child stays unavailable. The active and inactive directories cannot enumerate every active descendant beneath a retired parent. Record this distinction when comparing directory totals.
+
+### M04-04 · Interrupted saves and concurrent edits
+
+1. In a test proxy, let the role POST reach the backend and discard only its successful response. In the same editor, restore connectivity and press Save. Check the directory read and management GET against the intended identifier before another write. Confirm the recovery message, review the form and finish saving. Search again and verify one role. Separately close the editor after a confirmed creation, find the existing role and finish its links through Edit.
+2. Repeat the lost-response test on the second skill or alias. Retry while offline first and verify no mutation goes through. Reconnect. Expect a fresh scoped list before a retry. Verify the acknowledged first link and newly discovered second link appear once. Repeat after renaming the pending alias in the editor, and with a committed PATCH or DELETE whose response was lost.
+3. Open the same role in two manager tabs. Save a guidance change in the first. Save a different change from the second. Check the 409 response, choose Reload latest, compare the current values and deliberately reapply the change. Verify the fresh PATCH uses the new version. Repeat on a link. For a duplicate association from another editor, inspect `duplicate_link` and correct the conflicting value. Check that duplicate and stale responses lead to different recovery actions.
+4. Retire a target in the second tab before the first saves a new assignment. Check the rejected write, refreshed choices and retained unrelated form input. Exercise a 422 on a named field, a session expiry, loss of management permission and removal of a row while open. Verify errors are visible and a denied write does not appear as saved.
+5. On disposable copies only, exercise the group 05 removals with current versions. Reopen a known deleted record for inspection, verify that editing is unavailable and check its absence from fresh selectors. Restore moved and retired test records; use new disposable copies for the independent deletion scenarios.
+
+### M04 request and response checkpoints
+
+These 106 illustrative exchanges cover the 71 method/path operations in the supplied endpoint index. Expand a group and search by its example label. For each browser step record the actual status and request ID separately. Body values and version transitions below belong to the example dataset. Authentication headers are omitted.
+
+<details>
+<summary>01 build catalogue (27 exchanges)</summary>
+
+**create_categories_1** — `POST /api/v1/taxonomy/categories` → HTTP 201
+
+```json
+{
+  "request": {
+    "name_en": "Event Production",
+    "name_ar": "إنتاج الفعاليات",
+    "is_active": true,
+    "code": "EVENT-PRODUCTION",
+    "slug": "event-production",
+    "description_en": null,
+    "description_ar": null
+  },
+  "response": {
+    "name_en": "Event Production",
+    "name_ar": "إنتاج الفعاليات",
+    "is_active": true,
+    "code": "EVENT-PRODUCTION",
+    "slug": "event-production",
+    "description_en": null,
+    "description_ar": null,
+    "id": "3d36e400-2a6a-4e5b-a569-000000000001",
+    "row_version": 1,
+    "is_deleted": false,
+    "sort_order": 1
+  }
+}
+```
+
+**create_categories_2** — `POST /api/v1/taxonomy/categories` → HTTP 201
+
+```json
+{
+  "request": {
+    "name_en": "Guest Services",
+    "name_ar": "خدمات الضيوف",
+    "is_active": true,
+    "code": "GUEST-SERVICES",
+    "slug": "guest-services",
+    "description_en": null,
+    "description_ar": null
+  },
+  "response": {
+    "name_en": "Guest Services",
+    "name_ar": "خدمات الضيوف",
+    "is_active": true,
+    "code": "GUEST-SERVICES",
+    "slug": "guest-services",
+    "description_en": null,
+    "description_ar": null,
+    "id": "3d36e400-2a6a-4e5b-a569-000000000002",
+    "row_version": 1,
+    "is_deleted": false,
+    "sort_order": 2
+  }
+}
+```
+
+**create_categories_3** — `POST /api/v1/taxonomy/categories` → HTTP 201
+
+```json
+{
+  "request": {
+    "name_en": "Venue Operations",
+    "name_ar": "عمليات الموقع",
+    "is_active": true,
+    "code": "VENUE-OPERATIONS",
+    "slug": "venue-operations",
+    "description_en": null,
+    "description_ar": null
+  },
+  "response": {
+    "name_en": "Venue Operations",
+    "name_ar": "عمليات الموقع",
+    "is_active": true,
+    "code": "VENUE-OPERATIONS",
+    "slug": "venue-operations",
+    "description_en": null,
+    "description_ar": null,
+    "id": "3d36e400-2a6a-4e5b-a569-000000000003",
+    "row_version": 1,
+    "is_deleted": false,
+    "sort_order": 3
+  }
+}
+```
+
+**create_subcategories_1** — `POST /api/v1/taxonomy/subcategories` → HTTP 201
+
+```json
+{
+  "request": {
+    "name_en": "Technical Production",
+    "name_ar": "الإنتاج التقني",
+    "is_active": true,
+    "code": "TECHNICAL-PRODUCTION",
+    "slug": "technical-production",
+    "description_en": null,
+    "description_ar": null,
+    "category_id": "3d36e400-2a6a-4e5b-a569-000000000001"
+  },
+  "response": {
+    "name_en": "Technical Production",
+    "name_ar": "الإنتاج التقني",
+    "is_active": true,
+    "code": "TECHNICAL-PRODUCTION",
+    "slug": "technical-production",
+    "description_en": null,
+    "description_ar": null,
+    "category_id": "3d36e400-2a6a-4e5b-a569-000000000001",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000004",
+    "row_version": 1,
+    "is_deleted": false,
+    "sort_order": 1,
+    "related_name_en": "Event Production",
+    "related_name_ar": "إنتاج الفعاليات"
+  }
+}
+```
+
+**create_subcategories_2** — `POST /api/v1/taxonomy/subcategories` → HTTP 201
+
+```json
+{
+  "request": {
+    "name_en": "Stage Operations",
+    "name_ar": "عمليات المسرح",
+    "is_active": true,
+    "code": "STAGE-OPERATIONS",
+    "slug": "stage-operations",
+    "description_en": null,
+    "description_ar": null,
+    "category_id": "3d36e400-2a6a-4e5b-a569-000000000001"
+  },
+  "response": {
+    "name_en": "Stage Operations",
+    "name_ar": "عمليات المسرح",
+    "is_active": true,
+    "code": "STAGE-OPERATIONS",
+    "slug": "stage-operations",
+    "description_en": null,
+    "description_ar": null,
+    "category_id": "3d36e400-2a6a-4e5b-a569-000000000001",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000005",
+    "row_version": 1,
+    "is_deleted": false,
+    "sort_order": 2,
+    "related_name_en": "Event Production",
+    "related_name_ar": "إنتاج الفعاليات"
+  }
+}
+```
+
+**create_subcategories_3** — `POST /api/v1/taxonomy/subcategories` → HTTP 201
+
+```json
+{
+  "request": {
+    "name_en": "Show Coordination",
+    "name_ar": "تنسيق العروض",
+    "is_active": true,
+    "code": "SHOW-COORDINATION",
+    "slug": "show-coordination",
+    "description_en": null,
+    "description_ar": null,
+    "category_id": "3d36e400-2a6a-4e5b-a569-000000000001"
+  },
+  "response": {
+    "name_en": "Show Coordination",
+    "name_ar": "تنسيق العروض",
+    "is_active": true,
+    "code": "SHOW-COORDINATION",
+    "slug": "show-coordination",
+    "description_en": null,
+    "description_ar": null,
+    "category_id": "3d36e400-2a6a-4e5b-a569-000000000001",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000006",
+    "row_version": 1,
+    "is_deleted": false,
+    "sort_order": 3,
+    "related_name_en": "Event Production",
+    "related_name_ar": "إنتاج الفعاليات"
+  }
+}
+```
+
+**create_roles_1** — `POST /api/v1/taxonomy/roles` → HTTP 201
+
+```json
+{
+  "request": {
+    "name_en": "AV Technician",
+    "name_ar": "فني الصوت والصورة",
+    "is_active": true,
+    "profile_code": "AVT-101",
+    "slug": "av-technician",
+    "description_en": "Set up and operate sound and video systems for live events.",
+    "description_ar": "إعداد وتشغيل أنظمة الصوت والصورة للفعاليات المباشرة.",
+    "subcategory_id": "3d36e400-2a6a-4e5b-a569-000000000004",
+    "credential_check_en": null,
+    "credential_check_ar": null,
+    "typical_shift_en": "Afternoon setup through evening teardown.",
+    "typical_shift_ar": "من التجهيز بعد الظهر حتى التفكيك مساءً.",
+    "portfolio_note_en": null,
+    "portfolio_note_ar": null,
+    "equipment_note_en": "A headset and test monitor are provided on site.",
+    "equipment_note_ar": "تتوفر سماعة وشاشة اختبار في الموقع.",
+    "physical_demands_en": null,
+    "physical_demands_ar": null
+  },
+  "response": {
+    "name_en": "AV Technician",
+    "name_ar": "فني الصوت والصورة",
+    "is_active": true,
+    "profile_code": "AVT-101",
+    "slug": "av-technician",
+    "description_en": "Set up and operate sound and video systems for live events.",
+    "description_ar": "إعداد وتشغيل أنظمة الصوت والصورة للفعاليات المباشرة.",
+    "subcategory_id": "3d36e400-2a6a-4e5b-a569-000000000004",
+    "credential_check_en": null,
+    "credential_check_ar": null,
+    "typical_shift_en": "Afternoon setup through evening teardown.",
+    "typical_shift_ar": "من التجهيز بعد الظهر حتى التفكيك مساءً.",
+    "portfolio_note_en": null,
+    "portfolio_note_ar": null,
+    "equipment_note_en": "A headset and test monitor are provided on site.",
+    "equipment_note_ar": "تتوفر سماعة وشاشة اختبار في الموقع.",
+    "physical_demands_en": null,
+    "physical_demands_ar": null,
+    "id": "3d36e400-2a6a-4e5b-a569-000000000007",
+    "row_version": 1,
+    "is_deleted": false,
+    "sort_order": 1,
+    "related_name_en": "Technical Production",
+    "related_name_ar": "الإنتاج التقني"
+  }
+}
+```
+
+**create_roles_2** — `POST /api/v1/taxonomy/roles` → HTTP 201
+
+```json
+{
+  "request": {
+    "name_en": "Lighting Technician",
+    "name_ar": "فني الإضاءة",
+    "is_active": true,
+    "profile_code": "LGT-102",
+    "slug": "lighting-technician",
+    "description_en": null,
+    "description_ar": null,
+    "subcategory_id": "3d36e400-2a6a-4e5b-a569-000000000004",
+    "credential_check_en": null,
+    "credential_check_ar": null,
+    "typical_shift_en": null,
+    "typical_shift_ar": null,
+    "portfolio_note_en": null,
+    "portfolio_note_ar": null,
+    "equipment_note_en": null,
+    "equipment_note_ar": null,
+    "physical_demands_en": null,
+    "physical_demands_ar": null
+  },
+  "response": {
+    "name_en": "Lighting Technician",
+    "name_ar": "فني الإضاءة",
+    "is_active": true,
+    "profile_code": "LGT-102",
+    "slug": "lighting-technician",
+    "description_en": null,
+    "description_ar": null,
+    "subcategory_id": "3d36e400-2a6a-4e5b-a569-000000000004",
+    "credential_check_en": null,
+    "credential_check_ar": null,
+    "typical_shift_en": null,
+    "typical_shift_ar": null,
+    "portfolio_note_en": null,
+    "portfolio_note_ar": null,
+    "equipment_note_en": null,
+    "equipment_note_ar": null,
+    "physical_demands_en": null,
+    "physical_demands_ar": null,
+    "id": "3d36e400-2a6a-4e5b-a569-000000000008",
+    "row_version": 1,
+    "is_deleted": false,
+    "sort_order": 2,
+    "related_name_en": "Technical Production",
+    "related_name_ar": "الإنتاج التقني"
+  }
+}
+```
+
+**create_roles_3** — `POST /api/v1/taxonomy/roles` → HTTP 201
+
+```json
+{
+  "request": {
+    "name_en": "Sound Engineer",
+    "name_ar": "مهندس الصوت",
+    "is_active": true,
+    "profile_code": "SND-103",
+    "slug": "sound-engineer",
+    "description_en": null,
+    "description_ar": null,
+    "subcategory_id": "3d36e400-2a6a-4e5b-a569-000000000004",
+    "credential_check_en": null,
+    "credential_check_ar": null,
+    "typical_shift_en": null,
+    "typical_shift_ar": null,
+    "portfolio_note_en": null,
+    "portfolio_note_ar": null,
+    "equipment_note_en": null,
+    "equipment_note_ar": null,
+    "physical_demands_en": null,
+    "physical_demands_ar": null
+  },
+  "response": {
+    "name_en": "Sound Engineer",
+    "name_ar": "مهندس الصوت",
+    "is_active": true,
+    "profile_code": "SND-103",
+    "slug": "sound-engineer",
+    "description_en": null,
+    "description_ar": null,
+    "subcategory_id": "3d36e400-2a6a-4e5b-a569-000000000004",
+    "credential_check_en": null,
+    "credential_check_ar": null,
+    "typical_shift_en": null,
+    "typical_shift_ar": null,
+    "portfolio_note_en": null,
+    "portfolio_note_ar": null,
+    "equipment_note_en": null,
+    "equipment_note_ar": null,
+    "physical_demands_en": null,
+    "physical_demands_ar": null,
+    "id": "3d36e400-2a6a-4e5b-a569-000000000009",
+    "row_version": 1,
+    "is_deleted": false,
+    "sort_order": 3,
+    "related_name_en": "Technical Production",
+    "related_name_ar": "الإنتاج التقني"
+  }
+}
+```
+
+**create_skills_1** — `POST /api/v1/taxonomy/skills` → HTTP 201
+
+```json
+{
+  "request": {
+    "name_en": "Audio troubleshooting",
+    "name_ar": "استكشاف أعطال الصوت",
+    "is_active": true,
+    "code": "AUDIO-TROUBLESHOOTING"
+  },
+  "response": {
+    "name_en": "Audio troubleshooting",
+    "name_ar": "استكشاف أعطال الصوت",
+    "is_active": true,
+    "code": "AUDIO-TROUBLESHOOTING",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000010",
+    "row_version": 1,
+    "is_deleted": false
+  }
+}
+```
+
+**create_skills_2** — `POST /api/v1/taxonomy/skills` → HTTP 201
+
+```json
+{
+  "request": {
+    "name_en": "Cable management",
+    "name_ar": "تنظيم الكابلات",
+    "is_active": true,
+    "code": "CABLE-MANAGEMENT"
+  },
+  "response": {
+    "name_en": "Cable management",
+    "name_ar": "تنظيم الكابلات",
+    "is_active": true,
+    "code": "CABLE-MANAGEMENT",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000011",
+    "row_version": 1,
+    "is_deleted": false
+  }
+}
+```
+
+**create_skills_3** — `POST /api/v1/taxonomy/skills` → HTTP 201
+
+```json
+{
+  "request": {
+    "name_en": "Signal routing",
+    "name_ar": "توجيه الإشارات",
+    "is_active": true,
+    "code": "SIGNAL-ROUTING"
+  },
+  "response": {
+    "name_en": "Signal routing",
+    "name_ar": "توجيه الإشارات",
+    "is_active": true,
+    "code": "SIGNAL-ROUTING",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000012",
+    "row_version": 1,
+    "is_deleted": false
+  }
+}
+```
+
+**create_tags_1** — `POST /api/v1/taxonomy/tags` → HTTP 201
+
+```json
+{
+  "request": {
+    "name_en": "Backstage",
+    "name_ar": "خلف الكواليس",
+    "is_active": true,
+    "code": "BACKSTAGE"
+  },
+  "response": {
+    "name_en": "Backstage",
+    "name_ar": "خلف الكواليس",
+    "is_active": true,
+    "code": "BACKSTAGE",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000013",
+    "row_version": 1,
+    "is_deleted": false
+  }
+}
+```
+
+**create_tags_2** — `POST /api/v1/taxonomy/tags` → HTTP 201
+
+```json
+{
+  "request": {
+    "name_en": "Indoor",
+    "name_ar": "داخلي",
+    "is_active": true,
+    "code": "INDOOR"
+  },
+  "response": {
+    "name_en": "Indoor",
+    "name_ar": "داخلي",
+    "is_active": true,
+    "code": "INDOOR",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000014",
+    "row_version": 1,
+    "is_deleted": false
+  }
+}
+```
+
+**create_tags_3** — `POST /api/v1/taxonomy/tags` → HTTP 201
+
+```json
+{
+  "request": {
+    "name_en": "Outdoor",
+    "name_ar": "خارجي",
+    "is_active": true,
+    "code": "OUTDOOR"
+  },
+  "response": {
+    "name_en": "Outdoor",
+    "name_ar": "خارجي",
+    "is_active": true,
+    "code": "OUTDOOR",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000015",
+    "row_version": 1,
+    "is_deleted": false
+  }
+}
+```
+
+**create_event_types_1** — `POST /api/v1/taxonomy/event-types` → HTTP 201
+
+```json
+{
+  "request": {
+    "name_en": "Conference",
+    "name_ar": "مؤتمر",
+    "is_active": true,
+    "code": "CONFERENCE"
+  },
+  "response": {
+    "name_en": "Conference",
+    "name_ar": "مؤتمر",
+    "is_active": true,
+    "code": "CONFERENCE",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000016",
+    "row_version": 1,
+    "is_deleted": false
+  }
+}
+```
+
+**create_event_types_2** — `POST /api/v1/taxonomy/event-types` → HTTP 201
+
+```json
+{
+  "request": {
+    "name_en": "Exhibition",
+    "name_ar": "معرض",
+    "is_active": true,
+    "code": "EXHIBITION"
+  },
+  "response": {
+    "name_en": "Exhibition",
+    "name_ar": "معرض",
+    "is_active": true,
+    "code": "EXHIBITION",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000017",
+    "row_version": 1,
+    "is_deleted": false
+  }
+}
+```
+
+**create_event_types_3** — `POST /api/v1/taxonomy/event-types` → HTTP 201
+
+```json
+{
+  "request": {
+    "name_en": "Festival",
+    "name_ar": "مهرجان",
+    "is_active": true,
+    "code": "FESTIVAL"
+  },
+  "response": {
+    "name_en": "Festival",
+    "name_ar": "مهرجان",
+    "is_active": true,
+    "code": "FESTIVAL",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000018",
+    "row_version": 1,
+    "is_deleted": false
+  }
+}
+```
+
+**create_engagement_types_1** — `POST /api/v1/taxonomy/engagement-types` → HTTP 201
+
+```json
+{
+  "request": {
+    "name_en": "Day shift",
+    "name_ar": "وردية نهارية",
+    "is_active": true,
+    "code": "DAY-SHIFT"
+  },
+  "response": {
+    "name_en": "Day shift",
+    "name_ar": "وردية نهارية",
+    "is_active": true,
+    "code": "DAY-SHIFT",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000019",
+    "row_version": 1,
+    "is_deleted": false
+  }
+}
+```
+
+**create_engagement_types_2** — `POST /api/v1/taxonomy/engagement-types` → HTTP 201
+
+```json
+{
+  "request": {
+    "name_en": "Multi-day contract",
+    "name_ar": "عقد متعدد الأيام",
+    "is_active": true,
+    "code": "MULTI-DAY-CONTRACT"
+  },
+  "response": {
+    "name_en": "Multi-day contract",
+    "name_ar": "عقد متعدد الأيام",
+    "is_active": true,
+    "code": "MULTI-DAY-CONTRACT",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000020",
+    "row_version": 1,
+    "is_deleted": false
+  }
+}
+```
+
+**create_engagement_types_3** — `POST /api/v1/taxonomy/engagement-types` → HTTP 201
+
+```json
+{
+  "request": {
+    "name_en": "Night shift",
+    "name_ar": "وردية ليلية",
+    "is_active": true,
+    "code": "NIGHT-SHIFT"
+  },
+  "response": {
+    "name_en": "Night shift",
+    "name_ar": "وردية ليلية",
+    "is_active": true,
+    "code": "NIGHT-SHIFT",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000021",
+    "row_version": 1,
+    "is_deleted": false
+  }
+}
+```
+
+**create_industries_1** — `POST /api/v1/taxonomy/industries` → HTTP 201
+
+```json
+{
+  "request": {
+    "name_en": "Events",
+    "name_ar": "الفعاليات",
+    "is_active": true,
+    "code": "EVENTS"
+  },
+  "response": {
+    "name_en": "Events",
+    "name_ar": "الفعاليات",
+    "is_active": true,
+    "code": "EVENTS",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000022",
+    "row_version": 1,
+    "is_deleted": false,
+    "sort_order": 1
+  }
+}
+```
+
+**create_industries_2** — `POST /api/v1/taxonomy/industries` → HTTP 201
+
+```json
+{
+  "request": {
+    "name_en": "Hospitality",
+    "name_ar": "الضيافة",
+    "is_active": true,
+    "code": "HOSPITALITY"
+  },
+  "response": {
+    "name_en": "Hospitality",
+    "name_ar": "الضيافة",
+    "is_active": true,
+    "code": "HOSPITALITY",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000023",
+    "row_version": 1,
+    "is_deleted": false,
+    "sort_order": 2
+  }
+}
+```
+
+**create_industries_3** — `POST /api/v1/taxonomy/industries` → HTTP 201
+
+```json
+{
+  "request": {
+    "name_en": "Media",
+    "name_ar": "الإعلام",
+    "is_active": true,
+    "code": "MEDIA"
+  },
+  "response": {
+    "name_en": "Media",
+    "name_ar": "الإعلام",
+    "is_active": true,
+    "code": "MEDIA",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000024",
+    "row_version": 1,
+    "is_deleted": false,
+    "sort_order": 3
+  }
+}
+```
+
+**create_credentials_1** — `POST /api/v1/taxonomy/credentials` → HTTP 201
+
+```json
+{
+  "request": {
+    "name_en": "Audio systems certificate",
+    "name_ar": "شهادة أنظمة الصوت",
+    "is_active": true,
+    "code": "AUDIO-SYSTEMS-CERTIFICATE"
+  },
+  "response": {
+    "name_en": "Audio systems certificate",
+    "name_ar": "شهادة أنظمة الصوت",
+    "is_active": true,
+    "code": "AUDIO-SYSTEMS-CERTIFICATE",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000025",
+    "row_version": 1,
+    "is_deleted": false,
+    "sort_order": 1
+  }
+}
+```
+
+**create_credentials_2** — `POST /api/v1/taxonomy/credentials` → HTTP 201
+
+```json
+{
+  "request": {
+    "name_en": "First aid certificate",
+    "name_ar": "شهادة الإسعافات الأولية",
+    "is_active": true,
+    "code": "FIRST-AID-CERTIFICATE"
+  },
+  "response": {
+    "name_en": "First aid certificate",
+    "name_ar": "شهادة الإسعافات الأولية",
+    "is_active": true,
+    "code": "FIRST-AID-CERTIFICATE",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000026",
+    "row_version": 1,
+    "is_deleted": false,
+    "sort_order": 2
+  }
+}
+```
+
+**create_credentials_3** — `POST /api/v1/taxonomy/credentials` → HTTP 201
+
+```json
+{
+  "request": {
+    "name_en": "Stage safety certificate",
+    "name_ar": "شهادة سلامة المسرح",
+    "is_active": true,
+    "code": "STAGE-SAFETY-CERTIFICATE"
+  },
+  "response": {
+    "name_en": "Stage safety certificate",
+    "name_ar": "شهادة سلامة المسرح",
+    "is_active": true,
+    "code": "STAGE-SAFETY-CERTIFICATE",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000027",
+    "row_version": 1,
+    "is_deleted": false,
+    "sort_order": 3
+  }
+}
+```
+
+</details>
+
+<details>
+<summary>02 link av technician (10 exchanges)</summary>
+
+**attach_aliases_1** — `POST /api/v1/taxonomy/roles/3d36e400-2a6a-4e5b-a569-000000000007/aliases` → HTTP 201
+
+```json
+{
+  "request": {
+    "locale": "ar",
+    "alias_term": "فني سمعيات ومرئيات"
+  },
+  "response": {
+    "locale": "ar",
+    "alias_term": "فني سمعيات ومرئيات",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000028",
+    "row_version": 1,
+    "is_deleted": false
+  }
+}
+```
+
+**attach_aliases_2** — `POST /api/v1/taxonomy/roles/3d36e400-2a6a-4e5b-a569-000000000007/aliases` → HTTP 201
+
+```json
+{
+  "request": {
+    "locale": "en",
+    "alias_term": "Audio Visual Technician"
+  },
+  "response": {
+    "locale": "en",
+    "alias_term": "Audio Visual Technician",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000029",
+    "row_version": 1,
+    "is_deleted": false
+  }
+}
+```
+
+**attach_skills_1** — `POST /api/v1/taxonomy/roles/3d36e400-2a6a-4e5b-a569-000000000007/skills` → HTTP 201
+
+```json
+{
+  "request": {
+    "skill_id": "3d36e400-2a6a-4e5b-a569-000000000010",
+    "is_core": true
+  },
+  "response": {
+    "skill_id": "3d36e400-2a6a-4e5b-a569-000000000010",
+    "is_core": true,
+    "id": "3d36e400-2a6a-4e5b-a569-000000000030",
+    "row_version": 1,
+    "is_deleted": false,
+    "related_name_en": "Audio troubleshooting",
+    "related_name_ar": "استكشاف أعطال الصوت"
+  }
+}
+```
+
+**attach_skills_2** — `POST /api/v1/taxonomy/roles/3d36e400-2a6a-4e5b-a569-000000000007/skills` → HTTP 201
+
+```json
+{
+  "request": {
+    "skill_id": "3d36e400-2a6a-4e5b-a569-000000000011",
+    "is_core": false
+  },
+  "response": {
+    "skill_id": "3d36e400-2a6a-4e5b-a569-000000000011",
+    "is_core": false,
+    "id": "3d36e400-2a6a-4e5b-a569-000000000031",
+    "row_version": 1,
+    "is_deleted": false,
+    "related_name_en": "Cable management",
+    "related_name_ar": "تنظيم الكابلات"
+  }
+}
+```
+
+**attach_tags_1** — `POST /api/v1/taxonomy/roles/3d36e400-2a6a-4e5b-a569-000000000007/tags` → HTTP 201
+
+```json
+{
+  "request": {
+    "tag_id": "3d36e400-2a6a-4e5b-a569-000000000013"
+  },
+  "response": {
+    "tag_id": "3d36e400-2a6a-4e5b-a569-000000000013",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000032",
+    "row_version": 1,
+    "is_deleted": false,
+    "related_name_en": "Backstage",
+    "related_name_ar": "خلف الكواليس"
+  }
+}
+```
+
+**attach_tags_2** — `POST /api/v1/taxonomy/roles/3d36e400-2a6a-4e5b-a569-000000000007/tags` → HTTP 201
+
+```json
+{
+  "request": {
+    "tag_id": "3d36e400-2a6a-4e5b-a569-000000000014"
+  },
+  "response": {
+    "tag_id": "3d36e400-2a6a-4e5b-a569-000000000014",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000033",
+    "row_version": 1,
+    "is_deleted": false,
+    "related_name_en": "Indoor",
+    "related_name_ar": "داخلي"
+  }
+}
+```
+
+**attach_event_types_1** — `POST /api/v1/taxonomy/roles/3d36e400-2a6a-4e5b-a569-000000000007/event-types` → HTTP 201
+
+```json
+{
+  "request": {
+    "event_type_id": "3d36e400-2a6a-4e5b-a569-000000000016"
+  },
+  "response": {
+    "event_type_id": "3d36e400-2a6a-4e5b-a569-000000000016",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000034",
+    "row_version": 1,
+    "is_deleted": false,
+    "related_name_en": "Conference",
+    "related_name_ar": "مؤتمر"
+  }
+}
+```
+
+**attach_event_types_2** — `POST /api/v1/taxonomy/roles/3d36e400-2a6a-4e5b-a569-000000000007/event-types` → HTTP 201
+
+```json
+{
+  "request": {
+    "event_type_id": "3d36e400-2a6a-4e5b-a569-000000000017"
+  },
+  "response": {
+    "event_type_id": "3d36e400-2a6a-4e5b-a569-000000000017",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000035",
+    "row_version": 1,
+    "is_deleted": false,
+    "related_name_en": "Exhibition",
+    "related_name_ar": "معرض"
+  }
+}
+```
+
+**attach_engagement_types_1** — `POST /api/v1/taxonomy/roles/3d36e400-2a6a-4e5b-a569-000000000007/engagement-types` → HTTP 201
+
+```json
+{
+  "request": {
+    "engagement_type_id": "3d36e400-2a6a-4e5b-a569-000000000019"
+  },
+  "response": {
+    "engagement_type_id": "3d36e400-2a6a-4e5b-a569-000000000019",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000036",
+    "row_version": 1,
+    "is_deleted": false,
+    "related_name_en": "Day shift",
+    "related_name_ar": "وردية نهارية"
+  }
+}
+```
+
+**attach_engagement_types_2** — `POST /api/v1/taxonomy/roles/3d36e400-2a6a-4e5b-a569-000000000007/engagement-types` → HTTP 201
+
+```json
+{
+  "request": {
+    "engagement_type_id": "3d36e400-2a6a-4e5b-a569-000000000020"
+  },
+  "response": {
+    "engagement_type_id": "3d36e400-2a6a-4e5b-a569-000000000020",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000037",
+    "row_version": 1,
+    "is_deleted": false,
+    "related_name_en": "Multi-day contract",
+    "related_name_ar": "عقد متعدد الأيام"
+  }
+}
+```
+
+</details>
+
+<details>
+<summary>03 browse (17 exchanges)</summary>
+
+**browse_categories** — `GET /api/v1/taxonomy/categories` → HTTP 200
+
+```json
+{
+  "response": {
+    "categories": [
+      {
+        "name_en": "Event Production",
+        "name_ar": "إنتاج الفعاليات",
+        "is_active": true,
+        "code": "EVENT-PRODUCTION",
+        "slug": "event-production",
+        "description_en": null,
+        "description_ar": null,
+        "id": "3d36e400-2a6a-4e5b-a569-000000000001",
+        "sort_order": 1
+      },
+      {
+        "name_en": "Guest Services",
+        "name_ar": "خدمات الضيوف",
+        "is_active": true,
+        "code": "GUEST-SERVICES",
+        "slug": "guest-services",
+        "description_en": null,
+        "description_ar": null,
+        "id": "3d36e400-2a6a-4e5b-a569-000000000002",
+        "sort_order": 2
+      },
+      {
+        "name_en": "Venue Operations",
+        "name_ar": "عمليات الموقع",
+        "is_active": true,
+        "code": "VENUE-OPERATIONS",
+        "slug": "venue-operations",
+        "description_en": null,
+        "description_ar": null,
+        "id": "3d36e400-2a6a-4e5b-a569-000000000003",
+        "sort_order": 3
+      }
+    ]
+  }
+}
+```
+
+**browse_subcategories** — `GET /api/v1/taxonomy/subcategories?category_id=3d36e400-2a6a-4e5b-a569-000000000001` → HTTP 200
+
+```json
+{
+  "response": {
+    "subcategories": [
+      {
+        "name_en": "Technical Production",
+        "name_ar": "الإنتاج التقني",
+        "is_active": true,
+        "code": "TECHNICAL-PRODUCTION",
+        "slug": "technical-production",
+        "description_en": null,
+        "description_ar": null,
+        "category_id": "3d36e400-2a6a-4e5b-a569-000000000001",
+        "id": "3d36e400-2a6a-4e5b-a569-000000000004",
+        "sort_order": 1
+      },
+      {
+        "name_en": "Stage Operations",
+        "name_ar": "عمليات المسرح",
+        "is_active": true,
+        "code": "STAGE-OPERATIONS",
+        "slug": "stage-operations",
+        "description_en": null,
+        "description_ar": null,
+        "category_id": "3d36e400-2a6a-4e5b-a569-000000000001",
+        "id": "3d36e400-2a6a-4e5b-a569-000000000005",
+        "sort_order": 2
+      },
+      {
+        "name_en": "Show Coordination",
+        "name_ar": "تنسيق العروض",
+        "is_active": true,
+        "code": "SHOW-COORDINATION",
+        "slug": "show-coordination",
+        "description_en": null,
+        "description_ar": null,
+        "category_id": "3d36e400-2a6a-4e5b-a569-000000000001",
+        "id": "3d36e400-2a6a-4e5b-a569-000000000006",
+        "sort_order": 3
+      }
+    ]
+  }
+}
+```
+
+**browse_roles** — `GET /api/v1/taxonomy/roles?subcategory_id=3d36e400-2a6a-4e5b-a569-000000000004` → HTTP 200
+
+```json
+{
+  "response": {
+    "pagination": {
+      "page": 1,
+      "page_size": 20,
+      "total_items": 3,
+      "total_pages": 1,
+      "has_next": false,
+      "has_previous": false
+    },
+    "items": [
+      {
+        "id": "3d36e400-2a6a-4e5b-a569-000000000007",
+        "name_en": "AV Technician",
+        "name_ar": "فني الصوت والصورة",
+        "is_active": true,
+        "subcategory_id": "3d36e400-2a6a-4e5b-a569-000000000004",
+        "profile_code": "AVT-101",
+        "slug": "av-technician",
+        "description_en": "Set up and operate sound and video systems for live events.",
+        "description_ar": "إعداد وتشغيل أنظمة الصوت والصورة للفعاليات المباشرة.",
+        "sort_order": 1,
+        "category_name_en": "Event Production",
+        "category_name_ar": "إنتاج الفعاليات",
+        "subcategory_name_en": "Technical Production",
+        "subcategory_name_ar": "الإنتاج التقني"
+      },
+      {
+        "id": "3d36e400-2a6a-4e5b-a569-000000000008",
+        "name_en": "Lighting Technician",
+        "name_ar": "فني الإضاءة",
+        "is_active": true,
+        "subcategory_id": "3d36e400-2a6a-4e5b-a569-000000000004",
+        "profile_code": "LGT-102",
+        "slug": "lighting-technician",
+        "description_en": null,
+        "description_ar": null,
+        "sort_order": 2,
+        "category_name_en": "Event Production",
+        "category_name_ar": "إنتاج الفعاليات",
+        "subcategory_name_en": "Technical Production",
+        "subcategory_name_ar": "الإنتاج التقني"
+      },
+      {
+        "id": "3d36e400-2a6a-4e5b-a569-000000000009",
+        "name_en": "Sound Engineer",
+        "name_ar": "مهندس الصوت",
+        "is_active": true,
+        "subcategory_id": "3d36e400-2a6a-4e5b-a569-000000000004",
+        "profile_code": "SND-103",
+        "slug": "sound-engineer",
+        "description_en": null,
+        "description_ar": null,
+        "sort_order": 3,
+        "category_name_en": "Event Production",
+        "category_name_ar": "إنتاج الفعاليات",
+        "subcategory_name_en": "Technical Production",
+        "subcategory_name_ar": "الإنتاج التقني"
+      }
+    ]
+  }
+}
+```
+
+**browse_skills** — `GET /api/v1/taxonomy/skills` → HTTP 200
+
+```json
+{
+  "response": {
+    "skills": [
+      {
+        "id": "3d36e400-2a6a-4e5b-a569-000000000010",
+        "name_en": "Audio troubleshooting",
+        "name_ar": "استكشاف أعطال الصوت",
+        "is_active": true,
+        "code": "AUDIO-TROUBLESHOOTING"
+      },
+      {
+        "id": "3d36e400-2a6a-4e5b-a569-000000000011",
+        "name_en": "Cable management",
+        "name_ar": "تنظيم الكابلات",
+        "is_active": true,
+        "code": "CABLE-MANAGEMENT"
+      },
+      {
+        "id": "3d36e400-2a6a-4e5b-a569-000000000012",
+        "name_en": "Signal routing",
+        "name_ar": "توجيه الإشارات",
+        "is_active": true,
+        "code": "SIGNAL-ROUTING"
+      }
+    ]
+  }
+}
+```
+
+**browse_tags** — `GET /api/v1/taxonomy/tags` → HTTP 200
+
+```json
+{
+  "response": {
+    "tags": [
+      {
+        "id": "3d36e400-2a6a-4e5b-a569-000000000013",
+        "name_en": "Backstage",
+        "name_ar": "خلف الكواليس",
+        "is_active": true,
+        "code": "BACKSTAGE"
+      },
+      {
+        "id": "3d36e400-2a6a-4e5b-a569-000000000014",
+        "name_en": "Indoor",
+        "name_ar": "داخلي",
+        "is_active": true,
+        "code": "INDOOR"
+      },
+      {
+        "id": "3d36e400-2a6a-4e5b-a569-000000000015",
+        "name_en": "Outdoor",
+        "name_ar": "خارجي",
+        "is_active": true,
+        "code": "OUTDOOR"
+      }
+    ]
+  }
+}
+```
+
+**browse_event_types** — `GET /api/v1/taxonomy/event-types` → HTTP 200
+
+```json
+{
+  "response": {
+    "event_types": [
+      {
+        "id": "3d36e400-2a6a-4e5b-a569-000000000016",
+        "name_en": "Conference",
+        "name_ar": "مؤتمر",
+        "is_active": true,
+        "code": "CONFERENCE"
+      },
+      {
+        "id": "3d36e400-2a6a-4e5b-a569-000000000017",
+        "name_en": "Exhibition",
+        "name_ar": "معرض",
+        "is_active": true,
+        "code": "EXHIBITION"
+      },
+      {
+        "id": "3d36e400-2a6a-4e5b-a569-000000000018",
+        "name_en": "Festival",
+        "name_ar": "مهرجان",
+        "is_active": true,
+        "code": "FESTIVAL"
+      }
+    ]
+  }
+}
+```
+
+**browse_engagement_types** — `GET /api/v1/taxonomy/engagement-types` → HTTP 200
+
+```json
+{
+  "response": {
+    "engagement_types": [
+      {
+        "id": "3d36e400-2a6a-4e5b-a569-000000000019",
+        "name_en": "Day shift",
+        "name_ar": "وردية نهارية",
+        "is_active": true,
+        "code": "DAY-SHIFT"
+      },
+      {
+        "id": "3d36e400-2a6a-4e5b-a569-000000000020",
+        "name_en": "Multi-day contract",
+        "name_ar": "عقد متعدد الأيام",
+        "is_active": true,
+        "code": "MULTI-DAY-CONTRACT"
+      },
+      {
+        "id": "3d36e400-2a6a-4e5b-a569-000000000021",
+        "name_en": "Night shift",
+        "name_ar": "وردية ليلية",
+        "is_active": true,
+        "code": "NIGHT-SHIFT"
+      }
+    ]
+  }
+}
+```
+
+**browse_industries** — `GET /api/v1/taxonomy/industries` → HTTP 200
+
+```json
+{
+  "response": [
+    {
+      "id": "3d36e400-2a6a-4e5b-a569-000000000022",
+      "name_en": "Events",
+      "name_ar": "الفعاليات",
+      "is_active": true,
+      "code": "EVENTS",
+      "sort_order": 1
+    },
+    {
+      "id": "3d36e400-2a6a-4e5b-a569-000000000023",
+      "name_en": "Hospitality",
+      "name_ar": "الضيافة",
+      "is_active": true,
+      "code": "HOSPITALITY",
+      "sort_order": 2
+    },
+    {
+      "id": "3d36e400-2a6a-4e5b-a569-000000000024",
+      "name_en": "Media",
+      "name_ar": "الإعلام",
+      "is_active": true,
+      "code": "MEDIA",
+      "sort_order": 3
+    }
+  ]
+}
+```
+
+**browse_credentials** — `GET /api/v1/taxonomy/credentials` → HTTP 200
+
+```json
+{
+  "response": [
+    {
+      "id": "3d36e400-2a6a-4e5b-a569-000000000025",
+      "name_en": "Audio systems certificate",
+      "name_ar": "شهادة أنظمة الصوت",
+      "is_active": true,
+      "code": "AUDIO-SYSTEMS-CERTIFICATE",
+      "sort_order": 1
+    },
+    {
+      "id": "3d36e400-2a6a-4e5b-a569-000000000026",
+      "name_en": "First aid certificate",
+      "name_ar": "شهادة الإسعافات الأولية",
+      "is_active": true,
+      "code": "FIRST-AID-CERTIFICATE",
+      "sort_order": 2
+    },
+    {
+      "id": "3d36e400-2a6a-4e5b-a569-000000000027",
+      "name_en": "Stage safety certificate",
+      "name_ar": "شهادة سلامة المسرح",
+      "is_active": true,
+      "code": "STAGE-SAFETY-CERTIFICATE",
+      "sort_order": 3
+    }
+  ]
+}
+```
+
+**linked_aliases** — `GET /api/v1/taxonomy/roles/3d36e400-2a6a-4e5b-a569-000000000007/aliases` → HTTP 200
+
+```json
+{
+  "response": [
+    {
+      "locale": "ar",
+      "alias_term": "فني سمعيات ومرئيات",
+      "id": "3d36e400-2a6a-4e5b-a569-000000000028",
+      "row_version": 1,
+      "is_deleted": false
+    },
+    {
+      "locale": "en",
+      "alias_term": "Audio Visual Technician",
+      "id": "3d36e400-2a6a-4e5b-a569-000000000029",
+      "row_version": 1,
+      "is_deleted": false
+    }
+  ]
+}
+```
+
+**linked_skills** — `GET /api/v1/taxonomy/roles/3d36e400-2a6a-4e5b-a569-000000000007/skills` → HTTP 200
+
+```json
+{
+  "response": [
+    {
+      "skill_id": "3d36e400-2a6a-4e5b-a569-000000000010",
+      "is_core": true,
+      "id": "3d36e400-2a6a-4e5b-a569-000000000030",
+      "row_version": 1,
+      "is_deleted": false,
+      "related_name_en": "Audio troubleshooting",
+      "related_name_ar": "استكشاف أعطال الصوت"
+    },
+    {
+      "skill_id": "3d36e400-2a6a-4e5b-a569-000000000011",
+      "is_core": false,
+      "id": "3d36e400-2a6a-4e5b-a569-000000000031",
+      "row_version": 1,
+      "is_deleted": false,
+      "related_name_en": "Cable management",
+      "related_name_ar": "تنظيم الكابلات"
+    }
+  ]
+}
+```
+
+**linked_tags** — `GET /api/v1/taxonomy/roles/3d36e400-2a6a-4e5b-a569-000000000007/tags` → HTTP 200
+
+```json
+{
+  "response": [
+    {
+      "tag_id": "3d36e400-2a6a-4e5b-a569-000000000013",
+      "id": "3d36e400-2a6a-4e5b-a569-000000000032",
+      "row_version": 1,
+      "is_deleted": false,
+      "related_name_en": "Backstage",
+      "related_name_ar": "خلف الكواليس"
+    },
+    {
+      "tag_id": "3d36e400-2a6a-4e5b-a569-000000000014",
+      "id": "3d36e400-2a6a-4e5b-a569-000000000033",
+      "row_version": 1,
+      "is_deleted": false,
+      "related_name_en": "Indoor",
+      "related_name_ar": "داخلي"
+    }
+  ]
+}
+```
+
+**linked_event_types** — `GET /api/v1/taxonomy/roles/3d36e400-2a6a-4e5b-a569-000000000007/event-types` → HTTP 200
+
+```json
+{
+  "response": [
+    {
+      "event_type_id": "3d36e400-2a6a-4e5b-a569-000000000016",
+      "id": "3d36e400-2a6a-4e5b-a569-000000000034",
+      "row_version": 1,
+      "is_deleted": false,
+      "related_name_en": "Conference",
+      "related_name_ar": "مؤتمر"
+    },
+    {
+      "event_type_id": "3d36e400-2a6a-4e5b-a569-000000000017",
+      "id": "3d36e400-2a6a-4e5b-a569-000000000035",
+      "row_version": 1,
+      "is_deleted": false,
+      "related_name_en": "Exhibition",
+      "related_name_ar": "معرض"
+    }
+  ]
+}
+```
+
+**linked_engagement_types** — `GET /api/v1/taxonomy/roles/3d36e400-2a6a-4e5b-a569-000000000007/engagement-types` → HTTP 200
+
+```json
+{
+  "response": [
+    {
+      "engagement_type_id": "3d36e400-2a6a-4e5b-a569-000000000019",
+      "id": "3d36e400-2a6a-4e5b-a569-000000000036",
+      "row_version": 1,
+      "is_deleted": false,
+      "related_name_en": "Day shift",
+      "related_name_ar": "وردية نهارية"
+    },
+    {
+      "engagement_type_id": "3d36e400-2a6a-4e5b-a569-000000000020",
+      "id": "3d36e400-2a6a-4e5b-a569-000000000037",
+      "row_version": 1,
+      "is_deleted": false,
+      "related_name_en": "Multi-day contract",
+      "related_name_ar": "عقد متعدد الأيام"
+    }
+  ]
+}
+```
+
+**public_role_detail** — `GET /api/v1/taxonomy/roles/3d36e400-2a6a-4e5b-a569-000000000007` → HTTP 200
+
+```json
+{
+  "response": {
+    "id": "3d36e400-2a6a-4e5b-a569-000000000007",
+    "name_en": "AV Technician",
+    "name_ar": "فني الصوت والصورة",
+    "is_active": true,
+    "subcategory_id": "3d36e400-2a6a-4e5b-a569-000000000004",
+    "profile_code": "AVT-101",
+    "slug": "av-technician",
+    "description_en": "Set up and operate sound and video systems for live events.",
+    "description_ar": "إعداد وتشغيل أنظمة الصوت والصورة للفعاليات المباشرة.",
+    "sort_order": 1,
+    "category_name_en": "Event Production",
+    "category_name_ar": "إنتاج الفعاليات",
+    "subcategory_name_en": "Technical Production",
+    "subcategory_name_ar": "الإنتاج التقني",
+    "credential_check_en": null,
+    "credential_check_ar": null,
+    "typical_shift_en": "Afternoon setup through evening teardown.",
+    "typical_shift_ar": "من التجهيز بعد الظهر حتى التفكيك مساءً.",
+    "portfolio_note_en": null,
+    "portfolio_note_ar": null,
+    "equipment_note_en": "A headset and test monitor are provided on site.",
+    "equipment_note_ar": "تتوفر سماعة وشاشة اختبار في الموقع.",
+    "physical_demands_en": null,
+    "physical_demands_ar": null,
+    "aliases": [
+      {
+        "id": "3d36e400-2a6a-4e5b-a569-000000000028",
+        "locale": "ar",
+        "alias_term": "فني سمعيات ومرئيات"
+      },
+      {
+        "id": "3d36e400-2a6a-4e5b-a569-000000000029",
+        "locale": "en",
+        "alias_term": "Audio Visual Technician"
+      }
+    ],
+    "skills": [
+      {
+        "id": "3d36e400-2a6a-4e5b-a569-000000000010",
+        "name_en": "Audio troubleshooting",
+        "name_ar": "استكشاف أعطال الصوت",
+        "is_active": true,
+        "code": "AUDIO-TROUBLESHOOTING",
+        "is_core": true
+      },
+      {
+        "id": "3d36e400-2a6a-4e5b-a569-000000000011",
+        "name_en": "Cable management",
+        "name_ar": "تنظيم الكابلات",
+        "is_active": true,
+        "code": "CABLE-MANAGEMENT",
+        "is_core": false
+      }
+    ],
+    "tags": [
+      {
+        "id": "3d36e400-2a6a-4e5b-a569-000000000013",
+        "name_en": "Backstage",
+        "name_ar": "خلف الكواليس",
+        "is_active": true,
+        "code": "BACKSTAGE"
+      },
+      {
+        "id": "3d36e400-2a6a-4e5b-a569-000000000014",
+        "name_en": "Indoor",
+        "name_ar": "داخلي",
+        "is_active": true,
+        "code": "INDOOR"
+      }
+    ],
+    "event_types": [
+      {
+        "id": "3d36e400-2a6a-4e5b-a569-000000000016",
+        "name_en": "Conference",
+        "name_ar": "مؤتمر",
+        "is_active": true,
+        "code": "CONFERENCE"
+      },
+      {
+        "id": "3d36e400-2a6a-4e5b-a569-000000000017",
+        "name_en": "Exhibition",
+        "name_ar": "معرض",
+        "is_active": true,
+        "code": "EXHIBITION"
+      }
+    ],
+    "engagement_types": [
+      {
+        "id": "3d36e400-2a6a-4e5b-a569-000000000019",
+        "name_en": "Day shift",
+        "name_ar": "وردية نهارية",
+        "is_active": true,
+        "code": "DAY-SHIFT"
+      },
+      {
+        "id": "3d36e400-2a6a-4e5b-a569-000000000020",
+        "name_en": "Multi-day contract",
+        "name_ar": "عقد متعدد الأيام",
+        "is_active": true,
+        "code": "MULTI-DAY-CONTRACT"
+      }
+    ]
+  }
+}
+```
+
+**search_alias** — `GET /api/v1/taxonomy/roles?search=Audio%20Visual%20Technician&skill_id=3d36e400-2a6a-4e5b-a569-000000000010` → HTTP 200
+
+```json
+{
+  "response": {
+    "pagination": {
+      "page": 1,
+      "page_size": 20,
+      "total_items": 1,
+      "total_pages": 1,
+      "has_next": false,
+      "has_previous": false
+    },
+    "items": [
+      {
+        "id": "3d36e400-2a6a-4e5b-a569-000000000007",
+        "name_en": "AV Technician",
+        "name_ar": "فني الصوت والصورة",
+        "is_active": true,
+        "subcategory_id": "3d36e400-2a6a-4e5b-a569-000000000004",
+        "profile_code": "AVT-101",
+        "slug": "av-technician",
+        "description_en": "Set up and operate sound and video systems for live events.",
+        "description_ar": "إعداد وتشغيل أنظمة الصوت والصورة للفعاليات المباشرة.",
+        "sort_order": 1,
+        "category_name_en": "Event Production",
+        "category_name_ar": "إنتاج الفعاليات",
+        "subcategory_name_en": "Technical Production",
+        "subcategory_name_ar": "الإنتاج التقني"
+      }
+    ]
+  }
+}
+```
+
+**core_skills** — `GET /api/v1/taxonomy/skills?role_id=3d36e400-2a6a-4e5b-a569-000000000007&is_core=true` → HTTP 200
+
+```json
+{
+  "response": {
+    "skills": [
+      {
+        "id": "3d36e400-2a6a-4e5b-a569-000000000010",
+        "name_en": "Audio troubleshooting",
+        "name_ar": "استكشاف أعطال الصوت",
+        "is_active": true,
+        "code": "AUDIO-TROUBLESHOOTING"
+      }
+    ]
+  }
+}
+```
+
+</details>
+
+<details>
+<summary>04 independent edits catalogues (25 exchanges)</summary>
+
+**inspect_categories** — `GET /api/v1/taxonomy/management/categories/3d36e400-2a6a-4e5b-a569-000000000001` → HTTP 200
+
+```json
+{
+  "response": {
+    "name_en": "Event Production",
+    "name_ar": "إنتاج الفعاليات",
+    "is_active": true,
+    "code": "EVENT-PRODUCTION",
+    "slug": "event-production",
+    "description_en": null,
+    "description_ar": null,
+    "id": "3d36e400-2a6a-4e5b-a569-000000000001",
+    "row_version": 1,
+    "is_deleted": false,
+    "sort_order": 1
+  }
+}
+```
+
+**edit_categories** — `PATCH /api/v1/taxonomy/categories/3d36e400-2a6a-4e5b-a569-000000000001` → HTTP 200
+
+```json
+{
+  "request": {
+    "row_version": 1,
+    "is_active": false
+  },
+  "response": {
+    "name_en": "Event Production",
+    "name_ar": "إنتاج الفعاليات",
+    "is_active": false,
+    "code": "EVENT-PRODUCTION",
+    "slug": "event-production",
+    "description_en": null,
+    "description_ar": null,
+    "id": "3d36e400-2a6a-4e5b-a569-000000000001",
+    "row_version": 2,
+    "is_deleted": false,
+    "sort_order": 1
+  }
+}
+```
+
+**reactivate_categories** — `PATCH /api/v1/taxonomy/categories/3d36e400-2a6a-4e5b-a569-000000000001` → HTTP 200
+
+```json
+{
+  "request": {
+    "row_version": 2,
+    "is_active": true
+  },
+  "response": {
+    "name_en": "Event Production",
+    "name_ar": "إنتاج الفعاليات",
+    "is_active": true,
+    "code": "EVENT-PRODUCTION",
+    "slug": "event-production",
+    "description_en": null,
+    "description_ar": null,
+    "id": "3d36e400-2a6a-4e5b-a569-000000000001",
+    "row_version": 3,
+    "is_deleted": false,
+    "sort_order": 1
+  }
+}
+```
+
+**inspect_subcategories** — `GET /api/v1/taxonomy/management/subcategories/3d36e400-2a6a-4e5b-a569-000000000004` → HTTP 200
+
+```json
+{
+  "response": {
+    "name_en": "Technical Production",
+    "name_ar": "الإنتاج التقني",
+    "is_active": true,
+    "code": "TECHNICAL-PRODUCTION",
+    "slug": "technical-production",
+    "description_en": null,
+    "description_ar": null,
+    "category_id": "3d36e400-2a6a-4e5b-a569-000000000001",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000004",
+    "row_version": 1,
+    "is_deleted": false,
+    "sort_order": 1,
+    "related_name_en": "Event Production",
+    "related_name_ar": "إنتاج الفعاليات"
+  }
+}
+```
+
+**edit_subcategories** — `PATCH /api/v1/taxonomy/subcategories/3d36e400-2a6a-4e5b-a569-000000000004` → HTTP 200
+
+```json
+{
+  "request": {
+    "row_version": 1,
+    "category_id": "3d36e400-2a6a-4e5b-a569-000000000002"
+  },
+  "response": {
+    "name_en": "Technical Production",
+    "name_ar": "الإنتاج التقني",
+    "is_active": true,
+    "code": "TECHNICAL-PRODUCTION",
+    "slug": "technical-production",
+    "description_en": null,
+    "description_ar": null,
+    "category_id": "3d36e400-2a6a-4e5b-a569-000000000002",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000004",
+    "row_version": 2,
+    "is_deleted": false,
+    "sort_order": 1,
+    "related_name_en": "Guest Services",
+    "related_name_ar": "خدمات الضيوف"
+  }
+}
+```
+
+**inspect_roles** — `GET /api/v1/taxonomy/management/roles/3d36e400-2a6a-4e5b-a569-000000000007` → HTTP 200
+
+```json
+{
+  "response": {
+    "name_en": "AV Technician",
+    "name_ar": "فني الصوت والصورة",
+    "is_active": true,
+    "profile_code": "AVT-101",
+    "slug": "av-technician",
+    "description_en": "Set up and operate sound and video systems for live events.",
+    "description_ar": "إعداد وتشغيل أنظمة الصوت والصورة للفعاليات المباشرة.",
+    "subcategory_id": "3d36e400-2a6a-4e5b-a569-000000000004",
+    "credential_check_en": null,
+    "credential_check_ar": null,
+    "typical_shift_en": "Afternoon setup through evening teardown.",
+    "typical_shift_ar": "من التجهيز بعد الظهر حتى التفكيك مساءً.",
+    "portfolio_note_en": null,
+    "portfolio_note_ar": null,
+    "equipment_note_en": "A headset and test monitor are provided on site.",
+    "equipment_note_ar": "تتوفر سماعة وشاشة اختبار في الموقع.",
+    "physical_demands_en": null,
+    "physical_demands_ar": null,
+    "id": "3d36e400-2a6a-4e5b-a569-000000000007",
+    "row_version": 1,
+    "is_deleted": false,
+    "sort_order": 1,
+    "related_name_en": "Technical Production",
+    "related_name_ar": "الإنتاج التقني"
+  }
+}
+```
+
+**edit_roles** — `PATCH /api/v1/taxonomy/roles/3d36e400-2a6a-4e5b-a569-000000000007` → HTTP 200
+
+```json
+{
+  "request": {
+    "row_version": 1,
+    "subcategory_id": "3d36e400-2a6a-4e5b-a569-000000000005"
+  },
+  "response": {
+    "name_en": "AV Technician",
+    "name_ar": "فني الصوت والصورة",
+    "is_active": true,
+    "profile_code": "AVT-101",
+    "slug": "av-technician",
+    "description_en": "Set up and operate sound and video systems for live events.",
+    "description_ar": "إعداد وتشغيل أنظمة الصوت والصورة للفعاليات المباشرة.",
+    "subcategory_id": "3d36e400-2a6a-4e5b-a569-000000000005",
+    "credential_check_en": null,
+    "credential_check_ar": null,
+    "typical_shift_en": "Afternoon setup through evening teardown.",
+    "typical_shift_ar": "من التجهيز بعد الظهر حتى التفكيك مساءً.",
+    "portfolio_note_en": null,
+    "portfolio_note_ar": null,
+    "equipment_note_en": "A headset and test monitor are provided on site.",
+    "equipment_note_ar": "تتوفر سماعة وشاشة اختبار في الموقع.",
+    "physical_demands_en": null,
+    "physical_demands_ar": null,
+    "id": "3d36e400-2a6a-4e5b-a569-000000000007",
+    "row_version": 2,
+    "is_deleted": false,
+    "sort_order": 1,
+    "related_name_en": "Stage Operations",
+    "related_name_ar": "عمليات المسرح"
+  }
+}
+```
+
+**inspect_skills** — `GET /api/v1/taxonomy/management/skills/3d36e400-2a6a-4e5b-a569-000000000010` → HTTP 200
+
+```json
+{
+  "response": {
+    "name_en": "Audio troubleshooting",
+    "name_ar": "استكشاف أعطال الصوت",
+    "is_active": true,
+    "code": "AUDIO-TROUBLESHOOTING",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000010",
+    "row_version": 1,
+    "is_deleted": false
+  }
+}
+```
+
+**edit_skills** — `PATCH /api/v1/taxonomy/skills/3d36e400-2a6a-4e5b-a569-000000000010` → HTTP 200
+
+```json
+{
+  "request": {
+    "row_version": 1,
+    "is_active": false
+  },
+  "response": {
+    "name_en": "Audio troubleshooting",
+    "name_ar": "استكشاف أعطال الصوت",
+    "is_active": false,
+    "code": "AUDIO-TROUBLESHOOTING",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000010",
+    "row_version": 2,
+    "is_deleted": false
+  }
+}
+```
+
+**reactivate_skills** — `PATCH /api/v1/taxonomy/skills/3d36e400-2a6a-4e5b-a569-000000000010` → HTTP 200
+
+```json
+{
+  "request": {
+    "row_version": 2,
+    "is_active": true
+  },
+  "response": {
+    "name_en": "Audio troubleshooting",
+    "name_ar": "استكشاف أعطال الصوت",
+    "is_active": true,
+    "code": "AUDIO-TROUBLESHOOTING",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000010",
+    "row_version": 3,
+    "is_deleted": false
+  }
+}
+```
+
+**inspect_tags** — `GET /api/v1/taxonomy/management/tags/3d36e400-2a6a-4e5b-a569-000000000013` → HTTP 200
+
+```json
+{
+  "response": {
+    "name_en": "Backstage",
+    "name_ar": "خلف الكواليس",
+    "is_active": true,
+    "code": "BACKSTAGE",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000013",
+    "row_version": 1,
+    "is_deleted": false
+  }
+}
+```
+
+**edit_tags** — `PATCH /api/v1/taxonomy/tags/3d36e400-2a6a-4e5b-a569-000000000013` → HTTP 200
+
+```json
+{
+  "request": {
+    "row_version": 1,
+    "is_active": false
+  },
+  "response": {
+    "name_en": "Backstage",
+    "name_ar": "خلف الكواليس",
+    "is_active": false,
+    "code": "BACKSTAGE",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000013",
+    "row_version": 2,
+    "is_deleted": false
+  }
+}
+```
+
+**reactivate_tags** — `PATCH /api/v1/taxonomy/tags/3d36e400-2a6a-4e5b-a569-000000000013` → HTTP 200
+
+```json
+{
+  "request": {
+    "row_version": 2,
+    "is_active": true
+  },
+  "response": {
+    "name_en": "Backstage",
+    "name_ar": "خلف الكواليس",
+    "is_active": true,
+    "code": "BACKSTAGE",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000013",
+    "row_version": 3,
+    "is_deleted": false
+  }
+}
+```
+
+**inspect_event_types** — `GET /api/v1/taxonomy/management/event-types/3d36e400-2a6a-4e5b-a569-000000000016` → HTTP 200
+
+```json
+{
+  "response": {
+    "name_en": "Conference",
+    "name_ar": "مؤتمر",
+    "is_active": true,
+    "code": "CONFERENCE",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000016",
+    "row_version": 1,
+    "is_deleted": false
+  }
+}
+```
+
+**edit_event_types** — `PATCH /api/v1/taxonomy/event-types/3d36e400-2a6a-4e5b-a569-000000000016` → HTTP 200
+
+```json
+{
+  "request": {
+    "row_version": 1,
+    "is_active": false
+  },
+  "response": {
+    "name_en": "Conference",
+    "name_ar": "مؤتمر",
+    "is_active": false,
+    "code": "CONFERENCE",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000016",
+    "row_version": 2,
+    "is_deleted": false
+  }
+}
+```
+
+**reactivate_event_types** — `PATCH /api/v1/taxonomy/event-types/3d36e400-2a6a-4e5b-a569-000000000016` → HTTP 200
+
+```json
+{
+  "request": {
+    "row_version": 2,
+    "is_active": true
+  },
+  "response": {
+    "name_en": "Conference",
+    "name_ar": "مؤتمر",
+    "is_active": true,
+    "code": "CONFERENCE",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000016",
+    "row_version": 3,
+    "is_deleted": false
+  }
+}
+```
+
+**inspect_engagement_types** — `GET /api/v1/taxonomy/management/engagement-types/3d36e400-2a6a-4e5b-a569-000000000019` → HTTP 200
+
+```json
+{
+  "response": {
+    "name_en": "Day shift",
+    "name_ar": "وردية نهارية",
+    "is_active": true,
+    "code": "DAY-SHIFT",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000019",
+    "row_version": 1,
+    "is_deleted": false
+  }
+}
+```
+
+**edit_engagement_types** — `PATCH /api/v1/taxonomy/engagement-types/3d36e400-2a6a-4e5b-a569-000000000019` → HTTP 200
+
+```json
+{
+  "request": {
+    "row_version": 1,
+    "is_active": false
+  },
+  "response": {
+    "name_en": "Day shift",
+    "name_ar": "وردية نهارية",
+    "is_active": false,
+    "code": "DAY-SHIFT",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000019",
+    "row_version": 2,
+    "is_deleted": false
+  }
+}
+```
+
+**reactivate_engagement_types** — `PATCH /api/v1/taxonomy/engagement-types/3d36e400-2a6a-4e5b-a569-000000000019` → HTTP 200
+
+```json
+{
+  "request": {
+    "row_version": 2,
+    "is_active": true
+  },
+  "response": {
+    "name_en": "Day shift",
+    "name_ar": "وردية نهارية",
+    "is_active": true,
+    "code": "DAY-SHIFT",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000019",
+    "row_version": 3,
+    "is_deleted": false
+  }
+}
+```
+
+**inspect_industries** — `GET /api/v1/taxonomy/management/industries/3d36e400-2a6a-4e5b-a569-000000000022` → HTTP 200
+
+```json
+{
+  "response": {
+    "name_en": "Events",
+    "name_ar": "الفعاليات",
+    "is_active": true,
+    "code": "EVENTS",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000022",
+    "row_version": 1,
+    "is_deleted": false,
+    "sort_order": 1
+  }
+}
+```
+
+**edit_industries** — `PATCH /api/v1/taxonomy/industries/3d36e400-2a6a-4e5b-a569-000000000022` → HTTP 200
+
+```json
+{
+  "request": {
+    "row_version": 1,
+    "is_active": false
+  },
+  "response": {
+    "name_en": "Events",
+    "name_ar": "الفعاليات",
+    "is_active": false,
+    "code": "EVENTS",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000022",
+    "row_version": 2,
+    "is_deleted": false,
+    "sort_order": 1
+  }
+}
+```
+
+**reactivate_industries** — `PATCH /api/v1/taxonomy/industries/3d36e400-2a6a-4e5b-a569-000000000022` → HTTP 200
+
+```json
+{
+  "request": {
+    "row_version": 2,
+    "is_active": true
+  },
+  "response": {
+    "name_en": "Events",
+    "name_ar": "الفعاليات",
+    "is_active": true,
+    "code": "EVENTS",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000022",
+    "row_version": 3,
+    "is_deleted": false,
+    "sort_order": 1
+  }
+}
+```
+
+**inspect_credentials** — `GET /api/v1/taxonomy/management/credentials/3d36e400-2a6a-4e5b-a569-000000000025` → HTTP 200
+
+```json
+{
+  "response": {
+    "name_en": "Audio systems certificate",
+    "name_ar": "شهادة أنظمة الصوت",
+    "is_active": true,
+    "code": "AUDIO-SYSTEMS-CERTIFICATE",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000025",
+    "row_version": 1,
+    "is_deleted": false,
+    "sort_order": 1
+  }
+}
+```
+
+**edit_credentials** — `PATCH /api/v1/taxonomy/credentials/3d36e400-2a6a-4e5b-a569-000000000025` → HTTP 200
+
+```json
+{
+  "request": {
+    "row_version": 1,
+    "is_active": false
+  },
+  "response": {
+    "name_en": "Audio systems certificate",
+    "name_ar": "شهادة أنظمة الصوت",
+    "is_active": false,
+    "code": "AUDIO-SYSTEMS-CERTIFICATE",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000025",
+    "row_version": 2,
+    "is_deleted": false,
+    "sort_order": 1
+  }
+}
+```
+
+**reactivate_credentials** — `PATCH /api/v1/taxonomy/credentials/3d36e400-2a6a-4e5b-a569-000000000025` → HTTP 200
+
+```json
+{
+  "request": {
+    "row_version": 2,
+    "is_active": true
+  },
+  "response": {
+    "name_en": "Audio systems certificate",
+    "name_ar": "شهادة أنظمة الصوت",
+    "is_active": true,
+    "code": "AUDIO-SYSTEMS-CERTIFICATE",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000025",
+    "row_version": 3,
+    "is_deleted": false,
+    "sort_order": 1
+  }
+}
+```
+
+</details>
+
+<details>
+<summary>05 independent removals (14 exchanges)</summary>
+
+**remove_categories** — `DELETE /api/v1/taxonomy/categories/3d36e400-2a6a-4e5b-a569-000000000001?row_version=1` → HTTP 204
+
+Empty response body.
+
+**remove_subcategories** — `DELETE /api/v1/taxonomy/subcategories/3d36e400-2a6a-4e5b-a569-000000000004?row_version=1` → HTTP 204
+
+Empty response body.
+
+**remove_roles** — `DELETE /api/v1/taxonomy/roles/3d36e400-2a6a-4e5b-a569-000000000007?row_version=1` → HTTP 204
+
+Empty response body.
+
+**remove_skills** — `DELETE /api/v1/taxonomy/skills/3d36e400-2a6a-4e5b-a569-000000000010?row_version=1` → HTTP 204
+
+Empty response body.
+
+**remove_tags** — `DELETE /api/v1/taxonomy/tags/3d36e400-2a6a-4e5b-a569-000000000013?row_version=1` → HTTP 204
+
+Empty response body.
+
+**remove_event_types** — `DELETE /api/v1/taxonomy/event-types/3d36e400-2a6a-4e5b-a569-000000000016?row_version=1` → HTTP 204
+
+Empty response body.
+
+**remove_engagement_types** — `DELETE /api/v1/taxonomy/engagement-types/3d36e400-2a6a-4e5b-a569-000000000019?row_version=1` → HTTP 204
+
+Empty response body.
+
+**remove_industries** — `DELETE /api/v1/taxonomy/industries/3d36e400-2a6a-4e5b-a569-000000000022?row_version=1` → HTTP 204
+
+Empty response body.
+
+**remove_credentials** — `DELETE /api/v1/taxonomy/credentials/3d36e400-2a6a-4e5b-a569-000000000025?row_version=1` → HTTP 204
+
+Empty response body.
+
+**remove_link_aliases** — `DELETE /api/v1/taxonomy/roles/3d36e400-2a6a-4e5b-a569-000000000007/aliases/3d36e400-2a6a-4e5b-a569-000000000028?row_version=1` → HTTP 204
+
+Empty response body.
+
+**remove_link_skills** — `DELETE /api/v1/taxonomy/roles/3d36e400-2a6a-4e5b-a569-000000000007/skills/3d36e400-2a6a-4e5b-a569-000000000030?row_version=1` → HTTP 204
+
+Empty response body.
+
+**remove_link_tags** — `DELETE /api/v1/taxonomy/roles/3d36e400-2a6a-4e5b-a569-000000000007/tags/3d36e400-2a6a-4e5b-a569-000000000032?row_version=1` → HTTP 204
+
+Empty response body.
+
+**remove_link_event_types** — `DELETE /api/v1/taxonomy/roles/3d36e400-2a6a-4e5b-a569-000000000007/event-types/3d36e400-2a6a-4e5b-a569-000000000034?row_version=1` → HTTP 204
+
+Empty response body.
+
+**remove_link_engagement_types** — `DELETE /api/v1/taxonomy/roles/3d36e400-2a6a-4e5b-a569-000000000007/engagement-types/3d36e400-2a6a-4e5b-a569-000000000036?row_version=1` → HTTP 204
+
+Empty response body.
+
+</details>
+
+<details>
+<summary>04 independent edits role links (10 exchanges)</summary>
+
+**inspect_link_aliases** — `GET /api/v1/taxonomy/management/roles/3d36e400-2a6a-4e5b-a569-000000000007/aliases/3d36e400-2a6a-4e5b-a569-000000000028` → HTTP 200
+
+```json
+{
+  "response": {
+    "locale": "ar",
+    "alias_term": "فني سمعيات ومرئيات",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000028",
+    "row_version": 1,
+    "is_deleted": false
+  }
+}
+```
+
+**edit_link_aliases** — `PATCH /api/v1/taxonomy/roles/3d36e400-2a6a-4e5b-a569-000000000007/aliases/3d36e400-2a6a-4e5b-a569-000000000028` → HTTP 200
+
+```json
+{
+  "request": {
+    "row_version": 1,
+    "alias_term": "فني الصوت والفيديو"
+  },
+  "response": {
+    "locale": "ar",
+    "alias_term": "فني الصوت والفيديو",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000028",
+    "row_version": 2,
+    "is_deleted": false
+  }
+}
+```
+
+**inspect_link_skills** — `GET /api/v1/taxonomy/management/roles/3d36e400-2a6a-4e5b-a569-000000000007/skills/3d36e400-2a6a-4e5b-a569-000000000030` → HTTP 200
+
+```json
+{
+  "response": {
+    "skill_id": "3d36e400-2a6a-4e5b-a569-000000000010",
+    "is_core": true,
+    "id": "3d36e400-2a6a-4e5b-a569-000000000030",
+    "row_version": 1,
+    "is_deleted": false,
+    "related_name_en": "Audio troubleshooting",
+    "related_name_ar": "استكشاف أعطال الصوت"
+  }
+}
+```
+
+**edit_link_skills** — `PATCH /api/v1/taxonomy/roles/3d36e400-2a6a-4e5b-a569-000000000007/skills/3d36e400-2a6a-4e5b-a569-000000000030` → HTTP 200
+
+```json
+{
+  "request": {
+    "row_version": 1,
+    "is_core": false
+  },
+  "response": {
+    "skill_id": "3d36e400-2a6a-4e5b-a569-000000000010",
+    "is_core": false,
+    "id": "3d36e400-2a6a-4e5b-a569-000000000030",
+    "row_version": 2,
+    "is_deleted": false,
+    "related_name_en": "Audio troubleshooting",
+    "related_name_ar": "استكشاف أعطال الصوت"
+  }
+}
+```
+
+**inspect_link_tags** — `GET /api/v1/taxonomy/management/roles/3d36e400-2a6a-4e5b-a569-000000000007/tags/3d36e400-2a6a-4e5b-a569-000000000032` → HTTP 200
+
+```json
+{
+  "response": {
+    "tag_id": "3d36e400-2a6a-4e5b-a569-000000000013",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000032",
+    "row_version": 1,
+    "is_deleted": false,
+    "related_name_en": "Backstage",
+    "related_name_ar": "خلف الكواليس"
+  }
+}
+```
+
+**edit_link_tags** — `PATCH /api/v1/taxonomy/roles/3d36e400-2a6a-4e5b-a569-000000000007/tags/3d36e400-2a6a-4e5b-a569-000000000032` → HTTP 200
+
+```json
+{
+  "request": {
+    "row_version": 1,
+    "tag_id": "3d36e400-2a6a-4e5b-a569-000000000015"
+  },
+  "response": {
+    "tag_id": "3d36e400-2a6a-4e5b-a569-000000000015",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000032",
+    "row_version": 2,
+    "is_deleted": false,
+    "related_name_en": "Outdoor",
+    "related_name_ar": "خارجي"
+  }
+}
+```
+
+**inspect_link_event_types** — `GET /api/v1/taxonomy/management/roles/3d36e400-2a6a-4e5b-a569-000000000007/event-types/3d36e400-2a6a-4e5b-a569-000000000034` → HTTP 200
+
+```json
+{
+  "response": {
+    "event_type_id": "3d36e400-2a6a-4e5b-a569-000000000016",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000034",
+    "row_version": 1,
+    "is_deleted": false,
+    "related_name_en": "Conference",
+    "related_name_ar": "مؤتمر"
+  }
+}
+```
+
+**edit_link_event_types** — `PATCH /api/v1/taxonomy/roles/3d36e400-2a6a-4e5b-a569-000000000007/event-types/3d36e400-2a6a-4e5b-a569-000000000034` → HTTP 200
+
+```json
+{
+  "request": {
+    "row_version": 1,
+    "event_type_id": "3d36e400-2a6a-4e5b-a569-000000000018"
+  },
+  "response": {
+    "event_type_id": "3d36e400-2a6a-4e5b-a569-000000000018",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000034",
+    "row_version": 2,
+    "is_deleted": false,
+    "related_name_en": "Festival",
+    "related_name_ar": "مهرجان"
+  }
+}
+```
+
+**inspect_link_engagement_types** — `GET /api/v1/taxonomy/management/roles/3d36e400-2a6a-4e5b-a569-000000000007/engagement-types/3d36e400-2a6a-4e5b-a569-000000000036` → HTTP 200
+
+```json
+{
+  "response": {
+    "engagement_type_id": "3d36e400-2a6a-4e5b-a569-000000000019",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000036",
+    "row_version": 1,
+    "is_deleted": false,
+    "related_name_en": "Day shift",
+    "related_name_ar": "وردية نهارية"
+  }
+}
+```
+
+**edit_link_engagement_types** — `PATCH /api/v1/taxonomy/roles/3d36e400-2a6a-4e5b-a569-000000000007/engagement-types/3d36e400-2a6a-4e5b-a569-000000000036` → HTTP 200
+
+```json
+{
+  "request": {
+    "row_version": 1,
+    "engagement_type_id": "3d36e400-2a6a-4e5b-a569-000000000021"
+  },
+  "response": {
+    "engagement_type_id": "3d36e400-2a6a-4e5b-a569-000000000021",
+    "id": "3d36e400-2a6a-4e5b-a569-000000000036",
+    "row_version": 2,
+    "is_deleted": false,
+    "related_name_en": "Night shift",
+    "related_name_ar": "وردية ليلية"
+  }
+}
+```
+
+</details>
+
+<details>
+<summary>06 recovery (3 exchanges)</summary>
+
+**stale_role** — `PATCH /api/v1/taxonomy/roles/3d36e400-2a6a-4e5b-a569-000000000007` → HTTP 409
+
+```json
+{
+  "request": {
+    "row_version": 1,
+    "name_en": "Audiovisual Technician"
+  },
+  "response": {
+    "error": {
+      "code": "conflict",
+      "message": "This entry has changed. Reload it before editing.",
+      "details": [],
+      "request_id": "3d36e400-2a6a-4e5b-a569-000000000038"
+    }
+  }
+}
+```
+
+**duplicate_link** — `POST /api/v1/taxonomy/roles/3d36e400-2a6a-4e5b-a569-000000000007/skills` → HTTP 409
+
+```json
+{
+  "request": {
+    "skill_id": "3d36e400-2a6a-4e5b-a569-000000000010",
+    "is_core": true
+  },
+  "response": {
+    "error": {
+      "code": "conflict",
+      "message": "That code, slug, alias, or role link already exists.",
+      "details": [],
+      "request_id": "3d36e400-2a6a-4e5b-a569-000000000039"
+    }
+  }
+}
+```
+
+**wrong_branch** — `GET /api/v1/taxonomy/roles?category_id=3d36e400-2a6a-4e5b-a569-000000000002&subcategory_id=3d36e400-2a6a-4e5b-a569-000000000004` → HTTP 400
+
+```json
+{
+  "response": {
+    "error": {
+      "code": "invalid_taxonomy_filter",
+      "message": "Subcategory does not belong to the selected category.",
+      "details": [],
+      "request_id": "3d36e400-2a6a-4e5b-a569-000000000040"
+    }
+  }
+}
+```
+
+</details>

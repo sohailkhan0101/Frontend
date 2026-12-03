@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { RoleLinkFields } from "./RoleLinks";
 import {
   linkBaseline,
@@ -11,6 +11,8 @@ import { Select } from "../../../components/ui/Select";
 import { apiError } from "../../../api/client";
 import {
   collections,
+  createFields,
+  recoverCreation,
   field,
   guidance,
   hierarchy,
@@ -27,6 +29,8 @@ export type Operation = { id?: string; remove?: boolean };
 type Props = {
   c: Collection;
   initialLinks?: Links;
+  branch: { category_id: string; subcategory_id: string };
+  refreshChoices(): void;
   record?: Row;
   operation: Operation;
   store: Store;
@@ -39,6 +43,8 @@ type Props = {
 export function Editor({
   c,
   initialLinks = {},
+  branch,
+  refreshChoices,
   record,
   operation,
   store,
@@ -52,9 +58,30 @@ export function Editor({
   const [links, setLinks] = useState<Links>(initialLinks);
   const [savedLinks] = useState(() => linkBaseline(initialLinks));
   const [savedRecord, setSavedRecord] = useState(record);
+  const createIntent = useRef<Fields | undefined>(undefined);
+  const uncertainCreate = useRef(false);
   const [partial, setPartial] = useState(false);
   const [draft, setDraft] = useState<Fields>(() => ({
     is_active: true,
+    ...(!record && (c === "roles" || c === "subcategories")
+      ? {
+          category_id: choices.categories?.some(
+            (r) => r.id === branch.category_id && r.is_active,
+          )
+            ? branch.category_id
+            : "",
+          subcategory_id: choices.subcategories?.some(
+            (r) =>
+              r.id === branch.subcategory_id &&
+              r.is_active &&
+              choices.categories?.some(
+                (parent) => parent.id === r.category_id && parent.is_active,
+              ),
+          )
+            ? branch.subcategory_id
+            : "",
+        }
+      : {}),
     ...record,
   }));
   const [category, setCategory] = useState(
@@ -110,7 +137,14 @@ export function Editor({
   function pick(key: keyof typeof referenceFields) {
     const f = referenceFields[key];
     const rows = (choices[key] ?? []).filter(
-      (r) => key !== "subcategories" || r.category_id === category,
+      (r) =>
+        (key !== "subcategories" || r.category_id === category) &&
+        ((r.is_active &&
+          (key !== "subcategories" ||
+            choices.categories?.some(
+              (parent) => parent.id === category && parent.is_active,
+            ))) ||
+          r.id === draft[f]),
     );
     return (
       <Select
@@ -122,7 +156,17 @@ export function Editor({
       >
         <option value="">{t("Choose…", "اختر…")}</option>
         {rows.map((r) => (
-          <option key={r.id} value={r.id}>
+          <option
+            key={r.id}
+            value={r.id}
+            disabled={
+              !r.is_active ||
+              (key === "subcategories" &&
+                !choices.categories?.some(
+                  (parent) => parent.id === category && parent.is_active,
+                ))
+            }
+          >
             {label(r, ar)}
           </option>
         ))}
@@ -170,9 +214,46 @@ export function Editor({
           );
           return;
         }
+        if (!current && uncertainCreate.current && createIntent.current) {
+          const recovered = await recoverCreation(
+            store,
+            c,
+            createIntent.current,
+          );
+          if (recovered) {
+            setSavedRecord(recovered);
+            setError(
+              t(
+                "The previous save succeeded. Review your entries and save to finish.",
+                "تم الحفظ السابق. راجع المدخلات ثم احفظ لإكمال العملية.",
+              ),
+            );
+            uncertainCreate.current = false;
+            return;
+          }
+        }
         if (!current || Object.keys(data).length) {
           if (current) data.row_version = current.row_version;
-          current = await store.save(c, data, current?.id);
+          if (!current) {
+            const intent = createIntent.current;
+            createIntent.current = createFields(c, {
+              ...data,
+              ...(intent?.slug ? { slug: intent.slug } : {}),
+              ...(intent?.code ? { code: intent.code } : {}),
+            });
+          }
+          try {
+            current = await store.save(
+              c,
+              current ? data : createIntent.current!,
+              current?.id,
+            );
+          } catch (error) {
+            const { status } = apiError(error);
+            if (!current && (!status || status >= 500))
+              uncertainCreate.current = true;
+            throw error;
+          }
           setSavedRecord(current);
         }
         if (c === "roles") {
@@ -188,23 +269,33 @@ export function Editor({
     } catch (err) {
       const p = apiError(err);
       setErrors(p.fields);
-      setConflict(p.status === 409 && !!current);
+      if ([400, 403, 404].includes(p.status)) refreshChoices();
+      const duplicate =
+        p.code === "duplicate" || /already exists/i.test(p.safeMessage || "");
+      setConflict(
+        !!current && (p.status === 404 || (p.status === 409 && !duplicate)),
+      );
       setError(
-        p.status === 409
+        duplicate
           ? t(
-              "A value already exists or this record has changed. Check the values and reload the latest record before retrying.",
-              "القيمة موجودة أو تم تعديل السجل. تحقق من القيم وأعد تحميل السجل.",
+              "This value already exists. Choose a different value.",
+              "هذه القيمة موجودة بالفعل. اختر قيمة أخرى.",
             )
-          : p.status === 403
+          : p.status === 409
             ? t(
-                "You no longer have permission to make this change.",
-                "لم تعد لديك صلاحية التعديل.",
+                "This record has changed. Reload the latest version and review it before saving.",
+                "تم تعديل السجل. أعد تحميل أحدث نسخة وراجعها قبل الحفظ.",
               )
-            : p.safeMessage ||
-              t(
-                "Could not save the change. Please try again.",
-                "تعذّر حفظ التغيير. حاول مجدداً.",
-              ),
+            : p.status === 403
+              ? t(
+                  "You no longer have permission to make this change.",
+                  "لم تعد لديك صلاحية التعديل.",
+                )
+              : p.safeMessage ||
+                t(
+                  "Could not save the change. Please try again.",
+                  "تعذّر حفظ التغيير. حاول مجدداً.",
+                ),
       );
     } finally {
       setBusy(false);
@@ -267,11 +358,13 @@ export function Editor({
                   }}
                 >
                   <option value="">{t("Choose…", "اختر…")}</option>
-                  {choices.categories?.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {label(r, ar)}
-                    </option>
-                  ))}
+                  {choices.categories
+                    ?.filter((r) => r.is_active || r.id === category)
+                    .map((r) => (
+                      <option key={r.id} value={r.id} disabled={!r.is_active}>
+                        {label(r, ar)}
+                      </option>
+                    ))}
                 </Select>
                 {pick("subcategories")}
                 {textInput(
