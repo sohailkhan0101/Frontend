@@ -4459,6 +4459,7 @@ dialog p {
 }
 [dir="rtl"] .jobs-hero-content h1 { letter-spacing: normal; line-height: 1.35; }
 .jobs-hero-banner .jobs-hero-content p { color: #fff5fc; margin: 10px 0 17px; font-size: 16px; line-height: 1.5; }
+.jobs-hero-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .jobs-hero-content .button {
   background: white;
   border-color: white;
@@ -4475,6 +4476,7 @@ dialog p {
 
   }
   .jobs-hero-content { inline-size: min(82%, 27rem); }
+  .jobs-hero-actions .button { padding-inline: 12px; }
 }
 
 .jobs-content-wrap {

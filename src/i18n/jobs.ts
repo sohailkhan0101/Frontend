@@ -228,6 +228,7 @@ export const jobsMessages = {
 
   // Preview Screens
   splashPreview: ["Splash Screen", "شاشة البداية"],
+  exploreEvents: ["Explore Events", "استكشف الفعاليات"],
   jobsList: ["Browse Jobs", "تصفح الوظائف"],
   jobDetail: ["Job Details", "تفاصيل الوظيفة"],
   applyGate: ["Apply Gate Dialog", "نافذة بوابة التقديم"],

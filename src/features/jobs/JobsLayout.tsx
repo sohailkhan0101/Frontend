@@ -1,5 +1,5 @@
 import { useEffect, useRef, type RefObject } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Button } from "../../components/ui/primitives";
 import { usePreferences } from "../../stores/preferences";
 
@@ -43,12 +43,15 @@ export function JobsHero({
       <div className="jobs-hero-content">
         <h1 id="jobs-hero-title">{t("jobsBannerTitleEn")}</h1>
         <p>{t("jobsBannerSubtitle")}</p>
-        <Button
-          variant="secondary"
-          onClick={() => searchInput.current?.focus()}
-        >
-          {t("jobsList")}
-        </Button>
+        <div className="jobs-hero-actions">
+          <Button
+            variant="secondary"
+            onClick={() => searchInput.current?.focus()}
+          >
+            {t("jobsList")}
+          </Button>
+          <Link className="button button-secondary" to="/events">{t("exploreEvents")}</Link>
+        </div>
       </div>
     </section>
   );
