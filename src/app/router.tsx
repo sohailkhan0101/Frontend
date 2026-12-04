@@ -1,3 +1,4 @@
+import { QuestionnairePage } from "../features/onboarding/questionnaire/QuestionnairePage";
 import { PolicyPage } from "../features/onboarding/review/PolicyPage";
 import { WorkerPolicyNotice } from "../features/auth/WorkerPolicyNotice";
 import { WorkerReviews } from "../features/reviews/WorkerReviews";
@@ -197,6 +198,7 @@ export function AppRouter() {
             <Route path="/register" element={<RegistrationPage />} />
           </Route>
           <Route path="/onboarding/work" element={<WorkPreferencesPage />} />
+          <Route path="/onboarding/questionnaire" element={<QuestionnairePage />} />
           <Route path="/onboarding/payment" element={<PaymentPage />} />
           <Route path="/onboarding/review" element={<ReviewPage />} />
           <Route path="/status" element={<Navigate to="/profile" replace />} />

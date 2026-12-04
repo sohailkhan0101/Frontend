@@ -23,7 +23,7 @@ export function StepActions({
   const p = usePreview();
   function forward() {
     p.notify("demoSaved");
-    if (p.values.returnToReview === "yes") {
+    if (p.values.returnToReview === "yes" && to!=="questionnaire") {
       p.set("returnToReview", "");
       nav.go("review");
     } else if (onNext) onNext();

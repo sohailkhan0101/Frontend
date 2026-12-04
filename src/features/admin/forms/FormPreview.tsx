@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useId, useState } from "react";
 import { Button } from "../../../components/ui/primitives";
 import { Check, Dropdown, Text, useFormsText } from "./fields";
@@ -92,27 +93,6 @@ export function FormPreview({
   );
   const [answers, setAnswers] = useState<Answers>({});
   const ar = locale === "ar";
-  const label = (
-    en: string | null | undefined,
-    arabic: string | null | undefined,
-  ) => (ar ? arabic : en) || (ar ? en : arabic) || "";
-  const { visible, feedback } = evaluate(blueprint, answers);
-  const shownKeys = new Set(visible.map((q) => q.question_key));
-  const sections: { heading: string; rows: OutlineRow[] }[] = [];
-  for (const row of questionOutline(blueprint)) {
-    const question = row.question;
-    if (!shownKeys.has(question.question_key)) continue;
-    const heading = label(question.section_title_en, question.section_title_ar);
-    const previous = sections.at(-1);
-    if (previous?.heading === heading) previous.rows.push(row);
-    else sections.push({ heading, rows: [row] });
-  }
-  const title = label(blueprint.title_en, blueprint.title_ar);
-  const instructions = label(
-    blueprint.instructions_en,
-    blueprint.instructions_ar,
-  );
-
   function setAnswer(key: string, answer: Answers[string]) {
     const next = { ...answers, [key]: answer };
     const shown = new Set(
@@ -173,55 +153,113 @@ export function FormPreview({
           )}
         </div>
       </div>
-      <div
-        className="forms-preview-body"
-        dir={ar ? "rtl" : "ltr"}
-        lang={locale}
-      >
-        {(title || instructions) && (
-          <header className="forms-preview-intro">
-            {title && <h2>{title}</h2>}
-            {instructions && <p>{instructions}</p>}
-          </header>
-        )}
-        {sections.map(({ heading, rows }) => (
-          <section
-            key={rows[0].question.question_key}
-            className="forms-preview-section"
-          >
-            {heading && <h3>{heading}</h3>}
-            {rows.map(({ question, number }) => (
-              <div key={question.question_key} className="forms-preview-answer">
-                {lookups && (
-                  <FollowUp
-                    blueprint={blueprint}
-                    question={question}
-                    lookups={lookups}
-                    locale={locale}
-                  />
-                )}
+      <QuestionSheet
+        {...{ blueprint, answers, locale, lookups }}
+        onChange={setAnswer}
+      />
+    </section>
+  );
+}
+export function QuestionSheet({
+  blueprint,
+  answers,
+  locale,
+  onChange,
+  lookups,
+  renderFile,
+  invalid,
+}: {
+  blueprint: Blueprint;
+  answers: Answers;
+  locale: "en" | "ar";
+  onChange: (key: string, value: Answers[string]) => void;
+  lookups?: Lookups;
+  renderFile?: (question: Question) => ReactNode;
+  invalid?: string;
+}) {
+  const ar = locale === "ar";
+  const label = (
+    en: string | null | undefined,
+    arabic: string | null | undefined,
+  ) => (ar ? arabic : en) || (ar ? en : arabic) || "";
+  const { visible, feedback } = evaluate(blueprint, answers);
+  const shownKeys = new Set(visible.map((q) => q.question_key));
+  const sections: { heading: string; rows: OutlineRow[] }[] = [];
+  for (const row of questionOutline(blueprint)) {
+    const question = row.question;
+    if (!shownKeys.has(question.question_key)) continue;
+    const heading = label(question.section_title_en, question.section_title_ar);
+    const previous = sections.at(-1);
+    if (previous?.heading === heading) previous.rows.push(row);
+    else sections.push({ heading, rows: [row] });
+  }
+  const title = label(blueprint.title_en, blueprint.title_ar);
+  const instructions = label(
+    blueprint.instructions_en,
+    blueprint.instructions_ar,
+  );
+
+  return (
+    <div className="forms-preview-body" dir={ar ? "rtl" : "ltr"} lang={locale}>
+      {(title || instructions) && (
+        <header className="forms-preview-intro">
+          {title && <h2>{title}</h2>}
+          {instructions && <p>{instructions}</p>}
+        </header>
+      )}
+      {sections.map(({ heading, rows }) => (
+        <section
+          key={rows[0].question.question_key}
+          className="forms-preview-section"
+        >
+          {heading && <h3>{heading}</h3>}
+          {rows.map(({ question, number }) => (
+            <div
+              key={question.question_key}
+              className="forms-preview-answer"
+              data-question={question.question_key}
+              tabIndex={-1}
+            >
+              {lookups && (
+                <FollowUp
+                  blueprint={blueprint}
+                  question={question}
+                  lookups={lookups}
+                  locale={locale}
+                />
+              )}
+              {question.question_type === "file" && renderFile ? (
+                renderFile(question)
+              ) : (
                 <AnswerField
                   question={question}
-                  number={lookups ? number : undefined}
+                  number={number}
                   answer={answers[question.question_key]}
                   label={label}
                   ar={ar}
-                  onChange={(value) => setAnswer(question.question_key, value)}
+                  onChange={(value) => onChange(question.question_key, value)}
                 />
-              </div>
-            ))}
-          </section>
-        ))}
-        {!visible.length && (
-          <p>{ar ? "لا توجد أسئلة ظاهرة." : "No visible questions."}</p>
-        )}
-        {feedback.map((rule) => (
-          <p className="forms-message" key={rule.group}>
-            {label(rule.failure_message_en, rule.failure_message_ar)}
-          </p>
-        ))}
-      </div>
-    </section>
+              )}
+              {invalid === question.question_key && (
+                <p role="alert" className="forms-message">
+                  {ar
+                    ? "أجب عن هذا السؤال للمتابعة."
+                    : "Answer this question to continue."}
+                </p>
+              )}
+            </div>
+          ))}
+        </section>
+      ))}
+      {!visible.length && (
+        <p>{ar ? "لا توجد أسئلة ظاهرة." : "No visible questions."}</p>
+      )}
+      {feedback.map((rule) => (
+        <p className="forms-message" key={rule.group}>
+          {label(rule.failure_message_en, rule.failure_message_ar)}
+        </p>
+      ))}
+    </div>
   );
 }
 export function AnswerField({

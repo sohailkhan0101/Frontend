@@ -23,6 +23,7 @@ export function PageMenu({ viewer }: { viewer?: AdminIdentity }) {
       links: previews([
         "personal",
         "work",
+        "questionnaire",
         "payment",
         "review",
         "confirmation",

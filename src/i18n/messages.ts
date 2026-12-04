@@ -54,6 +54,7 @@ export const messages = {
     "Two quick questions to help us support you at work.",
     "سؤالان لمساعدتنا على دعمك في العمل.",
   ],
+  roleQuestionnaire: ["Role questionnaire", "استبيان الدور المهني"],
   workSkills: ["Work & skills", "العمل والمهارات"],
   skillsDesc: ["Your role & what you bring", "دورك وما يميزك"],
   workSkillsTitle: [

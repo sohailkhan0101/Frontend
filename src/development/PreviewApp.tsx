@@ -1,3 +1,4 @@
+import { PreviewQuestionnaire } from "./PreviewQuestionnaire";
 import { PageMenu } from "./PageMenu";
 import { legacyScreens } from "./screens";
 import { guestPreview } from "../app/guestPreview";
@@ -52,7 +53,7 @@ function Screen() {
     <PersonalDetails />
   ) : id === "work" ? (
     <WorkRole />
-  ) : id === "payment" ? (
+  ) : id === "questionnaire" ? <PreviewQuestionnaire/> : id === "payment" ? (
     <PaymentDetails />
   ) : id === "profile" ? (
     <MyProfile />

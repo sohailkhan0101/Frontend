@@ -1,7 +1,9 @@
+import {usePreview} from "./PreviewContext";
 import { useNavigate, useParams } from "react-router-dom";
 import { guestPreview } from "../app/guestPreview";
 import { screens, type ScreenId } from "./screens";
 export function usePreviewNavigation() {
+  const preview=usePreview();
   const navigate = useNavigate();
   const { screen } = useParams();
   const index = screens.findIndex((item) => item.id === screen);
@@ -16,7 +18,7 @@ export function usePreviewNavigation() {
     back: () => {
       if (guestPreview && current.id === "personal") {
         navigate("/jobs");
-      } else {
+      } else if(current.id==="payment" && preview.values.role==="data_entry_clerk"){go("work");} else {
         go(screens[Math.max(index - 1, 0)].id);
       }
     },

@@ -1,3 +1,5 @@
+import { useQuery } from "@tanstack/react-query";
+import { loadPrimaryQuestions } from "./questionnaire/loadPrimaryQuestions";
 import { useEffect, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { authApi } from "../../api/auth.api";
@@ -15,11 +17,13 @@ import { completedPages } from "./onboarding-progress";
 export function OnboardingPage({
   stepIndex,
   children,
+  questionnaire = false,
   view,
 }: {
   stepIndex: 0 | 1 | 2 | 3;
   view?: "profile" | "confirmation";
   children: ReactNode;
+  questionnaire?: boolean;
 }) {
   const { t } = usePreferences();
   const navigate = useNavigate();
@@ -80,8 +84,32 @@ export function OnboardingPage({
       disposed = true;
     };
   }, [attempt, stepIndex, navigate, view]);
-  const steps = ["about", "workSkills", "payment", "review"] as const;
   const completed = completedPages(progress);
+  const presence = useQuery({
+    queryKey: ["primary-questionnaire-present", owner],
+    enabled: !!owner && !view && stepIndex >= 2 && !questionnaire,
+    staleTime: Infinity,
+    retry: false,
+    queryFn: async () => (await loadPrimaryQuestions()).forms.length > 0,
+  });
+  const showQuestions = questionnaire || presence.data === true;
+  const steps: { id: string; label: string; passed: boolean; path: string }[] =
+    (["about", "workSkills", "payment", "review"] as const).map((id, i) => ({
+      id: String(id),
+      label: t(id),
+      passed: completed[i],
+      path: pagePaths[i],
+    }));
+  if (showQuestions)
+    steps.splice(2, 0, {
+      id: "questionnaire",
+      label: t("roleQuestionnaire"),
+      passed: stepIndex >= 2,
+      path: "/onboarding/questionnaire",
+    });
+  const current = questionnaire
+    ? 2
+    : stepIndex + (showQuestions && stepIndex >= 2 ? 1 : 0);
   return (
     <AccountShell
       fullWidth
@@ -90,20 +118,9 @@ export function OnboardingPage({
       contentHeader={
         view ? undefined : (
           <RegistrationStepper
-            steps={steps.map((step, index) => ({
-              id: step,
-              label: t(step),
-              passed: completed[index],
-            }))}
-            currentStepIndex={stepIndex}
-            onStepClick={(index) => {
-              if (
-                !view &&
-                (completed.slice(0, index).every(Boolean) || index <= stepIndex)
-              ) {
-                navigate(pagePaths[index]);
-              }
-            }}
+            steps={steps}
+            currentStepIndex={current}
+            onStepClick={(index) => navigate(steps[index].path)}
           />
         )
       }

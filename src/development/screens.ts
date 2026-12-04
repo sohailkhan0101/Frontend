@@ -4,6 +4,7 @@ export const screens = [
   { id: "signup", label: "signup", group: 0 },
   { id: "personal", label: "about", group: 0 },
   { id: "work", label: "workSkills", group: 1 },
+  { id: "questionnaire", label:"roleQuestionnaire",group:2 },
   { id: "payment", label: "payment", group: 2 },
   { id: "review", label: "review", group: 3 },
   { id: "confirmation", label: "confirmation", group: 3 },
@@ -32,6 +33,7 @@ export const groups: {
 }[] = [
   { label: "about", description: "aboutCombinedDesc", route: "personal" },
   { label: "workSkills", description: "skillsDesc", route: "work" },
+  { label:"roleQuestionnaire",description:"roleQuestionnaire",route:"questionnaire" },
   { label: "payment", description: "paymentDesc", route: "payment" },
   { label: "review", description: "reviewDesc", route: "review" },
 ];

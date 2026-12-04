@@ -97,7 +97,7 @@ function PaymentChoice() {
         </Select>
       </Card>
       <div className="step-actions">
-        <Button variant="ghost" onClick={() => navigate("/onboarding/work")}>
+        <Button variant="ghost" onClick={() => navigate("/onboarding/questionnaire?back=1")}>
           {t("back")}
         </Button>
         <Button disabled={!saved || !choice || task.blocked} onClick={proceed}>

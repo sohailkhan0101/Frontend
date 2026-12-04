@@ -102,62 +102,18 @@ export function RoleQuestions({
               onChange={(value) => edit(key, value)}
             />
           );
-        const picked = Array.isArray(answers[key])
-          ? (answers[key] as string[])
-          : [];
-        const names = new Map(
-          options.data?.documents.map((d) => [d.id, d.original_filename]),
-        );
-        for (const id of picked)
-          if (response.files[id])
-            names.set(id, response.files[id].original_filename);
         return (
-          <fieldset key={key}>
-            <legend>{label(q.text_en, q.text_ar)}</legend>
-            {[...names].map(([id, name]) => (
-              <label key={id}>
-                <input
-                  type="checkbox"
-                  checked={picked.includes(id)}
-                  onChange={(e) =>
-                    edit(
-                      key,
-                      e.target.checked
-                        ? [...picked, id]
-                        : picked.filter((k) => k !== id),
-                    )
-                  }
-                />
-                {name}
-              </label>
-            ))}
-            {options.data?.upload && (
-              <input
-                type="file"
-                aria-label={label(q.text_en, q.text_ar)}
-                accept={options.data.upload.allowed_mime_types.join(",")}
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  e.target.value = "";
-                  if (file && options.data?.upload) {
-                    if (file.size > options.data.upload.max_size_bytes)
-                      setError(
-                        label(
-                          "This file exceeds the upload size limit.",
-                          "يتجاوز الملف حد الحجم المسموح.",
-                        ),
-                      );
-                    else void save({ key, file });
-                  }
-                }}
-              />
-            )}
-            {options.isError && (
-              <button type="button" onClick={() => void options.refetch()}>
-                {label("Reload files", "إعادة تحميل الملفات")}
-              </button>
-            )}
-          </fieldset>
+          <RoleFileField
+            key={key}
+            question={q}
+            answers={answers}
+            response={response}
+            options={options}
+            label={label}
+            edit={edit}
+            upload={(file) => void save({ key, file })}
+            setError={setError}
+          />
         );
       })}
       {feedback.map((f) => (
@@ -171,6 +127,87 @@ export function RoleQuestions({
       >
         {label("Save answers", "حفظ الإجابات")}
       </button>
+    </fieldset>
+  );
+}
+
+export function RoleFileField({
+  question: q,
+  answers,
+  response,
+  options,
+  label,
+  edit,
+  upload,
+  setError,
+}: {
+  question: RoleResponse["blueprint"]["questions"][number];
+  answers: RoleResponse["answers"];
+  response: RoleResponse;
+  options: Pick<
+    ReturnType<
+      typeof useQuery<Awaited<ReturnType<typeof questionnaires.options>>>
+    >,
+    "data" | "isError" | "refetch"
+  >;
+  label: (en?: string | null, ar?: string | null) => string;
+  edit: (key: string, v: RoleResponse["answers"][string]) => void;
+  upload: (file: File) => void;
+  setError: (message: string) => void;
+}) {
+  const key = q.question_key;
+  const picked = Array.isArray(answers[key]) ? (answers[key] as string[]) : [];
+  const names = new Map(
+    options.data?.documents.map((d) => [d.id, d.original_filename]),
+  );
+  for (const id of picked)
+    if (response.files[id]) names.set(id, response.files[id].original_filename);
+  return (
+    <fieldset key={key}>
+      <legend>{label(q.text_en, q.text_ar)}</legend>
+      {[...names].map(([id, name]) => (
+        <label key={id}>
+          <input
+            type="checkbox"
+            checked={picked.includes(id)}
+            onChange={(e) =>
+              edit(
+                key,
+                e.target.checked
+                  ? [...picked, id]
+                  : picked.filter((k) => k !== id),
+              )
+            }
+          />
+          {name}
+        </label>
+      ))}
+      {options.data?.upload && (
+        <input
+          type="file"
+          aria-label={label(q.text_en, q.text_ar)}
+          accept={options.data.upload.allowed_mime_types.join(",")}
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            if (file && options.data?.upload) {
+              if (file.size > options.data.upload.max_size_bytes)
+                setError(
+                  label(
+                    "This file exceeds the upload size limit.",
+                    "يتجاوز الملف حد الحجم المسموح.",
+                  ),
+                );
+              else upload(file);
+            }
+          }}
+        />
+      )}
+      {options.isError && (
+        <button type="button" onClick={() => void options.refetch()}>
+          {label("Reload files", "إعادة تحميل الملفات")}
+        </button>
+      )}
     </fieldset>
   );
 }

@@ -92,7 +92,8 @@ function ReviewEditor() {
   function issueTarget(loc: (string | number)[] | null | undefined) {
     const field = String(loc?.[0] ?? "");
     if (/policy|policies|consent/.test(field)) return "#checklist";
-    if (/form|role|language|work|education|credential/.test(field))
+    if (/form/.test(field))return "/onboarding/questionnaire?return=review";
+    if (/role|language|work|education|credential/.test(field))
       return "/onboarding/work?return=review";
     if (/payment|bank/.test(field)) return "/onboarding/payment?return=review";
     return "/onboarding/personal?return=review";

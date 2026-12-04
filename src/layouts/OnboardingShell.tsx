@@ -6,7 +6,7 @@ import { Check, Globe2, HelpCircle, X } from "lucide-react";
 import { usePreferences } from "../stores/preferences";
 import { usePreview } from "../development/PreviewContext";
 import { usePreviewNavigation } from "../development/usePreviewNavigation";
-import { groups } from "../development/screens";
+import { groups as allGroups } from "../development/screens";
 import { PreviewToolbar } from "../development/PreviewToolbar";
 import { Button, Dialog } from "../components/ui/primitives";
 import { LanguageSilkStrands } from "../features/auth/LanguageSilkStrands";
@@ -23,13 +23,14 @@ export function OnboardingShell({
   const nav = usePreviewNavigation();
   const p = usePreview();
   const [help, setHelp] = useState(false);
-  const group = nav.current.group;
+  const groups = allGroups.filter(g=>g.route!=="questionnaire" || p.values.role!=="data_entry_clerk");
+  const group = Math.max(0,groups.findIndex(g=>g.route===nav.current.id));
   const location = useLocation();
   const scrollPanel = useRef<HTMLDivElement>(null);
   const accountPhase =
     nav.current.id === "signup" ? p.values.accountPhase : undefined;
   const profileArea = nav.current.id === "profile";
-  const registration = ["personal", "work", "payment", "review"].includes(nav.current.id);
+  const registration = ["personal", "work", "questionnaire", "payment", "review"].includes(nav.current.id);
 
   useEffect(() => {
     if (location.hash) {
