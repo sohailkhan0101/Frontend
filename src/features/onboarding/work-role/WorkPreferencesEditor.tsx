@@ -1,3 +1,6 @@
+import { evaluate } from "../../admin/forms/rules";
+import { questionnaires, type RoleResponse } from "../../reviews/workerRole";
+import { RoleQuestions } from "../../reviews/RoleQuestions";
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -106,6 +109,27 @@ export function WorkPreferencesEditor() {
     ])
       .then(([value, extras, draft, preferences, options]) => {
         if (disposed) return;
+        const versions = (rows: { id: string; row_version: number }[]) =>
+          rows
+            .map((r) => r.id + "@" + r.row_version)
+            .sort()
+            .join(",");
+        const baseline = (state: SkillsState) =>
+          [
+            versions([
+              ...state.educations.flatMap((r) => (r.saved ? [r.saved] : [])),
+              ...state.removedEducation,
+            ]),
+            versions([
+              ...state.languages.flatMap((r) => (r.saved ? [r.saved] : [])),
+              ...state.removedLanguages,
+            ]),
+            versions([
+              ...state.credentials.flatMap((r) => (r.saved ? [r.saved] : [])),
+              ...state.removedDocuments,
+            ]),
+          ].join("|");
+        const staleDraft = draft && baseline(draft.skills) !== baseline(extras);
         setSkills(
           draft
             ? {
@@ -135,7 +159,8 @@ export function WorkPreferencesEditor() {
               : String(value.experience_years),
         });
         setLoaded(true);
-        setReconcile(false);
+        setReconcile(!!staleDraft);
+        if (staleDraft) setError(new ApiError("registration_conflict", 409));
       })
       .catch((problem) => {
         if (!disposed) setError(apiError(problem));
@@ -168,7 +193,16 @@ export function WorkPreferencesEditor() {
     retry: false,
     gcTime: 0,
   });
-  const busy = loading || mutation.isPending || form.formState.isSubmitting;
+  const [phase, setPhase] = useState<"role" | "questions" | "preferences">(
+    "role",
+  );
+  const [responses, setResponses] = useState<RoleResponse[]>([]);
+  const [pending, setPending] = useState<Record<string, boolean>>({});
+  const [writing, setWriting] = useState(false);
+  const [opening, setOpening] = useState(false);
+  const ar = locale === "ar";
+  const busy =
+    opening || loading || mutation.isPending || form.formState.isSubmitting;
   useEffect(() => {
     if (!error) return;
     document
@@ -181,6 +215,27 @@ export function WorkPreferencesEditor() {
     async (values) => {
       if (lock.current || !loaded || reconcile || cooldown) return;
       if (!skills || !schedule) return;
+      if (phase === "role") {
+        lock.current = true;
+        setOpening(true);
+        setError(null);
+        try {
+          const role = await mutation.mutateAsync(values);
+          setSaved(role);
+          const answers = await questionnaires.open(role.taxonomy_role_id);
+          setResponses(answers);
+          setPending({});
+          setPhase(answers.length ? "questions" : "preferences");
+        } catch (problem) {
+          const failure = apiError(problem);
+          setError(failure);
+          if (needsReconciliation(failure)) setReconcile(true);
+        } finally {
+          lock.current = false;
+          setOpening(false);
+        }
+        return;
+      }
       const preferencesChanged =
         location.join() !== schedule.city_ids.join() ||
         time.join() !== schedule.time_periods.join();
@@ -260,6 +315,70 @@ export function WorkPreferencesEditor() {
       setError(new ApiError("form_incomplete", 422));
     },
   );
+  const incomplete = responses.some((r) => {
+    if (!r.is_required && !Object.keys(r.answers).length) return false;
+    return evaluate(r.blueprint, r.answers).visible.some((q) => {
+      const value = r.answers[q.question_key];
+      return (
+        q.is_required &&
+        !r.files[q.question_key] &&
+        (value == null ||
+          value === "" ||
+          (Array.isArray(value) && !value.length))
+      );
+    });
+  });
+  if (phase === "questions" && saved)
+    return (
+      <div className="form-stack">
+        <PageHeading
+          title={ar ? "أسئلة الدور" : "Role questions"}
+          body={
+            ar ? saved.role.name_ar || saved.role.name_en : saved.role.name_en
+          }
+        />
+        {responses.map((r) => (
+          <RoleQuestions
+            key={r.response_id}
+            role={saved.taxonomy_role_id}
+            response={r}
+            ar={ar}
+            disabled={writing}
+            writing={setWriting}
+            dirty={(v) => setPending((old) => ({ ...old, [r.response_id]: v }))}
+            update={(next) =>
+              setResponses((old) =>
+                old.map((item) =>
+                  item.response_id === r.response_id ? next : item,
+                ),
+              )
+            }
+          />
+        ))}
+        <Button
+          variant="ghost"
+          disabled={writing || Object.values(pending).some(Boolean)}
+          onClick={() => setPhase("role")}
+        >
+          {t("back")}
+        </Button>
+        {incomplete && (
+          <p>
+            {ar
+              ? "أكمل الإجابات المطلوبة واحفظها للمتابعة."
+              : "Complete and save the required answers to continue."}
+          </p>
+        )}
+        <Button
+          disabled={
+            incomplete || writing || Object.values(pending).some(Boolean)
+          }
+          onClick={() => setPhase("preferences")}
+        >
+          {t("next")}
+        </Button>
+      </div>
+    );
   return (
     <>
       <PageHeading title={t("workSkillsTitle")} body={t("workSkillsBody")} />
@@ -281,28 +400,50 @@ export function WorkPreferencesEditor() {
           className="screen-fieldset"
           disabled={busy || !loaded || reconcile}
         >
-          <RolePicker
-            search={search}
-            onSearch={setSearch}
-            {...results}
-            selected={selected}
-            onSelect={(role) => {
-              dirty.current = true;
-              setSelected(role);
-              setSearch("");
-              form.setValue("roleId", role ? role.id : "", {
-                shouldValidate: false,
-                shouldDirty: true,
-              });
-              if (!role) {
-                form.clearErrors("roleId");
+          {phase === "preferences" && (
+            <div className="step-actions">
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => setPhase("role")}
+              >
+                {ar ? "تعديل الدور" : "Edit role"}
+              </Button>
+              {!!responses.length && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => setPhase("questions")}
+                >
+                  {ar ? "تعديل إجابات الدور" : "Edit role answers"}
+                </Button>
+              )}
+            </div>
+          )}
+          {phase === "role" && (
+            <RolePicker
+              search={search}
+              onSearch={setSearch}
+              {...results}
+              selected={selected}
+              onSelect={(role) => {
+                dirty.current = true;
+                setSelected(role);
+                setSearch("");
+                form.setValue("roleId", role ? role.id : "", {
+                  shouldValidate: false,
+                  shouldDirty: true,
+                });
+                if (!role) {
+                  form.clearErrors("roleId");
+                }
+                setSuccess(false);
+              }}
+              validation={
+                form.formState.errors.roleId ? t("chooseWorkRole") : undefined
               }
-              setSuccess(false);
-            }}
-            validation={
-              form.formState.errors.roleId ? t("chooseWorkRole") : undefined
-            }
-          />
+            />
+          )}
           <Card>
             <div className="section-title">
               <h2>{t("work")}</h2>
@@ -333,78 +474,82 @@ export function WorkPreferencesEditor() {
                     : undefined
                 }
               />
-              <div className="form-stack">
-                <Select
-                  searchable
-                  label={t("preferredLocation")}
-                  value=""
-                  onValueChange={(id) => {
-                    if (id && !location.includes(id)) {
-                      dirty.current = true;
-                      setLocation([...location, id]);
-                    }
-                  }}
-                >
-                  <option value="" disabled>
-                    {t("select")}
-                  </option>
-                  {cities
-                    .filter((c) => !location.includes(c.id))
-                    .map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {locale === "ar" ? c.name_ar || c.name_en : c.name_en}
-                      </option>
-                    ))}
-                </Select>
-                <div className="forms-inline">
-                  {location.map((id) => {
-                    const city =
-                      cities.find((c) => c.id === id) ??
-                      schedule?.cities.find((c) => c.id === id);
-                    if (!city) return null;
-                    const name =
-                      locale === "ar"
-                        ? city.name_ar || city.name_en
-                        : city.name_en;
-                    return (
-                      <Button
-                        key={id}
-                        variant="secondary"
-                        aria-label={
-                          (locale === "ar" ? "إزالة " : "Remove ") + name
-                        }
-                        onClick={() => {
-                          dirty.current = true;
-                          setLocation(location.filter((c) => c !== id));
-                        }}
-                      >
-                        {name} ×
-                      </Button>
-                    );
-                  })}
+              {phase === "preferences" && (
+                <div className="form-stack">
+                  <Select
+                    searchable
+                    label={t("preferredLocation")}
+                    value=""
+                    onValueChange={(id) => {
+                      if (id && !location.includes(id)) {
+                        dirty.current = true;
+                        setLocation([...location, id]);
+                      }
+                    }}
+                  >
+                    <option value="" disabled>
+                      {t("select")}
+                    </option>
+                    {cities
+                      .filter((c) => !location.includes(c.id))
+                      .map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {locale === "ar" ? c.name_ar || c.name_en : c.name_en}
+                        </option>
+                      ))}
+                  </Select>
+                  <div className="forms-inline">
+                    {location.map((id) => {
+                      const city =
+                        cities.find((c) => c.id === id) ??
+                        schedule?.cities.find((c) => c.id === id);
+                      if (!city) return null;
+                      const name =
+                        locale === "ar"
+                          ? city.name_ar || city.name_en
+                          : city.name_en;
+                      return (
+                        <Button
+                          key={id}
+                          variant="secondary"
+                          aria-label={
+                            (locale === "ar" ? "إزالة " : "Remove ") + name
+                          }
+                          onClick={() => {
+                            dirty.current = true;
+                            setLocation(location.filter((c) => c !== id));
+                          }}
+                        >
+                          {name} ×
+                        </Button>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
-            <fieldset>
-              <legend>{t("preferredTime")}</legend>
-              {(["morning", "night"] as const).map((period) => (
-                <Checkbox
-                  key={period}
-                  checked={time.includes(period)}
-                  label={t(period)}
-                  onChange={(e) => {
-                    dirty.current = true;
-                    setTime(
-                      e.target.checked
-                        ? [...time, period]
-                        : time.filter((v) => v !== period),
-                    );
-                  }}
-                />
-              ))}
-            </fieldset>
+            {phase === "preferences" && (
+              <fieldset>
+                <legend>{t("preferredTime")}</legend>
+                {(["morning", "night"] as const).map((period) => (
+                  <Checkbox
+                    key={period}
+                    checked={time.includes(period)}
+                    label={t(period)}
+                    onChange={(e) => {
+                      dirty.current = true;
+                      setTime(
+                        e.target.checked
+                          ? [...time, period]
+                          : time.filter((v) => v !== period),
+                      );
+                    }}
+                  />
+                ))}
+              </fieldset>
+            )}
           </Card>
-          {skills && (
+          {phase === "preferences" && skills && (
             <LiveSkillsFields
               draft={skills}
               errors={skillErrors}
@@ -452,7 +597,11 @@ export function WorkPreferencesEditor() {
           >
             {cooldown
               ? `${t("retry")} (${cooldown}${locale === "ar" ? "ث" : "s"})`
-              : t("next")}
+              : phase === "role"
+                ? ar
+                  ? "حفظ الدور والمتابعة"
+                  : "Save role and continue"
+                : t("next")}
           </Button>
         </div>
       </form>

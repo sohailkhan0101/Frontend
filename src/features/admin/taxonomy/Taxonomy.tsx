@@ -1,3 +1,4 @@
+import { AttachedForms } from "../forms/Attachments";
 import { AdminPagination } from "../AdminPagination";
 import { useEffect, useState } from "react";
 import {
@@ -479,6 +480,8 @@ function Screen({
             </dl>
           </div>
         )}
+        {manage && role && roleRow && <details key={roleRow.id} className="forms-card"><summary>{t("Role questions","أسئلة الدور")}</summary>
+          <AttachedForms target={{scope:"role",id:roleRow.id,label:title}} readOnly={!roleRow.is_active}/></details>}
         {showList && (
           <>
             <div className="staff-tools">

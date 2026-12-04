@@ -42,6 +42,7 @@ import { blueprintSchema } from "../admin/forms/model";
 const file = z.object({ original_filename: z.string() });
 const responseSchema = z.object({
   response_id: z.string(),
+  is_required:z.boolean().optional(),
   row_version: z.number(),
   blueprint: blueprintSchema,
   answers: z.record(

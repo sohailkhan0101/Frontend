@@ -5782,3 +5782,7 @@ Use disposable event and job records. Sign in as a manager with `job.manage`, a 
 1. **M02-05 · Review checklist and policy tabs.** On Review, select a checkbox, open each policy link, and confirm its localized content opens in a second browser tab. Return and check that selections persist. On a worker with outstanding terms and profile review consent, confirm submission and inspect the acceptance and consent decision requests. Check the exact document version, purpose revision and previous consent event. Re-read review before final submission. Opening a link alone must never record a decision. Repeat after a stale version or interrupted write.
 
 Chromium preview check passed on 5 December 2026. A policy opened in a second tab and the registration checkbox remained selected. Connected acceptance is pending.
+
+2. **M02-06 · Primary role and questionnaire.** From a saved role in Admin Taxonomy open Role questions and attach a published edition. Save that role in Work & skills. Check that the role preference saves before forms open, then save and reopen answers. Return to work preferences, enter optional education and credentials, and continue. Repeat with a role without attachments. In the preview, Data Entry Clerk demonstrates skipping directly to preferences.
+
+Chromium preview passed for both role branches on 5 December 2026. The sampled answer survived returning from work preferences. Data Entry Clerk skipped the questionnaire.
