@@ -1,3 +1,4 @@
+import { PolicyPage } from "../features/onboarding/review/PolicyPage";
 import { WorkerPolicyNotice } from "../features/auth/WorkerPolicyNotice";
 import { WorkerReviews } from "../features/reviews/WorkerReviews";
 import { AdminRoute } from "../features/admin/AdminRoute";
@@ -52,6 +53,7 @@ function FirstVisit({ children }: { children: ReactNode }) {
   const [languageDone, setLanguageDone] = useState(() =>
     hasSelectedLanguage(readPreference("preferred_locale")),
   );
+  if (/^\/policy\/(terms|privacy)$/.test(location.pathname) && new URLSearchParams(location.search).has("lang")) return children;
   if (!splashDone)
     return <SplashScreen onComplete={() => setSplashDone(true)} />;
   if (!languageDone) {
@@ -90,7 +92,7 @@ export function AppRouter() {
       <FirstVisit>
         <WorkerPolicyNotice />
         <Routes>
-          {/* Public Routes outside AccountShell */}
+          <Route path="/policy/:kind" element={<PolicyPage />} />
           <Route path="/reviews/:id" element={<WorkerReviews />} />
           <Route path="/profile/reviews" element={<WorkerReviews />} />
           <Route path="/admin/:section?" element={<AdminRoute />} />

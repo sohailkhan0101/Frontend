@@ -1,3 +1,10 @@
+import {
+  policyState,
+  acceptDocument,
+  grantConsent,
+  coveredDocument,
+  type PolicyState,
+} from "./policies";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ShieldCheck, FileText, Check } from "lucide-react";
@@ -6,9 +13,9 @@ import {
   onboardingApi,
   type RegistrationReview,
 } from "../../../api/onboarding.api";
-import {useStepDraft} from "../stepDraft";
+import { useStepDraft } from "../stepDraft";
 import { authApi } from "../../../api/auth.api";
-import { apiError } from "../../../api/client";
+import { ApiError, apiError } from "../../../api/client";
 import { useApiTask } from "../../../hooks/useApiTask";
 import { SaveFeedback } from "../../../components/forms/SaveFeedback";
 import { PageHeading } from "../../../components/common/PageHeading";
@@ -24,7 +31,7 @@ import {
   loadDisplayReferences,
 } from "../../profile/LiveProfileDetails";
 import { OnboardingPage } from "../OnboardingPage";
-import type { MessageKey } from "../../../i18n/messages";
+import { PolicyLinks } from "./PolicyPage";
 export function ReviewPage() {
   return (
     <OnboardingPage stepIndex={3}>
@@ -39,7 +46,7 @@ const REVIEW_CONSENT_KEYS = [
 ] as const;
 
 function ReviewEditor() {
-  const cache=useStepDraft<Record<string,boolean>>("review");
+  const cache = useStepDraft<Record<string, boolean>>("review");
   const { t, locale } = usePreferences(),
     navigate = useNavigate(),
     task = useApiTask();
@@ -48,12 +55,31 @@ function ReviewEditor() {
       Awaited<ReturnType<typeof loadDisplayReferences>>
     >([]),
     [confirm, setConfirm] = useState(false),
-    [legal, setLegal] = useState<MessageKey | null>(null),
     [checks, setChecks] = useState<Record<string, boolean>>({});
+  const [policies, setPolicies] = useState<PolicyState>();
+  const versions: Record<string, string> = {};
+  for (const doc of policies?.outstanding_documents ?? [])
+    if (coveredDocument(doc.document_type))
+      versions[doc.document_type === "terms_of_use" ? "terms" : "privacy"] =
+        doc.version_id;
   const reload = () =>
     void task.run(async () => {
       const review = await onboardingApi.review();
-      setChecks((await cache.read()) ?? {});
+      const state = await policyState();
+      setPolicies(state);
+      const stored = (await cache.read()) ?? {};
+      setChecks({
+        ...stored,
+        termsAndPrivacyAgree:
+          !!stored.termsAndPrivacyAgree && !state.outstanding_documents.length,
+        consent:
+          !!stored.consent &&
+          !state.consent_purposes.some(
+            (p) =>
+              p.is_required_for_onboarding &&
+              (p.decision !== "granted" || p.needs_renewal),
+          ),
+      });
       setData(review);
       setRefs(await loadDisplayReferences(review));
       if (review.progress.status === "submitted")
@@ -63,22 +89,66 @@ function ReviewEditor() {
   const allSelected = REVIEW_CONSENT_KEYS.every((key) => !!checks[key]);
   const someSelected = REVIEW_CONSENT_KEYS.some((key) => !!checks[key]);
   const agreed = allSelected;
-
-  function handleSelectAll(checked: boolean) {
-    setChecks((old) => {
-      const next = { ...old };
-      for (const key of REVIEW_CONSENT_KEYS) {
-        next[key] = checked;
-      }
-      cache.write(next);
-      return next;
-    });
+  function issueTarget(loc: (string | number)[] | null | undefined) {
+    const field = String(loc?.[0] ?? "");
+    if (/policy|policies|consent/.test(field)) return "#checklist";
+    if (/form|role|language|work|education|credential/.test(field))
+      return "/onboarding/work?return=review";
+    if (/payment|bank/.test(field)) return "/onboarding/payment?return=review";
+    return "/onboarding/personal?return=review";
   }
 
+  function changeChecks(next: Record<string, boolean>) {
+    setChecks(next);
+    cache.write(next);
+  }
+  const canConfirm =
+    !!data &&
+    (data.can_submit ||
+      (!!policies &&
+        data.issues.length > 0 &&
+        data.issues.every((issue) => {
+          const section = issue.loc?.[0];
+          if (section === "policies")
+            return (
+              policies.outstanding_documents.length > 0 &&
+              policies.outstanding_documents.every((d) =>
+                coveredDocument(d.document_type),
+              )
+            );
+          if (section === "consent_purposes")
+            return policies.consent_purposes.some(
+              (p) =>
+                p.code === "profile_review" && p.is_required_for_onboarding,
+            );
+          return false;
+        })));
+  function handleSelectAll(checked: boolean) {
+    changeChecks(
+      Object.fromEntries(REVIEW_CONSENT_KEYS.map((k) => [k, checked])),
+    );
+  }
   async function submit() {
     setConfirm(false);
     await task.run(async () => {
-      if (!agreed || !data?.can_submit || !data.editable) return;
+      if (!agreed || !canConfirm || !data?.editable || !policies) return;
+      for (const doc of policies.outstanding_documents.filter((d) =>
+        coveredDocument(d.document_type),
+      ))
+        await acceptDocument(doc, locale);
+      for (const purpose of policies.consent_purposes.filter(
+        (p) =>
+          p.code === "profile_review" &&
+          (p.decision !== "granted" || p.needs_renewal),
+      ))
+        await grantConsent(purpose, locale);
+      const ready = await onboardingApi.review();
+      setData(ready);
+      setPolicies(await policyState());
+      if (!ready.can_submit || !ready.editable) {
+        setChecks({ ...checks, termsAndPrivacyAgree: false, consent: false });
+        throw new ApiError("registration_incomplete", 409);
+      }
       try {
         await onboardingApi.submit();
         await cache.clear();
@@ -109,7 +179,9 @@ function ReviewEditor() {
               <ul>
                 {data.issues.map((issue, index) => (
                   <li key={index}>
-                    {locale === "en" ? issue.msg : t("checkField")}
+                    <a href={issueTarget(issue.loc)}>
+                      {locale === "en" ? issue.msg : t("checkField")}
+                    </a>
                   </li>
                 ))}
               </ul>
@@ -130,7 +202,7 @@ function ReviewEditor() {
             }
           />
           <Card className="consent-card registration-checklist">
-            <div className="section-title">
+            <div id="checklist" className="section-title">
               <ShieldCheck size={21} />
               <h2>{t("submissionChecklist")}</h2>
             </div>
@@ -139,7 +211,7 @@ function ReviewEditor() {
                 label={t("selectAll")}
                 checked={allSelected}
                 indeterminate={someSelected && !allSelected}
-                disabled={!data.editable || task.busy}
+                disabled={!data.editable || task.busy || task.blocked}
                 onChange={(e) => handleSelectAll(e.target.checked)}
               />
             </div>
@@ -148,23 +220,14 @@ function ReviewEditor() {
                 key={key}
                 label={t(key)}
                 checked={!!checks[key]}
-                disabled={!data.editable || task.busy}
+                disabled={!data.editable || task.busy || task.blocked}
                 onChange={(e) => {
                   const next = { ...checks, [key]: e.target.checked };
-                  cache.write(next);
-                  setChecks(next);
+                  changeChecks(next);
                 }}
               />
             ))}
-            <div className="legal-links">
-              <button className="text-link" onClick={() => setLegal("terms")}>
-                {t("terms")}
-              </button>
-              <button className="text-link" onClick={() => setLegal("privacy")}>
-                {t("privacy")}
-              </button>
-            </div>
-            <p className="field-hint">{t("liveLegalPending")}</p>
+            <PolicyLinks versions={versions} />
             <div className="step-actions">
               <Button
                 variant="ghost"
@@ -175,7 +238,7 @@ function ReviewEditor() {
               </Button>
               <Button
                 disabled={
-                  !agreed || !data.can_submit || !data.editable || task.blocked
+                  !agreed || !canConfirm || !data.editable || task.blocked
                 }
                 onClick={() => setConfirm(true)}
               >
@@ -204,13 +267,6 @@ function ReviewEditor() {
             {t("submit")}
           </Button>
         </div>
-      </Dialog>
-      <Dialog
-        open={!!legal}
-        onClose={() => setLegal(null)}
-        title={legal ? t(legal) : ""}
-      >
-        <p>{t("liveLegalPending")}</p>
       </Dialog>
     </div>
   );

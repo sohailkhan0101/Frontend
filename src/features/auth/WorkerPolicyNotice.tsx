@@ -1,3 +1,4 @@
+import { useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { authApi } from "../../api/auth.api";
 import { staffRole } from "../../api/admin-staff.api";
@@ -7,6 +8,7 @@ import { Alert } from "../../components/ui/primitives";
 
 // M01 discovers outstanding documents. Acceptance is an explicit policy workflow.
 export function WorkerPolicyNotice() {
+  const {pathname}=useLocation();
   const auth = useSession();
   const generation = session.generation();
   const { t, locale } = usePreferences();
@@ -29,7 +31,7 @@ export function WorkerPolicyNotice() {
     enabled: worker,
     refetchOnWindowFocus: "always",
   });
-  if (!worker) return null;
+  if (!worker || /^\/(onboarding|register|preview|policy)(\/|$)/.test(pathname)) return null;
   if (policies.isError)
     return (
       <Alert>

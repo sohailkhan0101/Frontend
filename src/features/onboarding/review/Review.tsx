@@ -18,7 +18,7 @@ import { usePreferences } from "../../../stores/preferences";
 import { usePreview } from "../../../development/PreviewContext";
 import { usePreviewNavigation } from "../../../development/usePreviewNavigation";
 import { ProfileDetails } from "../../profile/ProfileDetails";
-import type { MessageKey } from "../../../i18n/messages";
+import { PolicyLinks } from "./PolicyPage";
 
 const REVIEW_CONSENT_KEYS = [
   "accuracy",
@@ -31,7 +31,6 @@ export function Review() {
   const p = usePreview();
   const nav = usePreviewNavigation();
   const [confirm, setConfirm] = useState(false);
-  const [legal, setLegal] = useState<MessageKey | null>(null);
 
   const allSelected = REVIEW_CONSENT_KEYS.every(
     (key) => p.values[key] === "yes",
@@ -78,15 +77,7 @@ export function Review() {
             }
           />
         ))}
-        <div className="legal-links">
-          <button className="text-link" onClick={() => setLegal("terms")}>
-            {t("terms")}
-          </button>
-          <button className="text-link" onClick={() => setLegal("privacy")}>
-            {t("privacy")}
-          </button>
-        </div>
-        <p className="field-hint">{t("legalPending")}</p>
+        <PolicyLinks preview />
         <div className="step-actions">
           <Button variant="ghost" onClick={nav.back}>
             <ArrowLeft size={17} className="directional" />
@@ -124,13 +115,6 @@ export function Review() {
             {t("submitPreview")}
           </Button>
         </div>
-      </Dialog>
-      <Dialog
-        open={!!legal}
-        onClose={() => setLegal(null)}
-        title={legal ? t(legal) : ""}
-      >
-        <p>{t("legalPending")}</p>
       </Dialog>
     </div>
   );
