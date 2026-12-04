@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Navigate } from "react-router-dom";
+import { getSafeNext } from "../../lib/safeNext";
+import { Navigate, useLocation } from "react-router-dom";
 import { RegistrationError } from "../auth/RegistrationError";
 import { apiError, type ApiError, refreshAccess } from "../../api/client";
 import { usePreferences } from "../../stores/preferences";
@@ -11,6 +12,7 @@ import { AdminPanel } from "./AdminPanel";
 
 export function AdminRoute() {
   const auth = useSession();
+  const location = useLocation();
   const { t } = usePreferences();
   const [decision, setDecision] = useState<{
     session: typeof auth;
@@ -51,9 +53,20 @@ export function AdminRoute() {
     void check().catch((problem) => {
       if (!active || session.get() !== auth) return;
       const failure = apiError(problem);
-      if (failure.status === 401)
-        setDecision({ session: auth, path: "/login" });
-      else setError(failure);
+      if (failure.status === 401) {
+        let path = "/login";
+        const query = new URLSearchParams(location.search);
+        const id = query.get("record");
+        if (location.pathname === "/admin/events-jobs" && id) {
+          const jobs = query.get("recordKind") === "jobs" || query.get("view") === "jobs";
+          const destination = new URLSearchParams({ view: jobs ? "jobs" : "events", record: id });
+          const panel = query.get("panel");
+          if (panel) destination.set("panel", panel);
+          const next = new URLSearchParams({ next: location.pathname + "?" + destination });
+          if (getSafeNext(next)) path += "?" + next;
+        }
+        setDecision({ session: auth, path });
+      } else setError(failure);
     });
     return () => {
       active = false;

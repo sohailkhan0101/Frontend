@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { publicJobDetail } from "../../../api/discovery.api";
 import { request } from "../../../api/client";
 import type { ShiftBody } from "./shiftPlan";
 
@@ -100,6 +101,7 @@ export function draftFrom(entry?: Entry): Payload {
       values[field] = value;
   }
   for (const key of [
+    "is_featured",
     "timezone",
     "schedule_mode",
     "work_starts_at",
@@ -143,8 +145,97 @@ const paged = <T extends z.ZodType>(item: T) =>
     pagination: z.object({ total_items: z.number(), has_next: z.boolean() }),
   });
 export const size = 12;
+export type Lifecycle =
+  | "publish"
+  | "unschedule"
+  | "cancel"
+  | "archive"
+  | "paused"
+  | "automatic"
+  | "closed";
+export const filterFields = [
+  "role_id",
+  "category_id",
+  "industry_id",
+  "event_id",
+  "region_id",
+  "city_id",
+  "experience_level_id",
+] as const;
+export type DirectoryFilters = Partial<
+  Record<(typeof filterFields)[number], string[]>
+> & { applications_open?: string };
+export const intakeAction = (action: Lifecycle) =>
+  ["automatic", "closed", "paused"].includes(action);
+const historyItem = z.object({
+  status_dimension: z.string(),
+  changed_by_user_id: z.string().nullish(),
+  from_status: z.string().nullish(),
+  to_status: z.string(),
+  reason: z.string().nullish(),
+  changed_at: z.string(),
+  actor_email: z.string().nullish(),
+});
+const changeItem = z.object({
+  record_type: z.string(),
+  record_id: z.string(),
+  operation: z.string(),
+  fields: z.array(z.string()),
+  changed_at: z.string(),
+  reason: z.string().nullish(),
+  actor_email: z.string().nullish(),
+});
+export function validRelease(deadline: unknown, at?: string, now = Date.now()) {
+  const release = at ? Date.parse(at) : now;
+  return (!at || release > now) && release < Date.parse(String(deadline));
+}
 export const live = {
-  publishJob(job: Entry, publishAt?: string) {
+  transition(kind: Kind, row: Entry, action: Lifecycle, reason: string) {
+    const intake = intakeAction(action);
+    return request(
+      {
+        url:
+          "/admin/" +
+          kind +
+          "/" +
+          encodeURIComponent(row.id) +
+          "/" +
+          (intake ? "application-control" : action),
+        method: intake ? "PATCH" : "POST",
+        data: {
+          row_version: row.row_version,
+          ...(intake ? { application_control: action } : {}),
+          ...(reason.trim() ? { reason: reason.trim() } : {}),
+        },
+      },
+      record,
+      "access",
+      false,
+    );
+  },
+  workerPreview: (id: string) =>
+    request(
+      { url: "/admin/jobs/" + encodeURIComponent(id) + "/preview" },
+      publicJobDetail,
+      "access",
+    ),
+  history: (id: string) =>
+    request(
+      { url: "/admin/jobs/" + encodeURIComponent(id) + "/history" },
+      historyItem.array(),
+      "access",
+    ),
+  changes: (id: string, page: number) =>
+    request(
+      {
+        url: "/admin/jobs/" + encodeURIComponent(id) + "/changes",
+        params: { page, page_size: size },
+      },
+      paged(changeItem),
+      "access",
+    ),
+
+  publishJob(job: Entry, publishAt?: string, reason?: string) {
     return request(
       {
         url:
@@ -155,6 +246,7 @@ export const live = {
         data: {
           row_version: job.row_version,
           ...(publishAt ? { publish_at: publishAt } : {}),
+          ...(reason?.trim() ? { reason: reason.trim() } : {}),
         },
       },
       record,
@@ -192,7 +284,14 @@ export const live = {
       false,
     );
   },
-  list(kind: Kind, search: string, page: number, event?: string, status?: string) {
+  list(
+    kind: Kind,
+    search: string,
+    page: number,
+    event?: string,
+    status?: string,
+    filters: DirectoryFilters = {},
+  ) {
     return request(
       {
         url: "/admin/" + kind,
@@ -200,9 +299,11 @@ export const live = {
           search: search || undefined,
           page,
           page_size: size,
-          event_id: event,
+          ...filters,
+          event_id: event ?? filters.event_id,
           status,
         },
+        paramsSerializer: { indexes: null },
       },
       paged(record),
       "access",

@@ -78,7 +78,7 @@ export function invalidOccurrence(o: PlannedDate) {
     minutes <= 0 ||
     !Number.isInteger(o.break_minutes) ||
     o.break_minutes < 0 ||
-    o.break_minutes > minutes ||
+    o.break_minutes >= minutes ||
     !Number.isInteger(o.headcount_required) ||
     o.headcount_required < 1
   );

@@ -8,6 +8,7 @@ import {
   useFormsOperation,
 } from "./Editors";
 import { Check, Dropdown, FormMessage, useFormsText, useName } from "./fields";
+import { useFormsAccess } from "./access";
 import { formsStore } from "./store";
 import type { FormDetail, FormRow, Target, TargetScope } from "./model";
 
@@ -109,7 +110,14 @@ export function AttachmentWorkspace({ onClose }: { onClose: () => void }) {
   );
 }
 
-function AttachedForms({ target }: { target: Target }) {
+export function AttachedForms({
+  target,
+  readOnly = false,
+}: {
+  target: Target;
+  readOnly?: boolean;
+}) {
+  const access = useFormsAccess();
   const t = useFormsText();
   const name = useName();
   const client = useQueryClient();
@@ -181,7 +189,7 @@ function AttachedForms({ target }: { target: Target }) {
           <h2>{t("Attached forms", "النماذج المرفقة")}</h2>
           <p>{target.label}</p>
         </div>
-        {view === "list" && (
+        {view === "list" && !readOnly && (
           <div className="forms-inline">
             <Button
               type="button"
@@ -194,26 +202,30 @@ function AttachedForms({ target }: { target: Target }) {
             >
               {t("Attach from library", "إرفاق من المكتبة")}
             </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => setView("create")}
-            >
-              {target.scope === "job"
-                ? t("Create a new form", "إنشاء نموذج جديد")
-                : t("Create one-off form", "إنشاء نموذج خاص")}
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => {
-                setSearch("");
-                setPage(1);
-                setView("drafts");
-              }}
-            >
-              {t("Resume one-off draft", "متابعة مسودة نموذج خاص")}
-            </Button>
+            {access.manage && (
+              <>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => setView("create")}
+                >
+                  {target.scope === "job"
+                    ? t("Create a new form", "إنشاء نموذج جديد")
+                    : t("Create one-off form", "إنشاء نموذج خاص")}
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => {
+                    setSearch("");
+                    setPage(1);
+                    setView("drafts");
+                  }}
+                >
+                  {t("Resume one-off draft", "متابعة مسودة نموذج خاص")}
+                </Button>
+              </>
+            )}
           </div>
         )}
       </div>
@@ -265,27 +277,29 @@ function AttachedForms({ target }: { target: Target }) {
                       : t("Optional", "اختياري")}
                   </p>
                 </div>
-                <Button
-                  variant="ghost"
-                  type="button"
-                  disabled={operation.busy || operation.stale}
-                  onClick={() => {
-                    if (
-                      window.confirm(
-                        t(
-                          "Remove this attachment?",
-                          "هل تريد إزالة هذا الإرفاق؟",
-                        ),
+                {!readOnly && (
+                  <Button
+                    variant="ghost"
+                    type="button"
+                    disabled={operation.busy || operation.stale}
+                    onClick={() => {
+                      if (
+                        window.confirm(
+                          t(
+                            "Remove this attachment?",
+                            "هل تريد إزالة هذا الإرفاق؟",
+                          ),
+                        )
                       )
-                    )
-                      void operation.run(async () => {
-                        await formsStore.detach(target, row.id);
-                        await invalidate();
-                      });
-                  }}
-                >
-                  {t("Remove attachment", "إزالة الإرفاق")}
-                </Button>
+                        void operation.run(async () => {
+                          await formsStore.detach(target, row.id);
+                          await invalidate();
+                        });
+                    }}
+                  >
+                    {t("Remove attachment", "إزالة الإرفاق")}
+                  </Button>
+                )}
               </li>
             ))}
           </ul>

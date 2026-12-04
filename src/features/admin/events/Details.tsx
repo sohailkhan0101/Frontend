@@ -79,6 +79,15 @@ export function Details({
             : ([
                 [t("Event", "الفعالية"), name(row.event ?? {})],
                 [
+                  t("Featured opportunity", "فرصة مميزة"),
+                  yn(row.is_featured ?? false),
+                ],
+                [
+                  t("Scheduled publication", "موعد النشر المجدول"),
+                  when(row.publish_at),
+                ],
+                [t("Published at", "تاريخ النشر"), when(row.published_at)],
+                [
                   t("Occupational hierarchy", "التسلسل المهني"),
                   [row.category, row.subcategory, row.role]
                     .map((x) => name(x ?? {}))

@@ -40,7 +40,7 @@ const card = z.object({
   applications_are_open: z.boolean(),
   compensation: compensation.nullish(),
 });
-const detail = card.extend({
+export const publicJobDetail = card.extend({
   industry: named.nullish(),
   event_type: named.nullish(),
   country: named.nullish(),
@@ -125,7 +125,7 @@ export const discoveryApi = {
   job: (id: string, signal?: AbortSignal) =>
     request(
       { url: "/jobs/" + encodeURIComponent(id), signal },
-      detail,
+      publicJobDetail,
       "public",
     ),
   events: (search: string, page: number, signal?: AbortSignal) =>

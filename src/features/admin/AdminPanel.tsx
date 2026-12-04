@@ -158,7 +158,7 @@ export function AdminPanel({viewer,refresh=0}: {viewer:AdminIdentity;refresh?:nu
           <h1>{current ? current.name[i] : overview}</h1>
           <p>{current ? current.scope[i] : ar ? "مساحة إدارة مطلوب من مجموعة ليجند" : "Matloob administration by Legend Group"}</p>
         </div>}
-        {inReviews ? <Reviews key={reviewScope} scope={reviewScope}/> : inPublishing ? <Publishing key={location.key} kind={publishingView}/> : inTaxonomy ? <Taxonomy/> : inMasterData ? <MasterData /> : inForms ?
+        {inReviews ? <Reviews key={reviewScope} scope={reviewScope}/> : inPublishing ? <Publishing key={publishingView} kind={publishingView}/> : inTaxonomy ? <Taxonomy/> : inMasterData ? <MasterData /> : inForms ?
           <FormsAdmin key={location.key}
             view={activeFormsView} initiallyUncategorized={search.get("category") === "uncategorized"} /> : directory ? <StaffAccess worker={section==="workers"} viewer={viewer.id}/> : isMetricDirectory(section) ? <MetricDirectory key={location.search} section={section} viewer={viewer}/> : current ? (
           <section className="admin-planned">

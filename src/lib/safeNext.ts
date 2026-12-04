@@ -10,6 +10,7 @@
  */
 
 const SAFE_NEXT_REGEX = /^\/(?:jobs|reviews)\/[A-Za-z0-9-]+$/;
+const publishingPath = /^\/admin\/events-jobs\?view=(?:jobs|events)&record=[a-zA-Z0-9-]+(?:&panel=(?:forms|history|changes|preview))?$/;
 export const PENDING_NEXT_STORAGE_KEY = "pending_next";
 
 /**
@@ -17,7 +18,7 @@ export const PENDING_NEXT_STORAGE_KEY = "pending_next";
  */
 export function isValidNext(path: string | null | undefined): boolean {
   if (!path || typeof path !== "string") return false;
-  return SAFE_NEXT_REGEX.test(path.trim());
+  return SAFE_NEXT_REGEX.test(path.trim()) || publishingPath.test(path.trim());
 }
 
 /**

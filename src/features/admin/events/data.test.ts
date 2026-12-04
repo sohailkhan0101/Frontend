@@ -85,3 +85,61 @@ it("schedules and publishes with the revision returned by the preceding write", 
     ["post", "/admin/jobs/crew/publish", { row_version: 4 }],
   ]);
 });
+
+it("requires a future deadline strictly after the release instant", async () => {
+  const { validRelease } = await import("./data");
+  const now = Date.parse("2027-01-20T06:00:00Z");
+  const deadline = "2027-01-20T10:00:00+03:00";
+  expect(validRelease(deadline, undefined, now)).toBe(true);
+  expect(validRelease(deadline, deadline, now)).toBe(false);
+  expect(validRelease(deadline, "2027-01-20T09:00:00+03:00", now)).toBe(false);
+  expect(validRelease(deadline, "2027-01-20T09:59:00+03:00", now)).toBe(true);
+  expect(validRelease(deadline, undefined, Date.parse(deadline))).toBe(false);
+});
+
+it("separates application intake from publication and sends the saved version", async () => {
+  session.set("access", "fixture", 600);
+  const job = { id: "crew", row_version: 4, publication_status: "published" };
+  const calls: unknown[] = [];
+  http.defaults.adapter = async (config) => {
+    calls.push([config.method, config.url, JSON.parse(config.data)]);
+    return { config, data: job, status: 200, statusText: "OK", headers: {} };
+  };
+  await live.transition("jobs", job, "paused", "  Check staffing  ");
+  await live.transition("events", { ...job, id: "expo" }, "publish", "");
+  expect(calls).toEqual([
+    [
+      "patch",
+      "/admin/jobs/crew/application-control",
+      {
+        row_version: 4,
+        application_control: "paused",
+        reason: "Check staffing",
+      },
+    ],
+    ["post", "/admin/events/expo/publish", { row_version: 4 }],
+  ]);
+});
+
+it("sends repeated directory parameters and keeps nested lists scoped to the event", async () => {
+  session.set("access", "fixture", 600);
+  let query = new URLSearchParams();
+  http.defaults.adapter = async (config) => {
+    query = new URL(http.getUri(config), "https://example.org").searchParams;
+    return {
+      config,
+      data: { items: [], pagination: { total_items: 0, has_next: false } },
+      status: 200,
+      statusText: "OK",
+      headers: {},
+    };
+  };
+  await live.list("jobs", "", 2, "expo", "published", {
+    role_id: ["a", "b"],
+    event_id: ["other"],
+    applications_open: "false",
+  });
+  expect(query.getAll("role_id")).toEqual(["a", "b"]);
+  expect(query.getAll("event_id")).toEqual(["expo"]);
+  expect(query.get("applications_open")).toBe("false");
+});

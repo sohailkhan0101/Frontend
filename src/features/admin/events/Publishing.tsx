@@ -1,5 +1,16 @@
 import { ArrowLeft, ChevronDown, ChevronRight, Search } from "lucide-react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from "react-router-dom";
+import { DirectoryFilterMenu } from "./DirectoryFilters";
+import {
+  LifecycleActions,
+  PostingPanel,
+  type PostingTab,
+} from "./PostingActions";
 import { Details } from "./Details";
 import { JobPublication } from "./JobPublication";
 import { readShift } from "./shiftPlan";
@@ -19,7 +30,15 @@ import { Button } from "../../../components/ui/primitives";
 import { displayDate } from "../../../utils/date-format";
 import { FormMessage, useFormsText, useName } from "../forms/fields";
 import { Pager } from "../forms/BankPicker";
-import { draftFrom, live, size, type Kind, type Entry } from "./data";
+import {
+  draftFrom,
+  live,
+  size,
+  filterFields,
+  type DirectoryFilters,
+  type Kind,
+  type Entry,
+} from "./data";
 import { previewStore } from "./preview";
 import { DraftEditor } from "./Editor";
 import "./publishing.css";
@@ -55,13 +74,38 @@ function Directory({ kind, preview, parent, open, add }: DirectoryProps) {
     title = useTitle(),
     name = useName(),
     status = useStatus();
-  const [search, setSearch] = useState(""),
-    [page, setPage] = useState(1);
-  const filter = new URLSearchParams(useLocation().search).get("status") === "published" && kind === "jobs" ? "published" : undefined;
+  const [params, setParams] = useSearchParams();
+  const prefix = parent ? "child_" : "";
+  const search = params.get(prefix + "search") ?? "",
+    page = Math.max(1, Number(params.get(prefix + "page")) || 1);
+  const filter = params.get(prefix + "status") || undefined;
+  const filters: DirectoryFilters = {};
+  if (kind === "jobs") {
+    for (const k of filterFields) {
+      const v = params.getAll(prefix + k);
+      if (v.length) filters[k] = v;
+    }
+    const intake = params.get(prefix + "applications_open");
+    if (intake) filters.applications_open = intake;
+  }
+  function change(key: string, values: string[]) {
+    const next = new URLSearchParams(params);
+    next.delete(prefix + key);
+    if (key !== "page") next.delete(prefix + "page");
+    for (const v of values) if (v) next.append(prefix + key, v);
+    setParams(next, { replace: true });
+  }
   const results = useQuery({
-    queryKey: ["directory", kind, parent?.id, search, page, filter],
+    queryKey: ["directory", kind, parent?.id, search, page, filter, filters],
     queryFn: () =>
-      (preview ? previewStore : live).list(kind, search, page, parent?.id, filter),
+      (preview ? previewStore : live).list(
+        kind,
+        search,
+        page,
+        parent?.id,
+        filter,
+        filters,
+      ),
   });
   const event = kind === "events";
   const cols = event
@@ -74,15 +118,20 @@ function Directory({ kind, preview, parent, open, add }: DirectoryProps) {
         <Heading>
           {event
             ? t("Events", "الفعاليات")
-            : filter ? t("Published jobs","الوظائف المنشورة") : t("Job opportunities", "فرص العمل")}
+            : filter === "published"
+              ? t("Published jobs", "الوظائف المنشورة")
+              : t("Job opportunities", "فرص العمل")}
         </Heading>
-        <Button onClick={add}>
-          {event
-            ? t("Create event", "إنشاء فعالية")
-            : t("Add job", "إضافة وظيفة")}
-        </Button>
+        {(!parent ||
+          !["cancelled", "archived"].includes(parent.publication_status)) && (
+          <Button onClick={add}>
+            {event
+              ? t("Create event", "إنشاء فعالية")
+              : t("Add job", "إضافة وظيفة")}
+          </Button>
+        )}
       </header>
-      {filter && <Link to="/admin/events-jobs?view=jobs">{t("View all jobs","عرض جميع الوظائف")}</Link>}
+
       <label className="staff-search posting-search">
         <Search size={16} />
         <input
@@ -91,11 +140,18 @@ function Directory({ kind, preview, parent, open, add }: DirectoryProps) {
           placeholder={t("Search by name", "بحث بالاسم")}
           value={search}
           onChange={(e) => {
-            setSearch(e.target.value);
-            setPage(1);
+            change("search", [e.target.value]);
           }}
         />
       </label>
+      <DirectoryFilterMenu
+        event={event}
+        parent={!!parent}
+        preview={preview}
+        filters={filters}
+        status={filter ?? ""}
+        change={change}
+      />
       {results.isPending && (
         <FormMessage>{t("Loading…", "جارٍ التحميل…")}</FormMessage>
       )}
@@ -162,7 +218,7 @@ function Directory({ kind, preview, parent, open, add }: DirectoryProps) {
             page={page}
             size={size}
             total={results.data.pagination.total_items}
-            onChange={setPage}
+            onChange={(v) => change("page", [String(v)])}
           />
         </>
       )}
@@ -191,23 +247,55 @@ function Workspace({
     cache = useQueryClient();
   const location = useLocation(),
     navigate = useNavigate();
-  const screen: Screen = location.state?.posting ?? { kind };
-  const go = (next: Screen, replace = false) =>
-    navigate(location.pathname + location.search, {
-      state: { posting: next },
-      replace,
-    });
+  const params = new URLSearchParams(location.search);
+  const store = preview ? previewStore : live;
+  const parentId = params.get("parent");
+  const parentQuery = useQuery({
+    queryKey: ["posting", "events", parentId],
+    enabled: !!parentId,
+    queryFn: () => store.detail("events", parentId!),
+  });
+  const screen: Screen = {
+    kind: params.get("recordKind") === "jobs" ? "jobs" : kind,
+    id: params.get("record") || undefined,
+    editing: params.get("edit") === "1",
+    parent: parentQuery.data,
+  };
+  const tab = params.get("panel") as PostingTab | null;
+  const go = (next: Screen, replace = false, panel?: PostingTab) => {
+    const q = new URLSearchParams(location.search);
+    for (const k of ["recordKind", "record", "edit", "parent", "panel"])
+      q.delete(k);
+    if (next.kind !== kind) q.set("recordKind", next.kind);
+    if (next.id) q.set("record", next.id);
+    if (next.editing) q.set("edit", "1");
+    if (next.parent) q.set("parent", next.parent.id);
+    if (panel) q.set("panel", panel);
+    navigate(
+      { pathname: location.pathname, search: q.toString() },
+      { replace, state: { postingNavigation: true } },
+    );
+  };
   const [revision, setRevision] = useState(0);
   const [jobsOpen, setJobsOpen] = useState(false);
   const jobsId = useId();
-  const store = preview ? previewStore : live;
   const detail = useQuery({
     queryKey: ["posting", screen.kind, screen.id],
     enabled: !!screen.id,
     queryFn: () => store.detail(screen.kind, screen.id!),
   });
   const row = detail.data;
-  const back = () => navigate(-1);
+  const back = () =>
+    location.state?.postingNavigation
+      ? navigate(-1)
+      : go(
+          tab || (screen.editing && row)
+            ? { ...screen, editing: false }
+            : { kind },
+          true,
+        );
+  const terminal =
+    !!row && ["archived", "cancelled"].includes(row.publication_status);
   const crumbs: { label: string; screen: Screen }[] = [
     {
       label:
@@ -227,7 +315,7 @@ function Workspace({
       label: title(row),
       screen: { ...screen, editing: false },
     });
-  if (screen.editing)
+  if (screen.editing && !terminal)
     crumbs.push({
       label: screen.id
         ? t("Edit", "تحرير")
@@ -260,23 +348,23 @@ function Workspace({
       </nav>
     </div>
   );
-  if (screen.id && !row)
+  if ((parentId && !parentQuery.data) || (screen.id && !row))
     return (
       <div>
         {nav}
-        <FormMessage error={detail.isError}>
-          {detail.isError
+        <FormMessage error={detail.isError || parentQuery.isError}>
+          {detail.isError || parentQuery.isError
             ? t("Could not open this record.", "تعذر فتح السجل.")
             : t("Loading…", "جارٍ التحميل…")}{" "}
         </FormMessage>
       </div>
     );
-  if (screen.editing)
+  if (screen.editing && !terminal)
     return (
       <>
         {nav}
         <DraftEditor
-          key={screen.kind + screen.id + revision}
+          key={screen.kind + revision}
           kind={screen.kind}
           entry={row}
           parent={screen.parent}
@@ -286,6 +374,10 @@ function Workspace({
           onReload={async () => {
             const res = await detail.refetch();
             if (res.isSuccess) setRevision((v) => v + 1);
+          }}
+          onCreated={(created) => {
+            cache.setQueryData(["posting", screen.kind, created.id], created);
+            go({ ...screen, id: created.id, editing: true }, true);
           }}
           onSave={(saved) => {
             cache.setQueryData(["posting", screen.kind, saved.id], saved);
@@ -331,54 +423,104 @@ function Workspace({
       <header className="admin-staff-heading tax-heading">
         <div className="tax-title">
           <h1>{title(row)}</h1>
-          <Button onClick={() => go({ ...screen, editing: true })}>
-            {t("Edit", "تحرير")}
-          </Button>
+          {!terminal && !tab && (
+            <Button onClick={() => go({ ...screen, editing: true })}>
+              {t("Edit", "تحرير")}
+            </Button>
+          )}
         </div>
       </header>
-      <Details
-        row={row}
-        event={event}
-        status={status(row.publication_status)}
-      />
       {!event &&
-        canPublish &&
-        ["draft", "scheduled"].includes(row.publication_status) && (
-          <DetailsPublication
-            key={row.id}
-            job={row}
-            preview={preview}
-            reload={() => detail.refetch()}
-            saved={(updated) => {
-              cache.setQueryData(["posting", "jobs", row.id], updated);
-              void cache.invalidateQueries({ queryKey: ["directory"] });
-            }}
-          />
-        )}
-      {event && (
+      tab &&
+      ["preview", "forms", "changes", "history"].includes(tab) ? (
+        <PostingPanel
+          key={row.id + tab}
+          tab={tab}
+          row={row}
+          preview={preview}
+          readOnly={terminal}
+        />
+      ) : (
         <>
-          <div>
-            <Button
-              variant="secondary"
-              aria-expanded={jobsOpen}
-              aria-controls={jobsId}
-              onClick={() => setJobsOpen((open) => !open)}
-            >
-              {jobsOpen
-                ? t("Hide jobs", "إخفاء الوظائف")
-                : t("See jobs", "عرض الوظائف")}
-              <ChevronDown
-                size={16}
-                aria-hidden="true"
-                style={{
-                  transform: jobsOpen ? "rotate(180deg)" : undefined,
+          <Details
+            row={row}
+            event={event}
+            status={status(row.publication_status)}
+          />
+          {!event && (
+            <div className="forms-inline">
+              {(
+                [
+                  ["preview", t("Worker preview", "معاينة العامل")],
+                  ["forms", t("Application questions", "أسئلة التقديم")],
+                  ["history", t("Status history", "سجل الحالات")],
+                  ["changes", t("Record changes", "تغييرات السجل")],
+                ] as const
+              ).map(([panel, label]) => (
+                <Button
+                  key={panel}
+                  variant="secondary"
+                  onClick={() => go(screen, false, panel)}
+                >
+                  {label}
+                </Button>
+              ))}
+            </div>
+          )}
+          {canPublish && (
+            <LifecycleActions
+              key={row.id}
+              row={row}
+              kind={screen.kind}
+              preview={preview}
+              reload={() => detail.refetch()}
+              saved={(updated) => {
+                cache.setQueryData(["posting", screen.kind, row.id], updated);
+                void cache.invalidateQueries({ queryKey: ["directory"] });
+                void cache.invalidateQueries({ queryKey: ["event-choices"] });
+              }}
+            />
+          )}
+          {!event &&
+            canPublish &&
+            ["draft", "scheduled"].includes(row.publication_status) && (
+              <DetailsPublication
+                key={row.id}
+                job={row}
+                preview={preview}
+                reload={() => detail.refetch()}
+                saved={(updated) => {
+                  cache.setQueryData(["posting", "jobs", row.id], updated);
+                  void cache.invalidateQueries({ queryKey: ["directory"] });
                 }}
               />
-            </Button>
-          </div>
-          <div id={jobsId} hidden={!jobsOpen}>
-            {jobsOpen && directory("jobs", row)}
-          </div>
+            )}
+          {event && (
+            <>
+              <div>
+                <Button
+                  variant="secondary"
+                  aria-expanded={jobsOpen}
+                  aria-controls={jobsId}
+                  onClick={() => setJobsOpen((open) => !open)}
+                >
+                  {jobsOpen
+                    ? t("Hide jobs", "إخفاء الوظائف")
+                    : t("See jobs", "عرض الوظائف")}
+                  <ChevronDown
+                    size={16}
+                    aria-hidden="true"
+                    style={{
+                      transform: jobsOpen ? "rotate(180deg)" : undefined,
+                    }}
+                  />
+                </Button>
+              </div>
+              <div id={jobsId} hidden={!jobsOpen}>
+                {jobsOpen && directory("jobs", row)}
+              </div>
+            </>
+          )}
         </>
       )}
     </div>
@@ -399,11 +541,11 @@ function DetailsPublication({
   const t = useFormsText();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  async function publish(at?: string) {
+  async function publish(at?: string, reason?: string) {
     setBusy(true);
     setError("");
     try {
-      saved(await (preview ? previewStore : live).publishJob(job, at));
+      saved(await (preview ? previewStore : live).publishJob(job, at, reason));
     } catch (e) {
       setError(
         apiError(e).safeMessage ||

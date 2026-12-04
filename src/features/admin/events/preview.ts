@@ -1,5 +1,9 @@
+import { publicJobDetail } from "../../../api/discovery.api";
 import type { Shift, ShiftBody } from "./shiftPlan";
 import {
+  intakeAction,
+  type Lifecycle,
+  type DirectoryFilters,
   multi,
   relation,
   size,
@@ -18,6 +22,10 @@ const countries = [
   named("sa", "Saudi Arabia", "السعودية"),
   named("eg", "Egypt", "مصر"),
   named("jo", "Jordan", "الأردن"),
+];
+export const sampleCategories = [
+  named("operations", "Event operations", "عمليات الفعاليات"),
+  named("technical", "Technical production", "الإنتاج التقني"),
 ];
 const roles = [
   named("host", "Guest services host", "مضيف الزوار"),
@@ -125,6 +133,7 @@ function seed() {
         title_en: event.name_en + " · " + role.name_en,
         title_ar: event.name_ar + " · " + role.name_ar,
         role,
+        category: sampleCategories[Number(role.id === "av")],
         country: event.country,
         region: event.region,
         city: event.city,
@@ -192,9 +201,11 @@ export function previewJobTargets() {
 }
 function choices(key: Lookup, parent?: string): Option[] {
   if (key === "event_id")
-    return read().events.map((e) =>
-      named(e.id, e.name_en ?? "", e.name_ar ?? ""),
-    );
+    return read()
+      .events.filter((e) =>
+        ["draft", "published"].includes(e.publication_status),
+      )
+      .map((e) => named(e.id, e.name_en ?? "", e.name_ar ?? ""));
   if (key === "region_id")
     return regions.filter((r) => r.country_id === parent);
   if (key === "city_id") return cities.filter((c) => c.region_id === parent);
@@ -214,8 +225,148 @@ function changeShifts(job: Entry, edit: (shifts: Shift[]) => Shift[]) {
   window.sessionStorage.setItem(storageKey, JSON.stringify(db));
   return updated;
 }
+type AuditEntry = {
+  status_dimension: string;
+  from_status: string;
+  to_status: string;
+  changed_at: string;
+  reason: string;
+  actor_email: string;
+};
+function sampleHistory(id: string): AuditEntry[] {
+  return JSON.parse(
+    window.sessionStorage.getItem(storageKey + ":history:" + id) ?? "[]",
+  );
+}
+function intakeOpen(row: Entry) {
+  const now = Date.now();
+  return (
+    row.publication_status === "published" &&
+    (row.application_control ?? "automatic") === "automatic" &&
+    Date.parse(String(row.applications_open_at)) <= now &&
+    now < Date.parse(String(row.application_deadline_at))
+  );
+}
+function log(
+  id: string,
+  dimension: string,
+  from: string,
+  to: string,
+  reason: string,
+) {
+  window.sessionStorage.setItem(
+    storageKey + ":history:" + id,
+    JSON.stringify([
+      {
+        status_dimension: dimension,
+        from_status: from,
+        to_status: to,
+        changed_at: new Date().toISOString(),
+        reason,
+        actor_email: "",
+      },
+      ...sampleHistory(id),
+    ]),
+  );
+}
 export const previewStore = {
-  async publishJob(job: Entry, publishAt?: string) {
+  async transition(kind: Kind, row: Entry, action: Lifecycle, reason: string) {
+    const intake = intakeAction(action);
+    const next = intake
+      ? action
+      : (
+          {
+            publish: "published",
+            unschedule: "draft",
+            archive: "archived",
+            cancel: "cancelled",
+          } as Record<string, string>
+        )[action];
+    const result = await previewStore.save(
+      kind,
+      intake
+        ? { application_control: next }
+        : {
+            publication_status: next,
+            publish_at: null,
+            ...(action === "publish"
+              ? { published_at: new Date().toISOString() }
+              : {}),
+          },
+      row,
+    );
+    log(
+      row.id,
+      intake ? "application_control" : "publication",
+      String(
+        intake
+          ? (row.application_control ?? "automatic")
+          : row.publication_status,
+      ),
+      next,
+      reason,
+    );
+    return result;
+  },
+  async history(id: string) {
+    return sampleHistory(id);
+  },
+  async changes(id: string, page: number) {
+    const entries = sampleHistory(id).map((x) => ({
+      ...x,
+      record_type: "job_opportunity",
+      record_id: id,
+      operation: "UPDATE",
+      fields: [
+        x.status_dimension === "publication"
+          ? "publication_status"
+          : "application_control",
+      ],
+    }));
+    return {
+      items: entries.slice((page - 1) * size, page * size),
+      pagination: {
+        total_items: entries.length,
+        has_next: page * size < entries.length,
+      },
+    };
+  },
+  async workerPreview(id: string) {
+    const row = await previewStore.detail("jobs", id);
+    const blank = { id: "", name_en: "", name_ar: "" };
+    return publicJobDetail.parse({
+      ...row,
+      role: row.role ?? blank,
+      category: row.category ?? blank,
+      subcategory: row.subcategory ?? blank,
+      schedule_mode: row.schedule_mode ?? "single_period",
+      timezone: row.timezone ?? "Asia/Riyadh",
+      applications_are_open: intakeOpen(row),
+      gender_is_strict: !!row.gender_is_strict,
+      nationality_is_strict: !!row.nationality_is_strict,
+      skills: row.skills ?? [],
+      nationalities: row.nationalities ?? [],
+      compensation:
+        row.pay_is_visible === false || row.pay_amount == null
+          ? null
+          : {
+              amount: String(row.pay_amount),
+              basis: row.pay_basis,
+              currency: {
+                code: row.currency_code ?? "SAR",
+                name_en: "",
+                name_ar: "",
+              },
+            },
+      shifts: (row.shifts ?? [])
+        .map((s) => ({
+          ...s,
+          occurrences: s.occurrences.filter((o) => o.status === "scheduled"),
+        }))
+        .filter((s) => s.occurrences.length),
+    });
+  },
+  async publishJob(job: Entry, publishAt?: string, reason?: string) {
     const db = read(),
       current = db.jobs.find((row) => row.id === job.id);
     if (!current || current.row_version !== job.row_version)
@@ -227,6 +378,13 @@ export const previewStore = {
       published_at: publishAt ? null : new Date().toISOString(),
       row_version: current.row_version + 1,
     };
+    log(
+      job.id,
+      "publication",
+      current.publication_status,
+      next.publication_status,
+      reason ?? "",
+    );
     db.jobs = db.jobs.map((row) => (row.id === job.id ? next : row));
     window.sessionStorage.setItem(storageKey, JSON.stringify(db));
     return next;
@@ -265,10 +423,23 @@ export const previewStore = {
     );
   },
   choices: async (key: Lookup, parent?: string) => choices(key, parent),
-  async list(kind: Kind, search: string, page: number, event?: string, status?: string) {
+  async list(
+    kind: Kind,
+    search: string,
+    page: number,
+    event?: string,
+    status?: string,
+    filters: DirectoryFilters = {},
+  ) {
     const rows = read()[kind].filter(
       (row) =>
-        (!status || row.publication_status === status) && (!event || row.event?.id === event) &&
+        Object.entries(filters).every(([k, v]) => {
+          if (k === "applications_open") return String(intakeOpen(row)) === v;
+          const related = row[k.replace(/_id$/, "")] as Option | undefined;
+          return Array.isArray(v) && v.includes(related?.id ?? "");
+        }) &&
+        (!status || row.publication_status === status) &&
+        (!event || row.event?.id === event) &&
         (!search ||
           [
             row.name_en,

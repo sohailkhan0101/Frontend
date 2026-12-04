@@ -209,6 +209,7 @@ export function JobTerms({
             Object.keys(termsLabels).filter((k) => k.startsWith("per_")),
           )}
         </div>
+        {check("is_featured", ["Featured opportunity","فرصة مميزة"])}
         {check(
           "pay_is_visible",
           ["Show pay to workers", "عرض الأجر للعاملين"],

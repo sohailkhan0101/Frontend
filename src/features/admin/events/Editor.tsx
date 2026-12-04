@@ -18,10 +18,12 @@ import {
   type Entry,
   type Kind,
   type Lookup,
+  validRelease,
   type Payload,
   type Option,
 } from "./data";
 import { JobPublication } from "./JobPublication";
+import { Details } from "./Details";
 import { JobTerms } from "./JobTerms";
 import { ShiftPlanner } from "./ShiftPlanner";
 import {
@@ -159,6 +161,7 @@ export function DraftEditor({
   preview,
   onClose,
   onSave,
+  onCreated,
   onReload,
   canPublish,
 }: {
@@ -168,6 +171,7 @@ export function DraftEditor({
   preview: boolean;
   onClose: () => void;
   onSave: (row: Entry) => void;
+  onCreated: (row: Entry) => void;
   onReload: () => void;
   canPublish: boolean;
 }) {
@@ -212,6 +216,7 @@ export function DraftEditor({
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [conflict, setConflict] = useState(false);
+  const [serverCopy, setServerCopy] = useState<Entry>();
   const str = (key: string) => String(data[key] ?? "");
   function set(key: string, value: Payload[string]) {
     setChanges((old) => ({
@@ -219,6 +224,9 @@ export function DraftEditor({
       [key]: value === "" ? null : value,
       ...(key === "schedule_mode" && value === "shift_based"
         ? { work_starts_at: null, work_ends_at: null, headcount_required: null }
+        : {}),
+      ...(key === "nationality_ids" && Array.isArray(value) && !value.length
+        ? { nationality_is_strict: false }
         : {}),
       ...(key === "country_id"
         ? { region_id: null, city_id: null }
@@ -274,7 +282,7 @@ export function DraftEditor({
     !event &&
     canPublish &&
     ["draft", "scheduled"].includes(entry?.publication_status ?? "draft");
-  async function save(publication?: { at?: string }) {
+  async function save(publication?: { at?: string; reason?: string }) {
     if (busy || conflict) return;
     if (
       !str("country_id") ||
@@ -357,6 +365,7 @@ export function DraftEditor({
         entry && !Object.keys(changes).length
           ? entry
           : await store.save(kind, entry ? changes : data, entry);
+      if (!entry) onCreated(row);
       setEntry(row);
       setChanges({});
       if (dated) {
@@ -366,7 +375,7 @@ export function DraftEditor({
         });
       }
       if (publication) {
-        if (publication.at && !(Date.parse(publication.at) > Date.now())) {
+        if (!validRelease(row.application_deadline_at, publication.at)) {
           setError(
             t(
               "Your edits were saved. Choose a new publication time.",
@@ -376,16 +385,24 @@ export function DraftEditor({
           return;
         }
         savedBeforePublication = true;
-        row = await store.publishJob(row, publication.at);
+        row = await store.publishJob(row, publication.at, publication.reason);
       }
       onSave(row);
     } catch (e) {
       const err = apiError(e);
       const stale =
         err.status === 409 ||
-        ((dated || publication) && (!err.status || err.status >= 500)) ||
+        !err.status ||
+        err.status >= 500 ||
         (e instanceof Error && e.message === "Sample draft changed");
       setConflict(stale);
+      if (entry && (err.status === 409 || (preview && stale))) {
+        try {
+          setServerCopy(await store.detail(kind, entry.id));
+        } catch {
+          setServerCopy(undefined);
+        }
+      }
       setError(
         savedBeforePublication
           ? [
@@ -396,16 +413,22 @@ export function DraftEditor({
                   "تحقق من حالة نشر الوظيفة قبل المحاولة مجددًا.",
                 ),
             ].join(" ")
-          : stale
+          : stale && !entry && !err.status
             ? t(
-                "This record changed. Review your edits before reloading the saved version.",
-                "تم تعديل السجل. راجع تعديلاتك قبل إعادة التحميل.",
+                "Check the directory for this title and event before creating another draft.",
+                "تحقق من العنوان والفعالية في القائمة قبل إنشاء مسودة أخرى.",
               )
-            : err.safeMessage ||
-              t(
-                "Could not save. Your edits are still here.",
-                "تعذر الحفظ. تعديلاتك محفوظة هنا.",
-              ),
+            : stale
+              ? err.safeMessage ||
+                t(
+                  "This record changed. Review your edits before reloading the saved version.",
+                  "تم تعديل السجل. راجع تعديلاتك قبل إعادة التحميل.",
+                )
+              : err.safeMessage ||
+                t(
+                  "Could not save. Your edits are still here.",
+                  "تعذر الحفظ. تعديلاتك محفوظة هنا.",
+                ),
       );
     } finally {
       setBusy(false);
@@ -575,10 +598,58 @@ export function DraftEditor({
                 preview={preview}
                 disabled={busy || conflict}
                 beforeOpen={() => form.current?.reportValidity() ?? false}
-                onPublish={(at) => void save({ at })}
+                onPublish={(at, reason) => void save({ at, reason })}
               />
             )}
           </div>
+        )}
+        {conflict && serverCopy && (
+          <section className="forms-card forms-stack">
+            <h2>{t("Latest saved version", "أحدث نسخة محفوظة")}</h2>
+            <p>
+              {t(
+                "Compare these details with your edits above.",
+                "قارن هذه التفاصيل بالتعديلات في الأعلى.",
+              )}
+            </p>
+            <Details
+              row={serverCopy}
+              event={event}
+              status={serverCopy.publication_status}
+            />
+            {!["cancelled", "archived"].includes(
+              serverCopy.publication_status,
+            ) &&
+              serverCopy.row_version !== entry?.row_version && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => {
+                    // Replace the shift plan only when it actually changed on the server.
+                    if (
+                      JSON.stringify(entry?.shifts) !==
+                      JSON.stringify(serverCopy.shifts)
+                    )
+                      setGroups((serverCopy.shifts ?? []).map(readShift));
+                    setEntry(serverCopy);
+                    setServerCopy(undefined);
+                    setConflict(false);
+                    setError("");
+                  }}
+                >
+                  {JSON.stringify(entry?.shifts) !==
+                  JSON.stringify(serverCopy.shifts)
+                    ? t(
+                        "Keep field edits and load the saved shifts",
+                        "الاحتفاظ بتعديلات الحقول وتحميل الورديات المحفوظة",
+                      )
+                    : t(
+                        "Keep my edits for review",
+                        "الاحتفاظ بتعديلاتي للمراجعة",
+                      )}
+                </Button>
+              )}
+          </section>
         )}
         {conflict && (
           <Button

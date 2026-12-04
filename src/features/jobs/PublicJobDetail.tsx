@@ -108,8 +108,10 @@ function ApplyDialog({
 function Job({
   id,
   sample,
+  readOnly = false,
 }: {
   id: string;
+  readOnly?: boolean;
   sample?: Awaited<ReturnType<typeof discoveryApi.job>>;
 }) {
   const { say, name, local, when, pay, t, locale } = useDiscoveryText();
@@ -446,7 +448,7 @@ function Job({
               </div>
             )}
             <Button
-              disabled={!job.applications_are_open}
+              disabled={readOnly || !job.applications_are_open}
               onClick={() => setApply(true)}
             >
               <Send size={17} />
@@ -457,6 +459,7 @@ function Job({
             <Button
               variant="secondary"
               aria-pressed={saved}
+              disabled={readOnly}
               onClick={toggleSaved}
             >
               <Bookmark size={17} fill={saved ? "currentColor" : "none"} />
@@ -523,10 +526,12 @@ function Job({
 }
 export function PublicJobDetail({
   sample,
+  readOnly = false,
 }: {
+  readOnly?: boolean;
   sample?: Awaited<ReturnType<typeof discoveryApi.job>>;
 }) {
   const { id } = useParams();
-  if (sample) return <Job key={sample.id} id={sample.id} sample={sample} />;
+  if (sample) return <Job readOnly={readOnly} key={sample.id} id={sample.id} sample={sample} />;
   return id ? <Job key={id} id={id} /> : null;
 }

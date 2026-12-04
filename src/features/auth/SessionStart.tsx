@@ -22,6 +22,11 @@ export async function loginDestination(
     return "/change-password";
   const path = await accountDestination();
   if (path.startsWith("/onboarding/") && getSafeNext("")?.startsWith("/reviews/")) return consumePendingNext() ?? path;
+  const next = getSafeNext("");
+  if (next?.startsWith("/admin/events-jobs?")) {
+    consumePendingNext();
+    return path === "/admin" ? next : path;
+  }
   return path === "/profile" ? (consumePendingNext() ?? path) : path;
 }
 
