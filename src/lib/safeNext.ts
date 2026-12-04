@@ -1,6 +1,6 @@
 /**
- * Safe redirect path validator and helper for the job application flow.
- * Restricts next paths strictly to job details (`^/jobs/[A-Za-z0-9-]+$`).
+ * Safe redirect path validator and helper for job applications and worker review notifications.
+ * Restricts next paths to local job and review detail pages.
  * Prevents open redirects and malicious URL schemes.
  *
  * Notice on persistence:
@@ -9,11 +9,11 @@
  * and clears it immediately upon consumption. No tokens or PII are stored.
  */
 
-const SAFE_NEXT_REGEX = /^\/jobs\/[A-Za-z0-9-]+$/;
+const SAFE_NEXT_REGEX = /^\/(?:jobs|reviews)\/[A-Za-z0-9-]+$/;
 export const PENDING_NEXT_STORAGE_KEY = "pending_next";
 
 /**
- * Validates whether a given string is a safe return path for jobs.
+ * Validates whether a given string is a safe return path for a job or worker review.
  */
 export function isValidNext(path: string | null | undefined): boolean {
   if (!path || typeof path !== "string") return false;

@@ -196,7 +196,7 @@ Countries, regions, and cities are seeded lookup data used by worker and job wor
 
 **Definition of done.** A reviewer can identify the worker, scope, status, handler, submission version, evidence, differences, and decision history. A worker can see localized instructions and resubmit any editable correction. Bank evidence respects both review and finance permissions.
 
-**Current repository coverage.** The Admin queues support revision-specific evidence, full and changes views, history, and versioned decisions. My reviews provides worker instructions, messages, profile amendment and additional-role submission. Live acceptance with reviewer, worker and finance permissions remains pending.
+**Current repository coverage.** The Admin queues support revision-specific evidence, full and changes views, history, and versioned decisions. The queue retains its name, role, status, pagination, case and inspected submission in the URL. Submitted questionnaire wording, option labels and files come from the inspected response. Education comparisons follow the record ID through reordering. Combined profile approval uses the reviewer’s document and bank review grants. A legacy case with missing evidence supports a general profile correction. My Reviews opens worker notifications directly, including after sign-in. Additional-role submissions stage a new selection, open its pinned questionnaires, save answers or evidence, then explicitly submit. A correction to an existing role uses its review version. Live acceptance with reviewer, worker and finance permissions remains pending.
 
 ### M07 · Event and job publishing
 

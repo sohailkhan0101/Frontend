@@ -1,6 +1,6 @@
 import { useCallback, type ReactNode } from "react";
 import { DocumentPreview } from "../../components/forms/DocumentPreview";
-import type { AdminStore, Review } from "./data";
+import { reviewsApi, type AdminStore, type Review } from "./data";
 import type { Field } from "./snapshot";
 
 type Evidence = { store: AdminStore; reviewId: string };
@@ -51,8 +51,11 @@ function EvidencePreview({
 }: Evidence & { submission: string; field: Field; name: string }) {
   const file = field.file!;
   const loadFile = useCallback(
-    () => store.document(reviewId, file.id, submission),
-    [store, reviewId, submission, file.id],
+    () =>
+      file.responseId
+        ? reviewsApi.formFile(file.responseId, file.id)
+        : store.document(reviewId, file.id, submission),
+    [store, reviewId, submission, file.id, file.responseId],
   );
   return (
     <DocumentPreview
@@ -114,7 +117,7 @@ export function SubmissionDetails({
                               {...evidence}
                               submission={submission}
                               field={f}
-                              name={f.title}
+                              name={f.file.responseId ? f.value : f.title}
                             />
                           ) : (
                             <bdi>{f.value}</bdi>

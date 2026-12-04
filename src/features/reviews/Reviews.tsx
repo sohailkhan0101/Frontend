@@ -1,3 +1,5 @@
+import { useSearchParams } from "react-router-dom";
+import { searchRoles, roleText } from "../../api/taxonomy.api";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { documentsApi } from "../../api/documents.api";
@@ -68,15 +70,41 @@ function Queue({ scope, preview }: { scope: Scope; preview: boolean }) {
   const store = preview ? previewReviews : reviewsApi;
   const { locale } = usePreferences(),
     ar = locale === "ar";
-  const [params, setParams] = useState(new URLSearchParams());
-  const [selected, select] = useState<QueueItem>();
+  const [params, setParams] = useSearchParams();
+  const [roleSearch, setRoleSearch] = useState("");
+  const selectedId = params.get("case");
+  const roleFilter = params.get("taxonomy_role_id") || "";
+  const roleOptions = useQuery({
+    queryKey: ["review-role-options", roleSearch],
+    enabled: !preview && !selectedId,
+    queryFn: ({ signal }) => searchRoles(roleSearch, signal),
+  });
+
+  const selectedRole = useQuery({
+    queryKey: ["review-filter-role", roleFilter],
+    enabled:
+      !!roleFilter &&
+      !preview &&
+      !roleOptions.data?.some((role) => role.id === roleFilter),
+    queryFn: () => taxonomyApi.detail(roleFilter),
+  });
+  function queueRow(id: string) {
+    return (
+      queue.data?.find((row) => row.id === id) ?? {
+        id,
+        review_scope: scope,
+        full_name_en: null,
+        full_name_ar: null,
+      }
+    );
+  }
   const search = params.get("search") || "",
     status = statuses.find((s) => s === params.get("status"));
   const limit = Number(params.get("limit")) || 10,
     offset = Math.max(0, Number(params.get("offset")) || 0);
   function change(values: Record<string, string>) {
     const next = new URLSearchParams(params);
-    next.delete("offset");
+    if (!("case" in values)) next.delete("offset");
     for (const [k, v] of Object.entries(values)) {
       if (v) next.set(k, v);
       else next.delete(k);
@@ -84,17 +112,19 @@ function Queue({ scope, preview }: { scope: Scope; preview: boolean }) {
     setParams(next);
   }
   const queue = useQuery({
-    queryKey: ["queue", scope, search, status, limit, offset],
+    queryKey: ["queue", scope, search, status, roleFilter, limit, offset],
     queryFn: () =>
       store.queue({
         scope,
+        taxonomy_role_id: roleFilter || undefined,
         search: search.trim() || undefined,
         status,
         limit,
         offset,
       }),
-    enabled: !selected,
+    enabled: !selectedId,
   });
+  const selected = selectedId ? queueRow(selectedId) : undefined;
   if (selected)
     return (
       <ReviewDetail
@@ -102,7 +132,7 @@ function Queue({ scope, preview }: { scope: Scope; preview: boolean }) {
         row={selected}
         preview={preview}
         back={() => {
-          select(undefined);
+          change({ case: "", submission_id: "" });
           void queue.refetch();
         }}
       />
@@ -129,6 +159,38 @@ function Queue({ scope, preview }: { scope: Scope; preview: boolean }) {
               onChange={(e) => change({ search: e.target.value })}
             />
           </label>
+          <Select
+            searchable
+            hideLabel
+            onSearchChange={setRoleSearch}
+            label={word("taxonomy_role_id", ar)}
+            value={roleFilter}
+            onValueChange={(id) => change({ taxonomy_role_id: id })}
+          >
+            <option value="">
+              {t(ar, "All occupational roles", "جميع الأدوار المهنية")}
+            </option>
+            {selectedRole.data &&
+              !roleOptions.data?.some((role) => role.id === roleFilter) && (
+                <option value={roleFilter}>
+                  {String(
+                    selectedRole.data.record[ar ? "name_ar" : "name_en"] ||
+                      selectedRole.data.record.name_en,
+                  )}
+                </option>
+              )}
+            {preview ? (
+              <option value="usher">
+                {t(ar, "Event Usher", "مرشد فعاليات")}
+              </option>
+            ) : (
+              roleOptions.data?.map((role) => (
+                <option key={role.id} value={role.id}>
+                  {roleText(role, locale).name}
+                </option>
+              ))
+            )}
+          </Select>
           <Select
             label={t(ar, "Status", "الحالة")}
             hideLabel
@@ -162,7 +224,10 @@ function Queue({ scope, preview }: { scope: Scope; preview: boolean }) {
               {rows.map((r) => (
                 <tr key={r.id}>
                   <td>
-                    <button className="review-link" onClick={() => select(r)}>
+                    <button
+                      className="review-link"
+                      onClick={() => change({ case: r.id })}
+                    >
                       {(ar ? r.full_name_ar : r.full_name_en) ||
                         r.full_name_en ||
                         r.full_name_ar ||
@@ -244,14 +309,21 @@ function ReviewDetail({
   back,
 }: {
   store: AdminStore;
-  row: QueueItem;
+  row: Pick<QueueItem, "id" | "review_scope" | "full_name_en" | "full_name_ar">;
   preview: boolean;
   back: () => void;
 }) {
   const { locale } = usePreferences(),
     ar = locale === "ar";
-  const [revision, setRevision] = useState<string>(),
-    [view, setView] = useState<"full" | "changes" | "history">("full"),
+  const [params, setParams] = useSearchParams();
+  const revision = params.get("submission_id") ?? undefined;
+  const setRevision = (id?: string) => {
+    const next = new URLSearchParams(params);
+    if (id) next.set("submission_id", id);
+    else next.delete("submission_id");
+    setParams(next);
+  };
+  const [view, setView] = useState<"full" | "changes" | "history">("full"),
     [event, setEvent] = useState<Decision>(),
     [initialField, setInitialField] = useState("");
   const [error, setError] = useState(""),
@@ -380,9 +452,9 @@ function ReviewDetail({
     r?.review_scope === "profile" &&
     !!access.data?.permissions.includes("bank.read");
   const bank = useQuery({
-    queryKey: ["current-bank", row.worker_profile_id],
+    queryKey: ["current-bank", r?.worker_profile_id],
     enabled: showBank,
-    queryFn: () => reviewsApi.bank(row.worker_profile_id),
+    queryFn: () => reviewsApi.bank(r!.worker_profile_id),
   });
 
   function correctionLabel(c: Correction) {
@@ -413,14 +485,24 @@ function ReviewDetail({
     }
   }
   const actions: Decision[] =
-    r?.status === "pending_review"
-      ? ["start"]
-      : r?.status === "under_review"
-        ? [
-            "request-changes",
-            ...(r.requires_resubmission ? [] : ["approve" as const]),
-          ]
-        : [];
+    !r ||
+    (!preview && !access.data?.permissions.includes(r.review_scope + ".review"))
+      ? []
+      : r.status === "pending_review"
+        ? ["start"]
+        : r?.status === "under_review"
+          ? [
+              "request-changes",
+              ...(r.requires_resubmission ||
+              (!preview &&
+                r.review_scope === "profile" &&
+                !["bank.review", "document.review"].every((p) =>
+                  access.data?.permissions.includes(p),
+                ))
+                ? []
+                : ["approve" as const]),
+            ]
+          : [];
   const title =
     (ar ? row.full_name_ar : row.full_name_en) ||
     row.full_name_en ||
@@ -719,6 +801,11 @@ function DecisionDialog({
       f.key.length <= 160 &&
       (!f.key.startsWith("educations.") || (f.educationKey && f.target)),
   );
+  const general = r.requires_resubmission ? "profile" : "";
+  const hasForms =
+    Array.isArray(r.submitted_details?.forms) &&
+    r.submitted_details.forms.length > 0;
+  const choices = targets.filter((f) => !f.key.startsWith("forms."));
   return (
     <Dialog open onClose={close} title={word(event, ar)}>
       <form
@@ -729,7 +816,10 @@ function DecisionDialog({
           const rows = items.map((it) => {
             const f = targets.find((f) => f.key === it.key);
             return {
-              field_key: f?.educationKey ?? f?.key ?? "",
+              field_key:
+                f?.educationKey ??
+                f?.key ??
+                (it.key === general || it.key === "forms" ? it.key : ""),
               instruction: it.instruction.trim(),
               target_record_id: f?.target ?? null,
             };
@@ -758,7 +848,13 @@ function DecisionDialog({
                   }
                 >
                   <option value="">{t(ar, "Choose…", "اختر…")}</option>
-                  {targets.map((f) => (
+                  {general && (
+                    <option value={general}>{word("profile", ar)}</option>
+                  )}
+                  {hasForms && (
+                    <option value="forms">{word("forms", ar)}</option>
+                  )}
+                  {choices.map((f) => (
                     <option
                       key={f.key}
                       value={f.key}
@@ -798,7 +894,13 @@ function DecisionDialog({
             ))}
             <button
               type="button"
-              disabled={items.length >= Math.min(100, targets.length)}
+              disabled={
+                items.length >=
+                Math.min(
+                  100,
+                  choices.length + Number(hasForms) + Number(!!general),
+                )
+              }
               onClick={() => setItems([...items, { key: "", instruction: "" }])}
             >
               {t(ar, "Add another correction", "إضافة تعديل آخر")}

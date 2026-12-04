@@ -91,6 +91,7 @@ export function AppRouter() {
         <WorkerPolicyNotice />
         <Routes>
           {/* Public Routes outside AccountShell */}
+          <Route path="/reviews/:id" element={<WorkerReviews />} />
           <Route path="/profile/reviews" element={<WorkerReviews />} />
           <Route path="/admin/:section?" element={<AdminRoute />} />
           {import.meta.env.DEV &&

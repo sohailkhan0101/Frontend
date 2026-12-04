@@ -30,7 +30,7 @@ it("keeps identity evidence bound to its submitted document while other profile 
     file: { id: "worker-document" },
   });
 });
-it("omits attached form answers, changes and instructions from reviews", () => {
+it("resolves submitted option labels and retains questionnaire differences and instructions", () => {
   const fields = snapshot(
     {
       forms: [
@@ -54,7 +54,12 @@ it("omits attached form answers, changes and instructions from reviews", () => {
     },
     true,
   );
-  expect(fields).toEqual([]);
+  expect(fields).toHaveLength(1);
+  expect(fields[0]).toMatchObject({
+    group: "التوفر",
+    title: "هل أنت متاح؟",
+    value: "نعم",
+  });
   const roleChange = {
     path: ["role", "experience_years"],
     before: 1,
@@ -65,7 +70,10 @@ it("omits attached form answers, changes and instructions from reviews", () => {
       roleChange,
       { path: ["forms", "weekends"], before: [], after: ["choice"] },
     ]),
-  ).toEqual([roleChange]);
+  ).toEqual([
+    roleChange,
+    { path: ["forms", "weekends"], before: [], after: ["choice"] },
+  ]);
   const roleCorrection = {
     field_key: "experience_years",
     instruction: "Check the year",
@@ -76,7 +84,7 @@ it("omits attached form answers, changes and instructions from reviews", () => {
       { field_key: "forms", instruction: "Check availability" },
       { field_key: "forms.question.weekends", instruction: "Check weekends" },
     ]),
-  ).toEqual([roleCorrection]);
+  ).toHaveLength(3);
 });
 it("sends only the inspected revision and selected corrections", async () => {
   session.set("access", "test", 3600);
@@ -237,4 +245,42 @@ it("writes only the corrected education input using the saved record ID and row 
     (await skillsApi.updateEducation(row, { completion_year: 2023 }))
       .row_version,
   ).toBe(4);
+});
+
+it("matches education differences to stable record IDs after reordering", () => {
+  const data = {
+    educations: [
+      { id: "degree", specialization: "Broadcast production" },
+      { id: "diploma", completion_year: 2020 },
+    ],
+  };
+  expect(
+    snapshot(data, false).find((field) =>
+      field.changePaths.includes("educations.diploma.completion_year"),
+    )?.target,
+  ).toBe("diploma");
+});
+
+it("binds questionnaire evidence to the submitted response and keeps zero and false answers", () => {
+  const forms = [
+    {
+      id: "attachment",
+      response_id: "historic",
+      blueprint: {
+        questions: [
+          { question_key: "n", text_en: "Count" },
+          { question_key: "ok", text_en: "Available" },
+          { question_key: "proof", text_en: "Evidence", question_type: "file" },
+        ],
+      },
+      answers: { n: 0, ok: false, proof: ["doc"] },
+      files: { doc: { original_filename: "Credit.pdf" } },
+    },
+  ];
+  const fields = snapshot({ forms }, false);
+  expect(fields.map((f) => f.value)).toEqual(["0", "No", "Credit.pdf"]);
+  expect(fields[2]).toMatchObject({
+    file: { id: "doc", responseId: "historic" },
+    changePaths: ["forms.attachment.answers.proof"],
+  });
 });

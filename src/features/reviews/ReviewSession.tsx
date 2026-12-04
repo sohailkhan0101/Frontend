@@ -8,7 +8,8 @@ import { refreshAccess } from "../../api/client";
 import { useSession } from "../../stores/session";
 import { usePreferences } from "../../stores/preferences";
 import { guestPreview } from "../../app/guestPreview";
-import { Link } from "react-router-dom";
+import { getSafeNext } from "../../lib/safeNext";
+import { Link, useLocation } from "react-router-dom";
 
 export function ReviewSession({
   children,
@@ -40,7 +41,13 @@ function Session({
         },
       }),
   );
-  const preview = guestPreview && kind === "anonymous";
+  const { pathname, search } = useLocation();
+  const liveDraft =
+    pathname === "/profile/reviews" &&
+    !!new URLSearchParams(search).get("occupation");
+  const liveNotification = /^\/reviews\/[0-9a-f-]{36}$/i.test(pathname);
+  const preview =
+    guestPreview && kind === "anonymous" && !liveNotification && !liveDraft;
   return (
     <QueryClientProvider client={client}>
       {preview || kind === "access" ? (
@@ -53,6 +60,8 @@ function Session({
 }
 function Restore({ anonymous }: { anonymous: boolean }) {
   const { locale } = usePreferences();
+  const { pathname } = useLocation();
+  const next = new URLSearchParams({ next: pathname });
   const restore = useQuery({
     queryKey: ["restore"],
     enabled: anonymous,
@@ -65,7 +74,7 @@ function Restore({ anonymous }: { anonymous: boolean }) {
     <p role="status">{locale === "ar" ? "جارٍ التحميل…" : "Loading…"}</p>
   ) : (
     <p>
-      <Link to="/login">
+      <Link to={"/login?" + next} onClick={() => getSafeNext(next)}>
         {locale === "ar"
           ? "تسجيل الدخول للوصول إلى المراجعات"
           : "Sign in to access reviews"}

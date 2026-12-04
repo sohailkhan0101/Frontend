@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Dialog, Select } from "../../components/ui/primitives";
@@ -84,7 +85,16 @@ export function EducationCorrection(props: Props) {
         <p role="alert">
           {ar
             ? "لم يعد سجل التعليم المطلوب متاحًا."
-            : "The requested education record is no longer available."}
+            : "The requested education record is no longer available."}{" "}
+          {props.instruction}{" "}
+          <Link
+            to={
+              (preview ? "/preview/work" : "/onboarding/work") +
+              "?return=review#education"
+            }
+          >
+            {ar ? "عرض التعليم" : "Open education"}
+          </Link>
         </p>
       )}
     </Dialog>

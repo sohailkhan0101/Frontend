@@ -16,7 +16,7 @@ export interface Field {
   value: string;
   target?: string;
   educationKey?: EducationKey;
-  file?: { id: string };
+  file?: { id: string; responseId?: string };
   format: (v: unknown) => string;
   changePaths: string[];
 }
@@ -192,10 +192,64 @@ export function snapshot(
                     (ar ? "نسخة المستند" : "Document copy"),
                 )
         : display,
-      changePaths: [path.join(".")],
+      changePaths: [
+        path.join("."),
+        ...(isEducation && education.id
+          ? [["educations", education.id, key].join(".")]
+          : []),
+      ],
     });
   }
   for (const [k, v] of Object.entries(data)) {
+    if (k === "forms") {
+      for (const raw of list(v)) {
+        const form = obj(raw),
+          blueprint = obj(form.blueprint),
+          answers = obj(form.answers);
+        const group = local(blueprint, "title", ar) || word("forms", ar);
+        for (const item of list(blueprint.questions)) {
+          const q = obj(item),
+            key = String(q.question_key);
+          if (!Object.hasOwn(answers, key)) continue;
+          const path = ["forms", form.id, "answers", key].join(".");
+          const title = local(q, "text", ar) || word("forms", ar);
+          const display = (value: unknown): string => {
+            if (Array.isArray(value))
+              return value.map(display).join(", ") || "—";
+            const option = list(q.options).find((o) => o.option_key === value);
+            return option ? local(option, "label", ar) : format(value);
+          };
+          if (q.question_type === "file" && Array.isArray(answers[key])) {
+            for (const id of answers[key]) {
+              const name = obj(obj(form.files)[String(id)]).original_filename;
+              if (
+                typeof name !== "string" ||
+                typeof form.response_id !== "string"
+              )
+                continue;
+              fields.push({
+                key: path + "." + id,
+                title,
+                group,
+                value: name,
+                format: () => name,
+                file: { id: String(id), responseId: form.response_id },
+                changePaths: [path],
+              });
+            }
+          } else
+            fields.push({
+              key: path,
+              title,
+              group,
+              value: display(answers[key]),
+              format: display,
+              changePaths: [path],
+            });
+        }
+      }
+      continue;
+    }
     if (k === "progress") {
       const progress = obj(v);
       const contact = obj(data.contact);

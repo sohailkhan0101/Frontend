@@ -7,7 +7,7 @@ import { apiError, ApiError, refreshAccess } from "../../api/client";
 import { session } from "../../stores/session";
 import { progressDestination } from "../onboarding/routing";
 import { usePreferences } from "../../stores/preferences";
-import { consumePendingNext } from "../../lib/safeNext";
+import { consumePendingNext, getSafeNext } from "../../lib/safeNext";
 import type { loginApi } from "../../api/login.api";
 
 export async function loginDestination(
@@ -21,6 +21,7 @@ export async function loginDestination(
   if (value.must_change_password || value.next_action === "change_password")
     return "/change-password";
   const path = await accountDestination();
+  if (path.startsWith("/onboarding/") && getSafeNext("")?.startsWith("/reviews/")) return consumePendingNext() ?? path;
   return path === "/profile" ? (consumePendingNext() ?? path) : path;
 }
 

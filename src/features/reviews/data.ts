@@ -68,18 +68,19 @@ export type QueueItem = z.infer<typeof queueItem>;
 export type Review = z.infer<typeof detail>;
 export type Correction = z.infer<typeof correction>;
 export function reviewCorrections(corrections: Correction[]) {
-  return corrections.filter(
-    ({ field_key }) => field_key.split(".")[0] !== "forms",
-  );
+  return corrections;
 }
 export function reviewChanges(changes: Review["changes"]) {
   return (
-    changes?.filter(({ path }) => path[0]?.split(".")[0] !== "forms") ?? []
+    changes?.filter(
+      ({ path }) => !(path[0] === "forms" && path.at(-1) === "response_id"),
+    ) ?? []
   );
 }
 export type Decision = "start" | "approve" | "request-changes";
 export type Filters = {
   scope: Scope;
+  taxonomy_role_id?: string;
   search?: string;
   status?: Status;
   offset: number;
@@ -135,6 +136,19 @@ export const reviewsApi = {
       z.instanceof(Blob),
       "access",
     ),
+  formFile: (response: string, document: string) =>
+    request(
+      {
+        url:
+          "/admin/form-responses/" +
+          encodeURIComponent(response) +
+          "/files/" +
+          encodeURIComponent(document),
+        responseType: "blob",
+      },
+      z.instanceof(Blob),
+      "access",
+    ),
   bank: (worker: string) =>
     request(
       {
@@ -185,6 +199,10 @@ export const words: Record<string, [string, string]> = {
   changes_requested: ["Changes requested", "تعديلات مطلوبة"],
   approved: ["Approved", "تمت الموافقة"],
   cancelled: ["Cancelled", "ملغى"],
+  information_changed: ["Profile amendment", "تعديل الملف"],
+  role_added: ["Additional role", "دور إضافي"],
+  request_changes: ["Changes requested", "تعديلات مطلوبة"],
+  contacts: ["Contact details", "بيانات التواصل"],
   initial_submission: ["Initial submission", "تقديم أولي"],
   additional_role: ["Additional role", "دور إضافي"],
   submitted: ["Submitted", "تم التقديم"],

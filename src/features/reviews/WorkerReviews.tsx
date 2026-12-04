@@ -1,18 +1,28 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from "react-router-dom";
 import type { Named } from "../../api/discovery.api";
 import { Select } from "../../components/ui/Select";
 import { usePreferences } from "../../stores/preferences";
 
+import { workPreferencesApi } from "../../api/work-preferences.api";
 import { EducationCorrection } from "./EducationCorrection";
 import { isEducationKey, type EducationKey } from "./educationFields";
 import { ReviewSession } from "./ReviewSession";
+import { authApi } from "../../api/auth.api";
+import { progressDestination } from "../onboarding/routing";
 import { apiError } from "../../api/client";
 import { searchRoles, roleText } from "../../api/taxonomy.api";
 import { reviewsApi, reviewCorrections, word, type Summary } from "./data";
 import { previewWorker } from "./preview";
-import { roleWorkflow } from "./workerRole";
+import { RoleQuestions } from "./RoleQuestions";
+import { questionnaires, roleWorkflow, type RoleResponse } from "./workerRole";
 import "./reviews.css";
 
 export function WorkerReviews() {
@@ -31,10 +41,14 @@ function WorkerPage({ preview }: { preview: boolean }) {
   const [advertisedRole, setAdvertisedRole] = useState<Named | undefined>(() =>
     preview ? undefined : location.state?.addRole,
   );
-  const [id, setId] = useState(""),
-    [messages, setMessages] = useState(false),
+  const { id = "" } = useParams();
+  const setId = (value: string) =>
+    nav(value ? "/reviews/" + encodeURIComponent(value) : "/profile/reviews");
+  const [params, setParams] = useSearchParams();
+  const resumed = params.get("occupation") || "";
+  const [messages, setMessages] = useState(false),
     [offset, page] = useState(0),
-    [edit, setEdit] = useState(!!advertisedRole),
+    [edit, setEdit] = useState(!!advertisedRole || !!resumed),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   const [education, setEducation] = useState<{
@@ -59,6 +73,16 @@ function WorkerPage({ preview }: { preview: boolean }) {
     queryFn: () => store.own(id),
   });
   const r = own.data;
+  const primary = useQuery({
+    queryKey: ["review-primary-role", id],
+    enabled:
+      !!r &&
+      !preview &&
+      r.review_scope === "profile" &&
+      r.status === "changes_requested" &&
+      r.corrections.some((c) => c.field_key.split(".")[0] === "forms"),
+    queryFn: workPreferencesApi.get,
+  });
   const back = () => {
     setId("");
     setEdit(false);
@@ -71,6 +95,17 @@ function WorkerPage({ preview }: { preview: boolean }) {
       await store.amend();
       nav(preview ? "/preview/personal" : "/onboarding/personal");
     } catch {
+      if (!preview) {
+        try {
+          const progress = await authApi.progress("access");
+          if (progress.status === "in_progress") {
+            nav(progressDestination(progress));
+            return;
+          }
+        } catch {
+          /* Keep the amendment error visible. */
+        }
+      }
       setError(t("Could not reopen the profile.", "تعذّر فتح الملف للتعديل."));
     } finally {
       setBusy(false);
@@ -83,13 +118,29 @@ function WorkerPage({ preview }: { preview: boolean }) {
         {t("My profile", "ملفي")}
       </Link>
       <h1>{t("My reviews", "مراجعاتي")}</h1>
-      {edit ? (
+      {edit && (!id || r) ? (
         <RoleSubmission
           preview={preview}
           revision={r}
-          advertisedRole={advertisedRole}
+          resumeRole={resumed}
+          resumeYears={params.get("experience") ?? ""}
+          remember={(role, years) =>
+            setParams(
+              { occupation: role, ...(years ? { experience: years } : {}) },
+              { replace: true },
+            )
+          }
+          advertisedRole={
+            r?.review_scope === "profile" ? primary.data?.role : advertisedRole
+          }
+          finishProfile={
+            r?.review_scope === "profile"
+              ? () => nav("/onboarding/review")
+              : undefined
+          }
           back={() => {
             setAdvertisedRole(undefined);
+            setParams({}, { replace: true });
             setEdit(false);
           }}
           done={(newId) => {
@@ -117,6 +168,42 @@ function WorkerPage({ preview }: { preview: boolean }) {
                     {word(c.field_key.split(".").at(-1) || "personal", ar)}
                   </strong>{" "}
                   · {c.instruction}
+                  {r.review_scope === "profile" &&
+                    r.status === "changes_requested" &&
+                    c.field_key.split(".")[0] === "forms" &&
+                    !preview && (
+                      <button
+                        disabled={primary.isPending}
+                        onClick={() =>
+                          primary.data ? setEdit(true) : primary.refetch()
+                        }
+                      >
+                        {primary.data
+                          ? t("Correct questionnaire", "تصحيح الاستبيان")
+                          : t(
+                              "Reload primary role",
+                              "إعادة تحميل الدور الأساسي",
+                            )}
+                      </button>
+                    )}
+                  {r.review_scope === "profile" &&
+                    r.status === "changes_requested" &&
+                    (preview || c.field_key.split(".")[0] !== "forms") &&
+                    !isEducationKey(c.field_key) && (
+                      <Link
+                        to={
+                          (preview ? "/preview/" : "/onboarding/") +
+                          (/bank|payment|iban/.test(c.field_key)
+                            ? "payment"
+                            : /role|work|language|forms/.test(c.field_key)
+                              ? "work"
+                              : "personal") +
+                          "?return=review"
+                        }
+                      >
+                        {t("Edit section", "تعديل القسم")}
+                      </Link>
+                    )}
                   {r.review_scope === "profile" &&
                     r.status === "changes_requested" &&
                     isEducationKey(c.field_key) &&
@@ -157,10 +244,8 @@ function WorkerPage({ preview }: { preview: boolean }) {
               </ul>
               {r.review_scope === "profile" &&
                 r.status === "changes_requested" && (
-                  <Link
-                    to={preview ? "/preview/personal" : "/onboarding/personal"}
-                  >
-                    {t("Correct profile", "تصحيح الملف")}
+                  <Link to={preview ? "/preview/review" : "/onboarding/review"}>
+                    {t("Review and resubmit", "مراجعة وإعادة التقديم")}
                   </Link>
                 )}
               {r.review_scope === "profile" && r.status === "approved" && (
@@ -255,6 +340,10 @@ function WorkerPage({ preview }: { preview: boolean }) {
   );
 }
 function RoleSubmission({
+  resumeRole,
+  resumeYears,
+  remember,
+  finishProfile,
   advertisedRole,
   preview,
   revision,
@@ -262,6 +351,10 @@ function RoleSubmission({
   done,
 }: {
   preview: boolean;
+  finishProfile?: () => void;
+  resumeRole: string;
+  resumeYears: string;
+  remember: (role: string, years: string) => void;
   advertisedRole?: Named;
   revision?: Summary;
   back: () => void;
@@ -271,10 +364,22 @@ function RoleSubmission({
     ar = locale === "ar",
     t = (e: string, a: string) => (ar ? a : e);
   const [search, find] = useState(""),
-    [role, choose] = useState(advertisedRole?.id || ""),
-    [experience, setExperience] = useState(""),
+    [role, choose] = useState(resumeRole || advertisedRole?.id || ""),
+    [experience, setExperience] = useState(resumeYears),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  const [changingOccupation, setChangingOccupation] = useState(false);
+  const [responses, setResponses] = useState<RoleResponse[]>();
+  const [unsaved, setUnsaved] = useState<Record<number, boolean>>({});
+  const [writing, setWriting] = useState<Record<number, boolean>>({});
+  const uploading = Object.values(writing).some(Boolean);
+  const [generation, setGeneration] = useState(0);
+  const [checkReview, setCheckReview] = useState(false);
+  async function open() {
+    setResponses(await questionnaires.open(role));
+    setUnsaved({});
+    setGeneration((n) => n + 1);
+  }
   const roles = useQuery({
     queryKey: ["choices", search],
     enabled: !preview && !advertisedRole,
@@ -314,12 +419,28 @@ function RoleSubmission({
       done(previewWorker.submitRole([r[1], r[2]], years, revision).id);
       return;
     }
-    await roleWorkflow.stage(role, years);
-    done((await roleWorkflow.submit(role, years, revision)).id);
+    if (!responses) {
+      if (!resumeRole && (!revision || changingOccupation))
+        await roleWorkflow.stage(role, years);
+      remember(role, experience);
+      await open();
+      return;
+    }
+    if (finishProfile) {
+      finishProfile();
+      return;
+    }
+    try {
+      done((await roleWorkflow.submit(role, years, revision)).id);
+    } catch (error) {
+      const status = apiError(error).status;
+      if (!status || status >= 500 || status === 409) setCheckReview(true);
+      throw error;
+    }
   }
   return (
     <>
-      <button onClick={back} disabled={busy}>
+      <button onClick={back} disabled={busy || uploading}>
         {t("Back", "رجوع")}
       </button>
       <form
@@ -329,8 +450,26 @@ function RoleSubmission({
           void run(submit);
         }}
       >
-        <fieldset disabled={busy}>
+        <fieldset
+          disabled={busy || !!responses || !!resumeRole || !!finishProfile}
+        >
           <legend>{t("Occupational role", "الدور المهني")}</legend>
+          {revision?.review_scope === "role" && !resumeRole && !preview && (
+            <label>
+              <input
+                type="checkbox"
+                checked={changingOccupation}
+                onChange={(e) => {
+                  setChangingOccupation(e.target.checked);
+                  choose("");
+                }}
+              />
+              {t(
+                "Change to a different occupation",
+                "تغيير الدور إلى مهنة أخرى",
+              )}
+            </label>
+          )}
           {advertisedRole ? (
             <p>
               {ar
@@ -376,20 +515,62 @@ function RoleSubmission({
               </Select>
             </>
           )}
-          <label>
-            {word("experience_years", ar)}
-            <input
-              type="number"
-              min="0"
-              step=".01"
-              value={experience}
-              onChange={(e) => setExperience(e.target.value)}
-            />
-          </label>
+          {!finishProfile && (
+            <label>
+              {word("experience_years", ar)}
+              <input
+                type="number"
+                min="0"
+                step=".01"
+                value={experience}
+                onChange={(e) => setExperience(e.target.value)}
+              />
+            </label>
+          )}
         </fieldset>
+        {responses?.map((r, i) => (
+          <RoleQuestions
+            key={generation + ":" + i}
+            role={role}
+            response={r}
+            ar={ar}
+            update={(next) =>
+              setResponses((old) => old?.map((v, j) => (j === i ? next : v)))
+            }
+            disabled={busy}
+            writing={(active) => setWriting((old) => ({ ...old, [i]: active }))}
+            dirty={(active) => setUnsaved((old) => ({ ...old, [i]: active }))}
+          />
+        ))}
+        {responses && (
+          <button
+            type="button"
+            disabled={busy || uploading}
+            onClick={() => void run(open)}
+          >
+            {t("Reload saved answers", "إعادة تحميل الإجابات المحفوظة")}
+          </button>
+        )}
+        {checkReview && (
+          <Link to="/profile/reviews" onClick={back}>
+            {t(
+              "Check My Reviews before retrying",
+              "تحقق من مراجعاتي قبل إعادة المحاولة",
+            )}
+          </Link>
+        )}
         {error && <p role="alert">{error}</p>}
-        <button disabled={busy || !role} type="submit">
-          {t("Submit for review", "إرسال للمراجعة")}
+        <button
+          disabled={
+            checkReview || busy || !role || Object.values(unsaved).some(Boolean)
+          }
+          type="submit"
+        >
+          {!preview && !responses
+            ? t("Open role questionnaire", "فتح استبيان الدور")
+            : finishProfile
+              ? t("Review and resubmit", "مراجعة وإعادة التقديم")
+              : t("Submit for review", "إرسال للمراجعة")}
         </button>
       </form>
     </>

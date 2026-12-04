@@ -242,11 +242,15 @@ const earlier = revisions.get("sample-profile-two-submission")!;
   earlier.submitted_details!.role as { experience_years: number }
 ).experience_years = 2;
 export const previewReviews: AdminStore = {
-  async queue({ scope, status, search, offset, limit }) {
+  async queue({ scope, status, search, taxonomy_role_id, offset, limit }) {
     return [...records.values()]
       .filter(
         (r) =>
           r.review_scope === scope &&
+          (!taxonomy_role_id ||
+            (taxonomy_role_id === "usher" &&
+              (r.submitted_details?.role as { name_en?: string })?.name_en ===
+                "Event Usher")) &&
           (!status || r.status === status) &&
           names
             .get(r.id)!
