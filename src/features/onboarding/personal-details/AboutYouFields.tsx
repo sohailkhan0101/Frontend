@@ -20,10 +20,8 @@ export function AboutYouFields({
   savedIdentityNumber,
   locationSource,
   identityOptions,
-  expiryRequired,
 }: {
   identityOptions?: { value: string; label: string }[];
-  expiryRequired?: boolean;
   values: Record<string, string>;
   set: (name: string, value: string) => void;
   errors?: Record<string, string | undefined>;
@@ -55,7 +53,6 @@ export function AboutYouFields({
             onChange={(value) => {
               set("identityType", value);
               set("idNumber", "");
-              set("identityExpiry", "");
             }}
           />
           <Input
@@ -75,17 +72,6 @@ export function AboutYouFields({
             autoComplete="off"
           />
           {errors.identityType && <p role="alert">{errors.identityType}</p>}
-          {expiryRequired && (
-            <DateField
-              name="identityExpiry"
-              min={new Date().toLocaleDateString("sv-SE")}
-              label={t("expiryDate")}
-              required
-              value={values.identityExpiry || ""}
-              onChange={(v) => set("identityExpiry", v)}
-              error={errors.identityExpiry}
-            />
-          )}
           {/* Scan ID hidden for now — feature not connected
           <Button
             variant="ghost"

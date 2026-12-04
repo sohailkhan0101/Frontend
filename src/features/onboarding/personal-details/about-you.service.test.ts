@@ -1,4 +1,3 @@
-import { skillsApi } from "../../../api/skills.api";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { workerApi } from "../../../api/worker.api";
 import { documentsApi } from "../../../api/documents.api";
@@ -7,7 +6,6 @@ import { ApiError } from "../../../api/client";
 import {
   aboutSchema,
   aboutDefaults,
-  validIdentityExpiry,
 } from "../../../schemas/about-you.schema";
 import { latestAdultBirthDate } from "../../../utils/birth-date";
 import { allowsNumericInput } from "../../../utils/numeric-input";
@@ -110,7 +108,6 @@ const progress: Progress = {
   ],
 };
 const empty: AboutSnapshot = {
-  educations: [],
   worker: null,
   identity: null,
   health: null,
@@ -124,9 +121,7 @@ describe("About you frontend rules", () => {
   it("requires names, birth, location, identity and both health answers", () => {
     const schema = aboutSchema((key) => key, true);
     expect(schema.safeParse(values).success).toBe(true);
-    for (const key of Object.keys(values).filter(
-      (key) => key !== "identityExpiry",
-    ))
+    for (const key of Object.keys(values))
       expect(schema.safeParse({ ...values, [key]: "" }).success, key).toBe(
         false,
       );
@@ -215,22 +210,6 @@ describe("About you ordered saves", () => {
       }),
       undefined,
     );
-  });
-  it("keeps the first education row when its completion request needs a retry", async () => {
-    let snapshot: AboutSnapshot = { ...empty, worker, identity, health };
-    const create = vi.spyOn(skillsApi, "saveEducation").mockResolvedValue({
-      id: "row", education_level_id: "level", row_version: 1,
-      specialization: null, institution_name: null, completion_year: null,
-      country_id: null, certificate_document_id: null,
-    });
-    vi.spyOn(skillsApi, "completeEducation").mockRejectedValueOnce(new Error("interrupted")).mockResolvedValue(progress);
-    const save = () => saveAbout({ ...values, idNumber: "" }, snapshot,
-      {disability: reportDraft, chronic: reportDraft}, false, new Map(),
-      (next) => { snapshot = next; }, () => {}, "level");
-    await expect(save()).rejects.toThrow("interrupted");
-    await save();
-    expect(create).toHaveBeenCalledTimes(1);
-    expect(snapshot.educations[0].id).toBe("row");
   });
   it("retains successful stages and reuses an upload after health save fails", async () => {
     vi.spyOn(workerApi, "save").mockResolvedValue(worker);
@@ -429,10 +408,10 @@ describe("saved identity and chronic report catalogue responses", () => {
   });
 });
 
-it("applies the identity catalogue expiry flag and includes the current day", () => {
-  const today = "2026-12-04";
-  expect(validIdentityExpiry("", false, today)).toBe(true);
-  for (const date of ["", "2026-12-03", "2027-02-30"])
-    expect(validIdentityExpiry(date, true, today)).toBe(false);
-  expect(validIdentityExpiry(today, true, today)).toBe(true);
+it("omits identity dates and scans when correcting a saved document number", async()=>{
+  vi.spyOn(workerApi,"saveIdentity").mockResolvedValue(identity);
+  vi.spyOn(authApi,"progress").mockResolvedValue(progress);
+  await saveAbout(values,{...empty,worker,identity:{...identity,expires_on:"2028-01-01"},health},
+    {disability:reportDraft,chronic:reportDraft},true,new Map(),()=>{},()=>{});
+  expect(workerApi.saveIdentity).toHaveBeenCalledWith({identity_type:"national_id",document_number:values.idNumber},identity.row_version);
 });

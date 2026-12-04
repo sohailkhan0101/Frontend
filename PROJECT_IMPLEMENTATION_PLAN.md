@@ -128,7 +128,7 @@ The module IDs are stable planning identifiers. Each module can be implemented i
 - Identity numbers remain editable inputs on return. The worker identity contract returns `document_number_masked` for display. Registration can populate the editable field when the worker endpoint explicitly supplies the full number. Masked values are never submitted as replacements.
 - Identity, health, education, language, certification, and bank evidence retain their row versions and file associations.
 - Disability and chronic-condition reports are separate documents. If a required health type is missing from the initial catalogue, registration searches the authenticated worker endpoint `GET /documents/types?search=chronic` or `?search=disability` when the relevant answer is Yes. Registration resolves the report from this worker catalogue and uses its returned ID, allowed formats, size limit and expiry rules through upload and save. Bank transfer requires a bank, account holder details, IBAN, and the IBAN certificate. Cash does not.
-- The current backend requires one education record before Personal can complete. Personal creates the first record when none exists. Preserve all previously saved records. The Work editor supports multiple languages and their native-language flags.
+- Education level is optional and belongs beside credentials in Work & skills. Preserve all previously saved records. The Work editor supports multiple languages and their native-language flags.
 - Submission is one complete profile review. Corrections allow any editable profile field to be updated before resubmission.
 - Files are listed with a preview action that opens a modal. Keep the upload area aligned with the surrounding fields.
 
@@ -138,9 +138,9 @@ The module IDs are stable planning identifiers. Each module can be implemented i
 
 **Current repository coverage.** Preferred cities and work times are saved with the versioned work-preferences API. Unsaved personal, skills, payment and review inputs are scoped to the authenticated session and cleared on successful save. The onboarding flow, profile preview/live profile, date picker, file preview modal, and responsive shell are present. Live backend validation and full evidence journeys require integration testing.
 
-**M02 contract review (December 2026).** Payment reads the saved method and version, creates the first choice, and patches subsequent changes. Cash continues to review after the progress check. Transfer resumes the bank editor, including a sole account awaiting review. The live bank picker already uses the reference catalogue. Personal already reads applicable identity types and saves identity expiry. Current resume routing supports all four documented step codes.
+**M02 contract review (December 2026).** Payment reads the saved method and version, creates the first choice, and patches subsequent changes. Cash continues to review after the progress check. Transfer resumes the bank editor, including a sole account awaiting review. The live bank picker already uses the reference catalogue. Personal reads applicable identity types and collects the document number. Current resume routing supports all four documented step codes.
 
-**Remaining work.** Add identity issue date and scan linking, optional health descriptions, education metadata and per-row certificate selection. Reconcile cached Work edits with newly read row versions and refresh linked education after document replacement. Work & skills opens attached editions after saving the primary role. Taxonomy managers can attach editions from a saved occupational role. Review keeps the checklist in place, opens policy versions in separate tabs and records applicable decisions on confirmation. Verify the deployed policy and consent lifecycle. Verify fresh registration, transfer interruptions, cash, corrections and submission against a connected backend.
+**Approved onboarding flow (5 December 2026).** About you collects the identity type and document number and existing health declarations. Work & skills saves the primary role and opens its attached questionnaires, then shows work preferences, optional education levels and credentials. Review keeps the submission checklist and opens each policy in a separate tab. Confirmation records applicable policy versions and profile review consent before checking server readiness. Use the dedicated country, region and city lookups throughout the application. The combined location search endpoint is excluded. Connected acceptance is pending for role saves, partial policy writes, transfer interruptions and submission.
 
 ### M03 · Staff access and permissions
 
@@ -184,7 +184,7 @@ Countries, regions, and cities are seeded lookup data used by worker and job wor
 
 **Definition of done.** Each list supports permitted search/filtering, localized labels, active/inactive state, safe edits, conflict recovery, and preservation of historical values.
 
-**Acceptance.** The [M05 verification plan](LIVE_VERIFICATION_TESTS.md#m05--master-data-and-reference-lookups) covers the seven directories, cross-account retirement, identity expiry, upload restrictions, dependent and combined location lookups, and uncertain writes. The location lookup can return cities without a region. WorkerCreate currently requires a region UUID, so saving a regionless worker address needs backend alignment. Live backend verification is pending.
+**Acceptance.** The [M05 verification plan](LIVE_VERIFICATION_TESTS.md#m05--master-data-and-reference-lookups) covers the seven directories, cross-account retirement, identity type configuration, upload restrictions, dependent country/region/city lookups, and uncertain writes. The location lookup can return cities without a region. WorkerCreate currently requires a region UUID, so saving a regionless worker address needs backend alignment. Live backend verification is pending.
 
 ### M06 · Profile and role reviews
 
@@ -307,7 +307,7 @@ The jobs banner pairs a purple panel with a fine gold edge and layered wave line
 
 **Version details and bank updates.** A direct question or form version link can resolve its scope from the parent directory when the detail omits it. Updating a placement from the bank preserves its bilingual section titles, required state and visibility rules. When an updated bank choice invalidates a comparison, the author must repair the rule before saving.
 
-**Remaining integration.** Verify the Admin API adapter with authenticated author and publisher accounts, especially response shapes for untyped lists and version actions and the supported operator payloads. Deleting drafts in live mode requires an API contract. Role and job attachment workflows are a separate delivery stage. Worker rendering, answer saves, submissions, and historical views for Profile Review, Role Review, and job applications are a later step.
+**Remaining integration.** Verify the Admin API adapter with authenticated author and publisher accounts, especially response shapes for untyped lists and version actions and the supported operator payloads. Deleting drafts in live mode requires an API contract. Saved taxonomy roles and job postings expose their attachment managers. Registration and additional-role reviews render role questionnaires and save answers. Job application questionnaires remain part of M09.
 
 ## Cross-module dependency order
 

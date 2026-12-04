@@ -92,23 +92,4 @@ export const workerReferenceApi = {
         .array(),
       "public",
     ),
-  searchLocations: (search: string, signal?: AbortSignal) =>
-    request(
-      {
-        url: "/reference-data/search",
-        params: { search, limit_per_type: 3 },
-        signal,
-      },
-      z
-        .object({
-          id: z.uuid(),
-          type: z.enum(["country", "region", "city"]),
-          label: z.string(),
-          country_id: z.uuid(),
-          region_id: z.uuid().nullable(),
-          city_id: z.uuid().nullable(),
-        })
-        .array(),
-      "public",
-    ),
 };

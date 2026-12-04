@@ -14,7 +14,6 @@ export const aboutDefaults = {
   city: "",
   identityType: "nationalId",
   idNumber: "",
-  identityExpiry: "",
   disability: "",
   chronic: "",
 };
@@ -27,14 +26,6 @@ export function validDocumentNumber(type: string, raw: string) {
       ? /^[A-Z0-9]{4,20}$/.test(number)
       : /^\d{10}$/.test(number))
   );
-}
-export function validIdentityExpiry(
-  date: string,
-  required: boolean,
-  today = new Date().toLocaleDateString("sv-SE"),
-) {
-  if (!date) return !required;
-  return z.iso.date().safeParse(date).success && date >= today;
 }
 export function aboutSchema(
   t: (key: MessageKey) => string,
@@ -78,7 +69,6 @@ export function aboutSchema(
           t("requiredField"),
         ),
       idNumber: z.string(),
-      identityExpiry: z.string(),
       disability: z
         .string()
         .refine((value) => ["yes", "no"].includes(value), t("requiredField")),

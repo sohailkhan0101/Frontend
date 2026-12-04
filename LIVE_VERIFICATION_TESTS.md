@@ -5786,3 +5786,7 @@ Chromium preview check passed on 5 December 2026. A policy opened in a second ta
 2. **M02-06 · Primary role and questionnaire.** From a saved role in Admin Taxonomy open Role questions and attach a published edition. Save that role in Work & skills. Check that the role preference saves before forms open, then save and reopen answers. Return to work preferences, enter optional education and credentials, and continue. Repeat with a role without attachments. In the preview, Data Entry Clerk demonstrates skipping directly to preferences.
 
 Chromium preview passed for both role branches on 5 December 2026. The sampled answer survived returning from work preferences. Data Entry Clerk skipped the questionnaire.
+
+3. **M02-07 · About you.** Select an identity type and enter a number. Confirm there are no identity date or scan fields and the identity request omits both dates. Leave education empty, complete Personal, and check the optional education level under Work & skills. Use residence country, region and city selectors and inspect requests for only the dedicated location endpoints. Health evidence and its upload requirements are independent of the identity fields.
+
+Chromium preview passed on 5 December 2026 for the document number field and absence of identity expiry. The automated save test checks the exact identity request. Full connected worker submission is pending.
