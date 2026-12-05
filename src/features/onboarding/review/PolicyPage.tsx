@@ -1,3 +1,4 @@
+import { guestPreview } from "../../../app/guestPreview";
 import { useQuery } from "@tanstack/react-query";
 import { useParams, useSearchParams } from "react-router-dom";
 import { usePreferences } from "../../../stores/preferences";
@@ -27,7 +28,7 @@ export function PolicyLinks({
             className="text-link"
             key={kind}
             href={
-              "/policy/" + kind + query + (query ? "&" : "?") + "lang=" + locale
+              (preview ? "/preview/policy/" : "/policy/") + kind + query + (query ? "&" : "?") + "lang=" + locale
             }
             target="_blank"
             rel="noopener noreferrer"
@@ -62,7 +63,7 @@ export function PolicyPage() {
         ? "ar"
         : preferences.locale;
   const t = preferences.t;
-  const preview = params.get("preview") === "1",
+  const preview = guestPreview,
     version = params.get("version");
   const query = useQuery({
     queryKey: ["policy-document", kind, locale, version],

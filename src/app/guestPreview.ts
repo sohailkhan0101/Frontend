@@ -1,3 +1,4 @@
-// Use local preview screens with no account or backend writes in Codespaces.
+// Preview and live are separate document entries. Crossing between them reloads
+// the document so sessions, query caches and API adapters cannot be shared.
 export const guestPreview =
-  import.meta.env.DEV && import.meta.env.VITE_GUEST_PREVIEW !== "false";
+  typeof window !== "undefined" && /^\/preview(?:\/|$)/.test(window.location.pathname);

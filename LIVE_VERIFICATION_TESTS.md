@@ -5793,3 +5793,12 @@ Chromium preview passed on 5 December 2026 for the document number field and abs
 
 4. **M02-08 · Role questionnaire navigation and answers.** Open `/preview/work?role=event_coordinator` and continue to Role questionnaire. In both English and Arabic, check both sections and all nine questions. Continue with required answers blank and verify focus moves to the first missing answer. Enter zero for previous events, choose a task and continue. Go back from Payment and confirm both answers. Repeat with `/preview/work?role=data_entry_clerk` and verify that Payment follows Work & skills in both directions. On the authenticated route, edit a saved answer, check that the PATCH uses the response revision, then reopen the form and verify the edited value.
 Chromium passed both preview branches in English and Arabic. A separate authenticated-route replay with API fixtures verified versioned answer saving, Payment navigation and restoration after reopening.
+
+## Preview route isolation
+
+1. Serve a production build. Open `/preview` with API requests blocked and an existing registration session in the browser. Open every directory link, the staff account detail, event detail, worker review and role review. Check that navigation stays under `/preview`, the browser makes zero API requests and the existing session is preserved.
+2. Change the preview language. Check both text direction and the live language preference. From Work & skills, check both roles with and without a questionnaire, save answers and use Payment's Back button.
+3. Open a draft event under `/preview/admin/events-jobs`, publish it, and look for it in `/preview/events` in the same tab. Open a staff account, change access and check its history. Open a policy link from Review in a new tab and check the URL begins with `/preview/policy/`.
+4. Open the live `/admin` URL with an expired session and a 401 refresh response. Check that it leads to sign-in. With authorized API fixtures, check worker questionnaire saves, reviewer evidence, and publishing requests. Repeat connected verification when the test backend is open.
+
+On 6 December 2026, Chromium traversed 47 directory links in the production build with backend requests blocked. The existing registration session survived, and both English and Arabic onboarding journeys passed. Fixture replays verified versioned saves on the live worker route, reviewer evidence and event publication. Connected acceptance remains pending.

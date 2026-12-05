@@ -1,3 +1,4 @@
+import { guestPreview } from "../app/guestPreview";
 import { useSyncExternalStore } from "react";
 
 type Session =
@@ -25,7 +26,7 @@ function restore(): Session {
   }
   return { kind: "anonymous" };
 }
-let current: Session = restore();
+let current: Session = guestPreview ? { kind: "anonymous" } : restore();
 let accountGeneration = 0;
 const listeners = new Set<() => void>();
 // Pending accounts have no refresh cookie until contact verification and exchange.
@@ -38,6 +39,7 @@ export const session = {
     expiresIn: number,
     renewal = false,
   ) {
+    if (guestPreview) return;
     if (!renewal) accountGeneration++;
     current = { kind, token, expiresAt: Date.now() + expiresIn * 1000 };
     try {
@@ -51,6 +53,7 @@ export const session = {
     listeners.forEach((listener) => listener());
   },
   clear() {
+    if (guestPreview) return;
     accountGeneration++;
     current = { kind: "anonymous" };
     try {

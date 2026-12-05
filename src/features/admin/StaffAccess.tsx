@@ -18,26 +18,6 @@ import { usePreferences } from "../../stores/preferences";
 import { session, useSession } from "../../stores/session";
 import { PASSWORD_MIN, PASSWORD_MAX } from "../../schemas/registration.schema";
 
-const previewRoles: RoleOption[] = [
-  { code: "super_admin", name_en: "Super Admin", name_ar: "المسؤول الأعلى" },
-  {
-    code: "profile_review_admin",
-    name_en: "Profile Review Admin",
-    name_ar: "مسؤول مراجعة الملفات",
-  },
-  {
-    code: "operations_admin",
-    name_en: "Operations Admin",
-    name_ar: "مسؤول العمليات",
-  },
-  { code: "finance_admin", name_en: "Finance Admin", name_ar: "مسؤول المالية" },
-  {
-    code: "policy_compliance_admin",
-    name_en: "Policy/Compliance Admin",
-    name_ar: "مسؤول السياسات والامتثال",
-  },
-];
-
 export function StaffAccess({
   worker = false,
   viewer = "",
@@ -69,10 +49,10 @@ function StaffForm({
   const { locale } = usePreferences();
   const ar = locale === "ar";
   const roleOptions = useRef<RoleOption[] | undefined>(undefined);
-  const [roles, setRoles] = useState<RoleOption[]>(preview ? previewRoles : []);
+  const [roles, setRoles] = useState<RoleOption[]>([]);
   const [attempt, setAttempt] = useState(0);
   const [status, setStatus] = useState<number | null>(null);
-  const [loading, setLoading] = useState(!preview);
+  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const sending = useRef(false);
   const mounted = useRef(true);
@@ -88,33 +68,7 @@ function StaffForm({
   } | null>(null);
   const [accounts, setAccounts] = useState<
     (Pick<StaffAccount, "id" | "email" | "roles"> & Partial<StaffAccount>)[]
-  >(() =>
-    preview
-      ? [
-          "operations.lead",
-          "finance.team",
-          "profile.review",
-          "policy.office",
-          "staff.admin",
-          "events.operations",
-        ].map((alias, index) => ({
-          id: `preview-${index}`,
-          email: `${alias}@example.test`,
-          roles: [
-            (
-              [
-                "operations_admin",
-                "finance_admin",
-                "profile_review_admin",
-                "policy_compliance_admin",
-                "super_admin",
-                "operations_admin",
-              ] as const
-            )[index],
-          ],
-        }))
-      : [],
-  );
+  >([]);
   const [selectedRoles, setSelectedRoles] = useState<StaffRole[]>([]);
   const [total, setTotal] = useState(0);
   const [params, setParams] = useSearchParams();
@@ -129,14 +83,13 @@ function StaffForm({
   const [size, setSize] = useState(5);
 
   useEffect(() => {
-    if (preview) return;
     let active = true;
     setAccounts([]);
     setTotal(0);
     setLoading(true);
     setStatus(null);
     async function loadRoles() {
-      if (session.get().kind === "anonymous") await refreshAccess();
+      if (!preview && session.get().kind === "anonymous") await refreshAccess();
       return Promise.all([
         worker ? [] : (roleOptions.current ?? staffApi.roles()),
         accountApi(worker).list(query, page, size, state, role),
@@ -181,21 +134,13 @@ function StaffForm({
     sending.current = true;
     setBusy(true);
     try {
-      const normalized = email.toLowerCase();
-      if (preview && accounts.some((account) => account.email === normalized)) {
-        setStatus(409);
-        return;
-      }
-      const account = preview
-        ? { id: crypto.randomUUID(), email: normalized, roles: selectedRoles }
-        : await staffApi.create(
-            email,
-            String(data.get("password")),
-            selectedRoles,
-          );
+      const account = await staffApi.create(
+        email,
+        String(data.get("password")),
+        selectedRoles,
+      );
       if (!mounted.current) return;
-      if (preview) setAccounts((previous) => [account, ...previous]);
-      else setAttempt((n) => n + 1);
+      setAttempt((n) => n + 1);
       setCreated(account);
       setQuery("");
       setPage(1);
@@ -303,17 +248,8 @@ function StaffForm({
       .filter((r) => codes.includes(r.code))
       .map((r) => roleName(r))
       .join(ar ? "، " : ", ");
-  const term = query.trim().toLocaleLowerCase();
-  const matches = !preview
-    ? accounts
-    : accounts.filter(
-        (account) =>
-          account.email.toLowerCase().includes(term) &&
-          (!role || account.roles.includes(role)) &&
-          (!state || state === "active"),
-      );
   const start = (page - 1) * size;
-  const count = preview ? matches.length : total;
+  const count = total;
   const pages = Math.max(1, Math.ceil(count / size));
   const createLabel = ar ? "إنشاء حساب إداري" : "Create admin";
   const errorNotice = status !== null && (
@@ -325,7 +261,7 @@ function StaffForm({
     </p>
   );
 
-  if (detailId && !preview)
+  if (detailId)
     return (
       <AccountDetail
         key={detailId}
@@ -448,44 +384,38 @@ function StaffForm({
             </tr>
           </thead>
           <tbody>
-            {(preview ? matches.slice(start, start + size) : matches).map(
-              (account) => (
-                <tr key={account.id}>
-                  <td>
-                    <bdi>
-                      {preview ? (
-                        account.email
-                      ) : (
-                        <button
-                          type="button"
-                          className="text-link"
-                          onClick={() => {
-                            setParams({ account: account.id });
-                          }}
-                        >
-                          {account.email}
-                        </button>
-                      )}
-                    </bdi>
-                  </td>
-                  <td>
-                    {worker
-                      ? (ar ? account.full_name_ar : account.full_name_en) ||
-                        account.full_name_en ||
-                        account.full_name_ar ||
-                        "—"
-                      : displayRoles(account.roles)}
-                  </td>
-                  <td>
-                    {statuses[account.account_status || "active"]?.[ar ? 1 : 0]}
-                  </td>
-                </tr>
-              ),
-            )}
-            {!loading && status === null && !matches.length && (
+            {accounts.map((account) => (
+              <tr key={account.id}>
+                <td>
+                  <bdi>
+                    <button
+                      type="button"
+                      className="text-link"
+                      onClick={() => {
+                        setParams({ account: account.id });
+                      }}
+                    >
+                      {account.email}
+                    </button>
+                  </bdi>
+                </td>
+                <td>
+                  {worker
+                    ? (ar ? account.full_name_ar : account.full_name_en) ||
+                      account.full_name_en ||
+                      account.full_name_ar ||
+                      "—"
+                    : displayRoles(account.roles)}
+                </td>
+                <td>
+                  {statuses[account.account_status || "active"]?.[ar ? 1 : 0]}
+                </td>
+              </tr>
+            ))}
+            {!loading && status === null && !accounts.length && (
               <tr>
                 <td colSpan={3}>
-                  {term
+                  {query.trim()
                     ? ar
                       ? "لا توجد نتائج مطابقة."
                       : "No matching accounts."

@@ -107,7 +107,7 @@ export function JobCard({
     onApply(job);
   };
 
-  const detailUrl = `/preview/job/${job.id}${
+  const detailUrl = `/job/${job.id}${
     activeCategoryCode ? `?category=${encodeURIComponent(activeCategoryCode)}` : ""
   }`;
 

@@ -11,7 +11,7 @@ npm run dev
 
 ### Browse in Codespaces
 
-Run `npm ci` and `npm run dev -- --host 0.0.0.0`, then open forwarded port **5173** from the Codespaces Ports panel. Open **All pages** in the `/jobs` header to browse onboarding, OAuth, jobs, and Admin from the development server. The development previews at `/preview/jobs-signed-out` and `/preview/jobs-signed-in` show both header states without credentials. Sample onboarding and profile screens are available at `/preview/personal` and `/preview/profile`.
+Run `npm ci` and `npm run dev -- --host 0.0.0.0`, then open forwarded port **5173** from the Codespaces Ports panel. Open **/preview** for the bilingual directory of sample worker, account, public and Admin screens. The preview is available in development and production builds and works while the test backend is offline. Live routes such as **/jobs** and **/admin** use the configured API.
 
 For Google and Apple, set `VITE_API_BASE_URL` to the browser-accessible API base (including `/api/v1`). Configure the provider credentials and provider callbacks on the backend. Set the backend’s frontend return URL to `/oauth/callback` on the frontend origin. The browser must be able to send the API’s HttpOnly exchange and refresh cookies. The callback accepts the one-time `code` in the query or fragment.
 
@@ -31,7 +31,7 @@ npm run check
 npm run build
 ```
 
-70 automated tests pass. Default tests use isolated transport adapters and never create backend records. Opt-in local smoke checks also exercised real CRUD, uploads, authentication, bank details, review/submission and submitted profile reads with synthetic data. The app has no fake API server. Development preview modules are excluded from production routes.
+The automated tests use isolated transport adapters and never create backend records. Opt-in local smoke checks also exercised real CRUD, uploads, authentication, bank details, review/submission and submitted profile reads with synthetic data. The app has no fake API server. The sample application has its own router and API data under /preview.
 
 ## Remaining dependencies
 

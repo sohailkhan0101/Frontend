@@ -1,3 +1,4 @@
+import { guestPreview } from "../../app/guestPreview";
 import { PageMenu } from "../../development/PageMenu";
 import { useEffect, useState } from "react";
 import { Link, Navigate, NavLink, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -71,6 +72,7 @@ export function AdminPanel({viewer,refresh=0}: {viewer:AdminIdentity;refresh?:nu
   const forbidden = !!section && (!allowsSection(viewer,section) || (inReviews && !viewer.permissions.includes(reviewScope+".review")));
 
   async function signOut() {
+    if (guestPreview) { navigate("/"); return; }
     setLogoutState("pending");
     try {
       await loginApi.logout();
@@ -91,7 +93,7 @@ export function AdminPanel({viewer,refresh=0}: {viewer:AdminIdentity;refresh?:nu
           <strong>{ar ? "مطلوب" : "Matloob"}</strong>
           <span>{ar ? "الإدارة" : "Administration"}</span>
         </Link>
-        {import.meta.env.DEV && <PageMenu viewer={viewer} />}
+        {(guestPreview || import.meta.env.DEV) && <PageMenu />}
         <button type="button" className="admin-language" onClick={() => setLocale(ar ? "en" : "ar")}>
           <Globe2 size={16} />{ar ? "English" : "العربية"}
         </button>

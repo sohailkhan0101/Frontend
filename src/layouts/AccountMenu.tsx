@@ -53,7 +53,7 @@ export function AccountMenu({ preview }: { preview: boolean }) {
         session.clear();
         query.clear();
       }
-      navigate(preview ? "/preview/jobs-signed-out" : "/jobs", {
+      navigate(preview ? "/jobs-signed-out" : "/jobs", {
         replace: true,
       });
     } catch {
@@ -87,7 +87,7 @@ export function AccountMenu({ preview }: { preview: boolean }) {
       </button>
       {open && (
         <div className="worker-account-list">
-          <Link to={preview ? "/preview/profile" : "/profile"}>
+          <Link to={preview ? "/profile" : "/profile"}>
             <UserRound />
             {t("myProfile")}
           </Link>

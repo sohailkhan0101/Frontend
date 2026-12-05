@@ -1,13 +1,17 @@
+import { guestPreview } from "../app/guestPreview";
 import { useState } from "react";
 import { LayoutGrid } from "lucide-react";
 import { NavLink } from "react-router-dom";
 import { Dialog } from "../components/ui/primitives";
-import { allowsSection, type AdminIdentity } from "../features/admin/access";
 import { adminSections } from "../features/admin/sections";
 import { usePreferences } from "../stores/preferences";
 import { screens, type ScreenId } from "./screens";
 
-export function PageMenu({ viewer }: { viewer?: AdminIdentity }) {
+export function PageMenu({
+  directory = false,
+}: {
+  directory?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const { locale, t } = usePreferences();
   const ar = locale === "ar";
@@ -15,20 +19,25 @@ export function PageMenu({ viewer }: { viewer?: AdminIdentity }) {
   const previews = (ids: ScreenId[]) =>
     ids.map((id) => {
       const screen = screens.find((item) => item.id === id)!;
-      return [`/preview/${id}`, t(screen.label)];
+      return [`/${id}`, t(screen.label)];
     });
   const groups = [
     {
       name: ar ? "التسجيل والملف الشخصي" : "Onboarding & profile",
-      links: previews([
-        "personal",
-        "work",
-        "questionnaire",
-        "payment",
-        "review",
-        "confirmation",
-        "profile",
-      ]),
+      links: [
+        ...previews([
+          "personal",
+          "work",
+          "questionnaire",
+          "payment",
+          "review",
+          "confirmation",
+          "profile",
+        ]),
+        ["/profile/reviews", ar ? "مراجعاتي" : "My reviews"],
+        ["/policy/terms", t("terms")],
+        ["/policy/privacy", t("privacy")],
+      ],
     },
     {
       name: ar ? "الحساب وتسجيل الدخول (OAuth)" : "Account & OAuth",
@@ -42,31 +51,28 @@ export function PageMenu({ viewer }: { viewer?: AdminIdentity }) {
           ar ? "إنشاء حساب · Google و Apple" : "Sign up · Google & Apple",
         ],
         [
-          "/preview/signup",
+          "/signup",
           ar
             ? "معاينة التسجيل والتحقق من بيانات التواصل"
             : "Registration & contact verification preview",
         ],
+        ["/email-verification", ar ? "التحقق من البريد الإلكتروني" : "Verify email"],
+        ["/phone-verification", ar ? "التحقق من الهاتف" : "Verify phone number"],
         ["/phone-login", t("phoneLogin")],
         ...previews(["phone-otp"]),
         ["/forgot-password", t("forgotTitle")],
         ...previews(["reset-password"]),
+        ["/change-password", ar ? "تغيير كلمة المرور" : "Change password"],
         [
-          "/change-password",
-          ar
-            ? "تغيير كلمة المرور (يتطلب تسجيل الدخول)"
-            : "Change password (requires sign-in)",
-        ],
-        [
-          "/preview/oauth-working",
+          "/oauth-working",
           ar ? "OAuth · جارٍ تسجيل الدخول" : "OAuth · completing sign-in",
         ],
         [
-          "/preview/oauth-email",
+          "/oauth-email",
           ar ? "OAuth · تأكيد البريد" : "OAuth · email requested",
         ],
         [
-          "/preview/oauth-failed",
+          "/oauth-failed",
           ar ? "OAuth · تعذّر تسجيل الدخول" : "OAuth · sign-in unsuccessful",
         ],
       ],
@@ -74,15 +80,10 @@ export function PageMenu({ viewer }: { viewer?: AdminIdentity }) {
     {
       name: ar ? "الوظائف والصفحات العامة" : "Jobs & public pages",
       links: [
+        ["/events", ar ? "الفعاليات" : "Events"],
         ["/jobs", t("jobsList")],
-        [
-          "/preview/jobs-signed-out",
-          ar ? "الوظائف · زائر" : "Jobs · signed out",
-        ],
-        [
-          "/preview/jobs-signed-in",
-          ar ? "الوظائف · حساب عامل" : "Jobs · signed in",
-        ],
+        ["/jobs-signed-out", ar ? "الوظائف · زائر" : "Jobs · signed out"],
+        ["/jobs-signed-in", ar ? "الوظائف · حساب عامل" : "Jobs · signed in"],
         ...previews(["job-detail", "apply-gate", "jobs-states", "splash"]),
         ["/language", t("language")],
         ...previews(["states"]),
@@ -92,13 +93,35 @@ export function PageMenu({ viewer }: { viewer?: AdminIdentity }) {
       name: ar ? "لوحة الإدارة" : "Admin panel",
       links: [
         ["/admin", ar ? "نظرة عامة" : "Overview"],
-        ...adminSections.filter(section => viewer && allowsSection(viewer, section.slug)).map((section) => [
+        ...adminSections.map((section) => [
           `/admin/${section.slug}`,
           section.name[ar ? 1 : 0],
         ]),
       ],
     },
   ];
+  const links = (
+    <nav aria-label={title} className="page-directory">
+      {groups.map((group) => (
+        <section key={group.name}>
+          <h3>{group.name}</h3>
+          {group.links.map(([to, label]) => (
+            <NavLink key={to} to={to} end onClick={() => setOpen(false)}>
+              {label}
+            </NavLink>
+          ))}
+        </section>
+      ))}
+    </nav>
+  );
+  if (directory) return links;
+  if (!guestPreview)
+    return (
+      <a className="public-lang-pill" href="/preview">
+        <LayoutGrid size={15} />
+        {title}
+      </a>
+    );
   return (
     <>
       <button
@@ -112,18 +135,10 @@ export function PageMenu({ viewer }: { viewer?: AdminIdentity }) {
       </button>
       {open && (
         <Dialog open onClose={() => setOpen(false)} title={title}>
-          <nav aria-label={title} className="page-directory">
-            {groups.map((group) => (
-              <section key={group.name}>
-                <h3>{group.name}</h3>
-                {group.links.map(([to, label]) => (
-                  <NavLink key={to} to={to} end onClick={() => setOpen(false)}>
-                    {label}
-                  </NavLink>
-                ))}
-              </section>
-            ))}
-          </nav>
+          <NavLink to="/" onClick={() => setOpen(false)}>
+            {title}
+          </NavLink>
+          {links}
         </Dialog>
       )}
     </>

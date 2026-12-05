@@ -1,3 +1,4 @@
+import { guestPreview } from "../app/guestPreview";
 import {
   createContext,
   useContext,
@@ -12,14 +13,14 @@ import { messages, type Locale, type MessageKey } from "../i18n/messages";
 type Theme = "light";
 export function readPreference(key: string) {
   try {
-    return sessionStorage.getItem(key);
+    return (guestPreview ? sessionStorage.getItem("preview." + key) : null) ?? sessionStorage.getItem(key);
   } catch {
     return null;
   }
 }
 function write(key: string, value: string) {
   try {
-    sessionStorage.setItem(key, value);
+    sessionStorage.setItem(guestPreview ? "preview." + key : key, value);
   } catch {
     /* Preference persistence is optional. */
   }
@@ -50,6 +51,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   const revision = useRef(0);
   const writes = useRef(Promise.resolve());
   useEffect(() => {
+    if (guestPreview) return;
     let active = true;
     const initial = revision.current;
     setSyncFailed(false);
@@ -73,6 +75,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     const selection = ++revision.current;
     updateLocale(value);
     write("preferred_locale", value);
+    if (guestPreview) return;
     writes.current = writes.current.then(async () => {
       if (
         selection !== revision.current ||

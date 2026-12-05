@@ -3,6 +3,7 @@ import { PageMenu } from "./PageMenu";
 import { legacyScreens } from "./screens";
 import { guestPreview } from "../app/guestPreview";
 import { MyProfile } from "../features/profile/MyProfile";
+import { useEffect } from "react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { Inbox } from "lucide-react";
 import { PreviewProvider, usePreview } from "./PreviewContext";
@@ -67,7 +68,7 @@ function Screen() {
   return (
     <OnboardingShell auth={auth || verification}>
       {nav.index < 0 ? (
-        <Navigate to={guestPreview ? "/preview/personal" : "/preview/signup"} replace />
+        <Navigate to={guestPreview ? "/personal" : "/signup"} replace />
       ) : (
         <>
           {p.state === "error" && (
@@ -161,33 +162,36 @@ function Screen() {
     </OnboardingShell>
   );
 }
+function VerificationEntry({ phone }: { phone: boolean }) {
+  const { set } = usePreview();
+  const navigate = useNavigate();
+  useEffect(() => {
+    set("accountPhase", phone ? "phone" : "email");
+    navigate("/signup", {replace: true});
+  }, [phone, navigate]);
+  return null;
+}
 function PreviewRoute() {
   const { screen } = useParams();
   const navigate = useNavigate();
-  if (screen === "status") return <Navigate to="/preview/profile" replace />;
+  if (screen === "status") return <Navigate to="/profile" replace />;
+  if (screen === "email-verification" || screen === "phone-verification") return <VerificationEntry phone={screen === "phone-verification"} />;
   const old = screen ? legacyScreens[screen] : undefined;
 
   // Dedicated preview routes for public jobs screens
   if (screen === "splash") {
     return <><header className="preview-splash-header"><PageMenu /></header><SplashScreen preview /></>;
   }
-  if (screen === "jobs") {
-    return (
-      <PublicShell>
-        <JobsPage />
-      </PublicShell>
-    );
-  }
   if (screen === "job-detail") {
     return (
-      <PublicShell>
+      <PublicShell preview="signed-out">
         <PublicJobDetail sample={sampleOpportunity} />
       </PublicShell>
     );
   }
   if (screen === "apply-gate") {
     return (
-      <PublicShell>
+      <PublicShell preview="signed-out">
         <JobsPage />
         <ApplyGateDialog
           open={true}
@@ -201,8 +205,8 @@ function PreviewRoute() {
     return <JobsStatePreview />;
   }
 
-  if (screen === "language") return <Navigate to="/language" replace />;
-  if (old) return <Navigate to={`/preview/${old.screen}${old.section ? `#${old.section}` : ""}`} replace />;
+
+  if (old) return <Navigate to={`/${old.screen}${old.section ? `#${old.section}` : ""}`} replace />;
   return <Screen />;
 }
 export default function PreviewApp() {

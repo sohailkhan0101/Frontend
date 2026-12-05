@@ -25,3 +25,9 @@ export function allowsSection(viewer: AdminIdentity, section: string) {
     viewer.permissions.includes(permission),
   );
 }
+
+export const previewAdmin: AdminIdentity = {
+  id: "preview-admin",
+  roles: ["super_admin"],
+  permissions: [...new Set(Object.values(sectionPermissions).flat()), "application.select"],
+};

@@ -1,3 +1,4 @@
+import { guestPreview } from "../../app/guestPreview";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -25,6 +26,7 @@ export function ProviderButtons({
   >(null);
   const navigate = useNavigate();
   async function start(provider: Provider) {
+    if (guestPreview) { navigate("/oauth-email"); return; }
     setBusy(true);
     setFailed(null);
     try {

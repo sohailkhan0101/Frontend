@@ -190,6 +190,13 @@ function read(): Database {
     typeof window !== "undefined" && window.sessionStorage.getItem(storageKey);
   return raw ? JSON.parse(raw) : seed();
 }
+export function publishedPreviewRecords() {
+  const db = read();
+  const events = db.events.filter(event => event.publication_status === "published");
+  const ids = new Set(events.map(event => event.id));
+  const jobs = db.jobs.filter(job => job.publication_status === "published" && job.event && ids.has(job.event.id));
+  return {events, jobs};
+}
 export function previewJobTargets() {
   return read().jobs.map((job) =>
     named(

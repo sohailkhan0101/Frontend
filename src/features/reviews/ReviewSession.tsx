@@ -41,13 +41,7 @@ function Session({
         },
       }),
   );
-  const { pathname, search } = useLocation();
-  const liveDraft =
-    pathname === "/profile/reviews" &&
-    !!new URLSearchParams(search).get("occupation");
-  const liveNotification = /^\/reviews\/[0-9a-f-]{36}$/i.test(pathname);
-  const preview =
-    guestPreview && kind === "anonymous" && !liveNotification && !liveDraft;
+  const preview = guestPreview;
   return (
     <QueryClientProvider client={client}>
       {preview || kind === "access" ? (

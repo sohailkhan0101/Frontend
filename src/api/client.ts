@@ -1,3 +1,4 @@
+import { guestPreview } from "../app/guestPreview";
 import axios, { type AxiosRequestConfig } from "axios";
 import { z } from "zod";
 import { session } from "../stores/session";
@@ -87,6 +88,7 @@ function requireConfig() {
 }
 let refreshing: Promise<void> | undefined;
 export function refreshAccess() {
+  if (guestPreview) return Promise.reject(new ApiError("preview_session", 401));
   if (refreshing) return refreshing;
   const before = session.get();
   refreshing = (async () => {
@@ -123,6 +125,10 @@ export async function request<T>(
   policy: AuthPolicy,
   refreshOnUnauthorized = true,
 ): Promise<T> {
+  if (guestPreview) {
+    const { previewResponse } = await import("../development/previewResponses");
+    return schema.parse(await previewResponse(config));
+  }
   requireConfig();
   let before = session.get();
   const generation = session.generation();

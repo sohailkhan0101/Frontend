@@ -42,8 +42,6 @@ export const legacyScreens: Record<
   string,
   { screen: ScreenId; section?: string }
 > = {
-  "email-verification": { screen: "signup" },
-  "phone-verification": { screen: "signup" },
   identity: { screen: "personal", section: "identity" },
   health: { screen: "personal", section: "health" },
   education: { screen: "work", section: "education" },

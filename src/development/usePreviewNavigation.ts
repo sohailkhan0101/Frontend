@@ -9,7 +9,7 @@ export function usePreviewNavigation() {
   const index = screens.findIndex((item) => item.id === screen);
   const current = screens[index] || screens[0];
   const go = (id: ScreenId, section?: string) =>
-    navigate(`/preview/${id}${section ? `#${section}` : ""}`);
+    navigate(`/${id}${section ? `#${section}` : ""}`);
   return {
     current,
     index,

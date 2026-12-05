@@ -1,3 +1,4 @@
+import { guestPreview } from "../app/guestPreview";
 import { PageMenu } from "../development/PageMenu";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -83,7 +84,7 @@ export function PublicShell({ children, preview }: PublicShellProps) {
         </button>
 
         <div className="public-topbar-actions">
-            {import.meta.env.DEV && <PageMenu />}
+            {(guestPreview || import.meta.env.DEV) && <PageMenu />}
           {/* Language Toggle Button */}
           <button
             type="button"

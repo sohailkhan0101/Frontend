@@ -93,7 +93,7 @@ function WorkerPage({ preview }: { preview: boolean }) {
     setBusy(true);
     try {
       await store.amend();
-      nav(preview ? "/preview/personal" : "/onboarding/personal");
+      nav(preview ? "/personal" : "/onboarding/personal");
     } catch {
       if (!preview) {
         try {
@@ -114,7 +114,7 @@ function WorkerPage({ preview }: { preview: boolean }) {
   const active = id ? own : messages ? notes : list;
   return (
     <main className="worker-reviews">
-      <Link to={preview ? "/preview/profile" : "/profile"}>
+      <Link to={preview ? "/profile" : "/profile"}>
         {t("My profile", "ملفي")}
       </Link>
       <h1>{t("My reviews", "مراجعاتي")}</h1>
@@ -192,7 +192,7 @@ function WorkerPage({ preview }: { preview: boolean }) {
                     !isEducationKey(c.field_key) && (
                       <Link
                         to={
-                          (preview ? "/preview/" : "/onboarding/") +
+                          (preview ? "/" : "/onboarding/") +
                           (/bank|payment|iban/.test(c.field_key)
                             ? "payment"
                             : /role|work|language|forms/.test(c.field_key)
@@ -244,7 +244,7 @@ function WorkerPage({ preview }: { preview: boolean }) {
               </ul>
               {r.review_scope === "profile" &&
                 r.status === "changes_requested" && (
-                  <Link to={preview ? "/preview/review" : "/onboarding/review"}>
+                  <Link to={preview ? "/review" : "/onboarding/review"}>
                     {t("Review and resubmit", "مراجعة وإعادة التقديم")}
                   </Link>
                 )}

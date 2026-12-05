@@ -78,7 +78,7 @@ export function JobsPage({
   const searchInput = useRef<HTMLInputElement>(null);
   const session = useSession();
   const signedIn = signedInPreview ?? (session.kind === "access");
-  const onboardingPath = signedInPreview ? "/preview/profile" : signedIn ? "/profile" : "/register";
+  const onboardingPath = signedInPreview ? "/profile" : signedIn ? "/profile" : "/register";
   const onboardingLabel = t(signedIn ? "myProfile" : "signUpAction");
 
   const languageModalOpen = initialLanguageModalOpen ||

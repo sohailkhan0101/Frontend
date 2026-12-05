@@ -89,7 +89,7 @@ export function EducationCorrection(props: Props) {
           {props.instruction}{" "}
           <Link
             to={
-              (preview ? "/preview/work" : "/onboarding/work") +
+              (preview ? "/work" : "/onboarding/work") +
               "?return=review#education"
             }
           >

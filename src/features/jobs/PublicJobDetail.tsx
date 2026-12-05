@@ -1,3 +1,4 @@
+import { guestPreview } from "../../app/guestPreview";
 import { useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -116,7 +117,7 @@ function Job({
 }) {
   const { say, name, local, when, pay, t, locale } = useDiscoveryText();
   const location = useLocation();
-  const bookmarkKey = "matloob.saved-job." + id;
+  const bookmarkKey = (guestPreview ? "matloob.preview.saved-job." : "matloob.saved-job.") + id;
   const [saved, setSaved] = useState(() => {
     try {
       return localStorage.getItem(bookmarkKey) === "1";

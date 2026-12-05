@@ -1,3 +1,4 @@
+import { guestPreview } from "./guestPreview";
 import { QuestionnairePage } from "../features/onboarding/questionnaire/QuestionnairePage";
 import { PolicyPage } from "../features/onboarding/review/PolicyPage";
 import { WorkerPolicyNotice } from "../features/auth/WorkerPolicyNotice";
@@ -28,24 +29,10 @@ import { SplashScreen } from "../features/splash/SplashScreen";
 import { readPreference } from "../stores/preferences";
 import { LanguageSelectionDialog } from "../features/auth/LanguageSelectionDialog";
 import { PublicShell } from "../layouts/PublicShell";
-import { JobsPage } from "../features/jobs/JobsPage";
-import { JobDetailPage } from "../features/jobs/JobDetailPage";
 import { JOBS_HOME, hasSelectedLanguage } from "../features/onboarding/routing";
-import { OAuthCallback, OAuthResult } from "../features/auth/OAuth";
+import { OAuthCallback } from "../features/auth/OAuth";
 
-const PendingPages = import.meta.env.DEV
-  ? lazy(() => import("../development/PreviewApp"))
-  : null;
-
-function OAuthPreview({ state }: { state: "working" | "email" | "failed" }) {
-  const navigate = useNavigate();
-  return (
-    <OAuthResult
-      state={state}
-      onEmail={() => navigate("/preview/jobs-signed-in")}
-    />
-  );
-}
+const PreviewRouter = lazy(() => import("../development/PreviewRouter"));
 
 function FirstVisit({ children }: { children: ReactNode }) {
   const location = useLocation();
@@ -88,6 +75,11 @@ function FirstVisit({ children }: { children: ReactNode }) {
 }
 
 export function AppRouter() {
+  if (guestPreview) return (
+    <BrowserRouter basename="/preview">
+      <Suspense fallback={<p role="status">Matloob · مطلوب</p>}><PreviewRouter /></Suspense>
+    </BrowserRouter>
+  );
   return (
     <BrowserRouter>
       <FirstVisit>
@@ -97,28 +89,6 @@ export function AppRouter() {
           <Route path="/reviews/:id" element={<WorkerReviews />} />
           <Route path="/profile/reviews" element={<WorkerReviews />} />
           <Route path="/admin/:section?" element={<AdminRoute />} />
-          {import.meta.env.DEV &&
-            (["signed-out", "signed-in"] as const).map((state) => (
-              <Route
-                key={state}
-                path={`/preview/jobs-${state}`}
-                element={
-                  <PublicShell preview={state}>
-                    <JobsPage signedInPreview={state === "signed-in"} />
-                  </PublicShell>
-                }
-              />
-            ))}
-          {import.meta.env.DEV && (
-            <Route
-              path="/preview/job/:id"
-              element={
-                <PublicShell preview="signed-out">
-                  <JobDetailPage />
-                </PublicShell>
-              }
-            />
-          )}
           <Route
             path="/events"
             element={
@@ -164,14 +134,6 @@ export function AppRouter() {
               </AccountShell>
             }
           >
-            {import.meta.env.DEV &&
-              (["working", "email", "failed"] as const).map((state) => (
-                <Route
-                  key={state}
-                  path={`/preview/oauth-${state}`}
-                  element={<OAuthPreview state={state} />}
-                />
-              ))}
             <Route path="/auth/oauth/callback" element={<OAuthCallback />} />
             <Route path="/oauth/callback" element={<OAuthCallback />} />
             <Route
@@ -208,22 +170,6 @@ export function AppRouter() {
             element={<ProfilePage view="confirmation" />}
           />
           <Route path="/onboarding/personal" element={<AboutYouPage />} />
-          {PendingPages && (
-            <Route
-              path="/preview/:screen"
-              element={
-                <Suspense
-                  fallback={
-                    <div className="app-loading" aria-busy="true">
-                      Matloob · مطلوب
-                    </div>
-                  }
-                >
-                  <PendingPages />
-                </Suspense>
-              }
-            />
-          )}
           <Route path="*" element={<Navigate to={JOBS_HOME} replace />} />
         </Routes>
       </FirstVisit>

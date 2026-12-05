@@ -1,3 +1,4 @@
+import { guestPreview } from "../../app/guestPreview";
 import { RegistrationError } from "./RegistrationError";
 import { ProviderButtons } from "./OAuth";
 import { useEffect, useState } from "react";
@@ -47,11 +48,11 @@ export function LoginPage({ mode }: { mode: Mode }) {
     [done, setDone] = useState(false);
   const [deadline, setDeadline] = useState(0),
     [now, setNow] = useState(Date.now());
-  const [ready, setReady] = useState(mode !== "change");
+  const [ready, setReady] = useState(mode !== "change" || guestPreview);
   const [restoreError, setRestoreError] = useState<ApiError | null>(null);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    if (mode !== "change") return;
+    if (mode !== "change" || guestPreview) return;
     setRestoreError(null);
     let active = true;
     void (async () => {
@@ -168,7 +169,7 @@ export function LoginPage({ mode }: { mode: Mode }) {
           password !== confirmation
         )
           throw new ApiError("auth_fields_invalid", 422);
-        await loginApi.changePassword(current, password);
+        if (!guestPreview) await loginApi.changePassword(current, password);
         session.clear();
         query.clear();
         setCurrent("");

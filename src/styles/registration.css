@@ -486,3 +486,7 @@
     gap: 2px;
   }
 }
+
+.preview-directory { max-width: 72rem; margin-inline: auto; padding: clamp(1rem, 4vw, 3rem); }
+.preview-directory > header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
+.preview-directory .page-directory { background: white; border: 1px solid var(--border); padding: 1.5rem; border-radius: 1rem; }

@@ -24,7 +24,7 @@ export function PreviewQuestionnaire() {
     files: {},
   }));
   if (role?.slug === "data_entry_clerk")
-    return <Navigate to="/preview/payment" replace />;
+    return <Navigate to="/payment" replace />;
   return (
     <Questionnaire
       roleName={(locale === "ar" && role?.name_ar) || role?.name_en || slug}
@@ -39,11 +39,11 @@ export function PreviewQuestionnaire() {
         p.set(key, JSON.stringify(next.answers));
         return next;
       }}
-      onBack={() => nav("/preview/work?role=" + encodeURIComponent(slug))}
+      onBack={() => nav("/work?role=" + encodeURIComponent(slug))}
       onContinue={() => {
         const ret = p.values.returnToReview === "yes";
         p.set("returnToReview", "");
-        nav(ret ? "/preview/review" : "/preview/payment");
+        nav(ret ? "/review" : "/payment");
       }}
       reopen={() => nav(0)}
     />

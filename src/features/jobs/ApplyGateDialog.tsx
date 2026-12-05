@@ -54,7 +54,7 @@ export function ApplyGateDialog({
   const handleFinishProfile = () => {
     if (signedInPreview) {
       onClose();
-      navigate("/preview/personal");
+      navigate("/personal");
       return;
     }
     setPendingNextStorage();

@@ -84,7 +84,7 @@ export function OnboardingShell({
           </button>
 
           <div className="reg-header-actions">
-            {import.meta.env.DEV && <PageMenu />}
+            {(guestPreview || import.meta.env.DEV) && <PageMenu />}
             {!guestPreview && <PreviewToolbar />}
 
             {/* Pill language switch matching PublicShell */}
@@ -103,7 +103,7 @@ export function OnboardingShell({
                 <Link className="reg-signin-link" to="/jobs">{t("jobsList")}</Link>
                 <Link
                   className="reg-signin-link"
-                  to={profileArea ? "/preview/personal" : "/preview/profile"}
+                  to={profileArea ? "/personal" : "/profile"}
                 >
                   {t(profileArea ? "exploreOnboarding" : "myProfile")}
                 </Link>

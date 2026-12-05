@@ -1,3 +1,4 @@
+import { guestPreview } from "../app/guestPreview";
 import { PageMenu } from "../development/PageMenu";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -106,7 +107,7 @@ export function AccountShell({
 
           {/* End side actions */}
           <div className="reg-header-actions">
-            {import.meta.env.DEV && <PageMenu />}
+            {(guestPreview || import.meta.env.DEV) && <PageMenu />}
             {/* Pill language switch matching PublicShell */}
             <button
               type="button"

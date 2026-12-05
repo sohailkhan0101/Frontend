@@ -365,3 +365,7 @@ Before pushing a frontend change, check the following items.
 - Did I update this plan if module status, scope, dependencies, or open decisions changed?
 - Did I run relevant tests and a production build?
 - Did I commit and push the implementation and documentation together?
+
+### Preview and live application entry points
+
+Open `/preview` for the bilingual page directory in development or a production build. Its links, account examples, worker and reviewer screens, and Admin tools run under the preview router. Preview actions use sample records. Staff account examples last for the current document, while the publishing workspace saves example events and jobs for the browser tab. Publishing both an event and its job makes that sample job discoverable under `/preview/jobs`. The preview keeps its own language preference and never restores a backend session. Live URLs use the configured API, session restoration, and backend permissions.
