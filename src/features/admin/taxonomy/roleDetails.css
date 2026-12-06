@@ -1,0 +1,54 @@
+.admin-main:has(.role-heading) { border: 0; background: transparent; }
+.admin-directory:has(.role-heading) { overflow-y: auto; padding: clamp(12px, 1.6vw, 26px); }
+.admin-main .role-heading + .tax-directory { flex: none; margin-block-start: 18px; }
+.role-crumbs, .role-crumbs span, .role-toolbar, .role-toolbar :is(a, button, summary), .role-attributes summary { display: flex; align-items: center; gap: 8px; }
+.role-crumbs, .role-toolbar { flex-wrap: wrap; }
+.role-crumbs { font-size: .82rem; color: var(--secondary); margin-block-end: 24px; }
+.role-crumbs strong, .role-toolbar a { color: var(--text); }
+.role-toolbar h1 { margin: 0; margin-inline-end: auto; font-size: clamp(23px, 2vw, 30px); font-weight: 700; }
+.role-toolbar :is(a, button, summary) { padding: 8px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--field-radius); cursor: pointer; }
+.role-toolbar button { color: var(--primary); }
+.role-more { position: relative; }
+.role-more summary::-webkit-details-marker, .role-attributes summary::-webkit-details-marker { display: none; }
+.role-more button { position: absolute; inset-inline-end: 0; top: calc(100% + 4px); z-index: 2; color: var(--error); }
+.role-detail { display: grid; gap: 18px; }
+.role-detail :is(.role-hero, .role-facts, .role-attributes) { border: 1px solid var(--border); border-radius: 12px; background-color: var(--surface); margin: 0; }
+.role-hero { padding: clamp(20px, 3vw, 38px); overflow: hidden; position: relative; isolation: isolate; background-image: linear-gradient(110deg, transparent 50%, #f7f3ff); }
+.role-hero::before, .role-hero::after { content: ""; position: absolute; z-index: -1; width: 45%; height: 140%; inset-inline-end: -12%; bottom: -108%; border-radius: 50%; transform: rotate(-13deg); background: linear-gradient(110deg,#eee4ff,#dddffd); }
+.role-hero::after { inset-inline-end: -22%; bottom: -86%; transform: rotate(-26deg); background: linear-gradient(120deg,#e5dfff,#d3edff); }
+.role-hero > div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; border-inline-start: 3px solid var(--primary); padding-inline-start: 18px; }
+.admin-main .role-hero h2 { margin: 0; font-size: clamp(24px, 2.4vw, 34px); }
+.role-hero bdi { flex-basis: 100%; color: var(--secondary); }
+.role-status { display: inline-flex; align-items: center; gap: 7px; border-radius: 30px; background: #eeeaf2; color: #534b5c; padding: 3px 12px; font-size: .85rem; font-weight: 600; }
+.role-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.role-status[data-active=true] { background: #e2f6e4; color: #216829; }
+.role-facts, .role-attributes dl { padding: 2px clamp(16px, 2.5vw, 34px); }
+.role-facts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.role-facts > div { padding-block: 14px; border-block-start: 1px solid var(--border); }
+.role-facts > div:first-child { grid-column: 1/-1; border: 0; }
+.role-facts > div:nth-child(even) { padding-inline-end: 20px; }
+.role-facts > div:nth-child(odd):not(:first-child) { position: relative; padding-inline-start: 26px; }
+.role-facts > div:nth-child(odd):not(:first-child)::before { content: ""; position: absolute; inset-block: 14px; inset-inline-start: 0; border-inline-start: 1px solid var(--border); }
+.role-detail dt { font-weight: 700; }
+.role-detail dd { margin: 2px 0 0; white-space: pre-line; overflow-wrap: anywhere; }
+.role-attributes { overflow: hidden; }
+.role-attributes summary { background: linear-gradient(105deg,#f3f0fc,#e8f1ff); padding: 14px clamp(16px,2.5vw,34px); font-weight: 700; font-size: 1.12rem; cursor: pointer; }
+.role-attributes summary svg:first-child { color: var(--primary); }
+.role-attributes summary svg:last-child { margin-inline-start: auto; }
+.role-attributes[open] summary svg:last-child { transform: rotate(180deg); }
+.role-attributes dl { margin: 0; }
+.role-attributes dl > div { display: grid; grid-template-columns: minmax(125px,22%) 1fr; gap: 12px; align-items: baseline; padding: 10px 0; }
+.role-attributes dl > div + div { border-block-start: 1px solid var(--border); }
+.role-attributes .tax-values { display: flex; flex-wrap: wrap; gap: 5px 8px; list-style: none; padding: 0; margin: 0; }
+.role-attributes .tax-values li { padding: 4px 14px; background: #f3edfc; border-radius: 99px; font-size: .84rem; }
+.role-attributes [data-group=event-types] li { background: #e8f3fc; }
+.role-attributes [data-group=engagement-types] li { background: #faeaf4; }
+.role-attributes small { color: var(--primary); }
+[dir=rtl] .role-crumbs svg, [dir=rtl] .role-toolbar a svg { transform: scaleX(-1); }
+@container (max-width: 560px) {
+  .role-toolbar h1 { flex-basis: 100%; }
+  .role-facts { grid-template-columns: 1fr; }
+  .role-facts > div:nth-child(n) { padding-inline: 0; }
+  .role-facts > div::before { display: none; }
+  .role-attributes dl > div { grid-template-columns: 1fr; gap: 4px; }
+}

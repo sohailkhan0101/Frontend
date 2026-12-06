@@ -5890,3 +5890,12 @@ For unrestricted UI verification use `/preview/admin/assignments`, `/preview/ass
 Chromium preview on the implementation based on 40c9eb4 passed roster → assessment creation → owner correction → change history and English/Arabic rendering. Finance passed recipient and authorized bank lookup, Thursday shift selection, create, receipt upload and reopen, payment correction, void, CSV and XLSX downloads. Automated tests cover numeric amounts, rating request paths, owner/version checks, revision-scoped downloads, historical evidence and totals after void. Live multi-account, server validation and interruption cases await a test backend session.
 
 Fixture-backed Chromium sessions on the authenticated Admin routes also verified payment.read alone, rating.read alone and rating.write alone. The read-only Finance session could reopen a receipt without bank, export or currency requests. The read-only assessor could view history. The write-only assessor made no rating reads. All 256 automated tests passed.
+
+### M04 · Occupational role details layout
+
+1. Open Taxonomy → Occupational roles in English and select a named role. Confirm the breadcrumb, heading and Back to Roles control, followed by the role name, profile code and current status. Compare the description, category/subcategory, shift and guidance with the selected record.
+2. Expand and collapse Role Attributes by keyboard. Confirm skills distinguish core and additional values, chips wrap for long names, and missing terms display a dash. Switch to Arabic and check translated values, alternative names and the direction of navigation arrows.
+3. With management access open Edit, dismiss it, and open Remove from More actions. Dismiss without saving. Verify read-only access hides both management actions. Open a role from a subcategory and use Back to Roles to return to that branch.
+4. Repeat at a narrow width. Check that guidance and attribute rows stack, the right panel scrolls to Role questions for authorized staff, and the sidebar retains its existing navigation.
+
+**2026-12-07 preview run.** Chromium opened AV Technician (P001) from the occupational roles list in English at 1300px, Arabic at 1100px and English at 425px. The role header and localized status rendered, the attributes panel toggled by mouse and keyboard, Escape dismissed More actions, and Back to Roles restored the list. All three layouts fit the viewport horizontally.

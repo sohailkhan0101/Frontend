@@ -21,7 +21,7 @@ export function RoleLinks({ links, ar }: { links: Links; ar: boolean }) {
         return (
           <div
             key={c}
-            className={c === "aliases" ? "tax-alternative-names" : undefined}
+            data-group={c}
           >
             <dt>{collections[c][Number(ar)]}</dt>
             <dd>

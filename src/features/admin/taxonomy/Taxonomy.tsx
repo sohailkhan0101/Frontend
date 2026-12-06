@@ -1,3 +1,4 @@
+import "./roleDetails.css";
 import { AttachedForms } from "../forms/Attachments";
 import { AdminPagination } from "../AdminPagination";
 import { useEffect, useState } from "react";
@@ -17,6 +18,9 @@ import {
   Plus,
   Search,
   SlidersHorizontal,
+  Ellipsis,
+  LayoutGrid,
+  ChevronDown,
 } from "lucide-react";
 import { authApi } from "../../../api/auth.api";
 import { apiError, refreshAccess } from "../../../api/client";
@@ -412,37 +416,101 @@ function Screen({
   };
   return (
     <>
-      <header className="admin-staff-heading tax-heading">
-        {back && (
-          <div className="tax-path">
-            <Link className="tax-back" to={back.url}>
-              <ArrowLeft size={15} />
-              {t("Back", "رجوع")}
-            </Link>
-            <nav aria-label={t("Breadcrumb", "مسار التنقل")}>
-              <ol>
-                {trail.map((item, i) => (
-                  <li key={i}>
-                    {i > 0 && <ChevronRight size={13} />}
-                    {i < trail.length - 1 ? (
-                      <Link to={item.url}>{item.text}</Link>
-                    ) : (
-                      <span aria-current="page">{item.text}</span>
-                    )}
-                  </li>
-                ))}
-              </ol>
+      <header
+        className={role ? "role-heading" : "admin-staff-heading tax-heading"}
+      >
+        {role ? (
+          <>
+            <nav
+              className="role-crumbs"
+              aria-label={t("Breadcrumb", "مسار التنقل")}
+            >
+              <Link to="/admin">{t("Home", "الرئيسية")}</Link>
+              <ChevronRight size={13} />
+              <Link to={taxonomyUrl("categories")}>
+                {t("Taxonomy", "التصنيف")}
+              </Link>
+              {trail.map((item, i) => (
+                <span key={i}>
+                  <ChevronRight size={13} />
+                  {item.url ? (
+                    <Link to={item.url}>{item.text}</Link>
+                  ) : (
+                    <strong aria-current="page">{item.text}</strong>
+                  )}
+                </span>
+              ))}
             </nav>
-          </div>
-        )}
-        <div className="tax-title">
-          <h1>{title}</h1>
-          {roleRow && actions(roleRow)}
-        </div>
-        {roleRow?.profile_code && (
-          <p>
-            <bdi>{roleRow.profile_code}</bdi>
-          </p>
+            <div className="role-toolbar">
+              <h1>{t("Role Details", "تفاصيل الدور")}</h1>
+              <Link to={back?.url ?? taxonomyUrl("roles")}>
+                <ArrowLeft size={17} />
+                {t("Back to Roles", "العودة إلى الأدوار")}
+              </Link>
+              {manage && roleRow && !roleRow.is_deleted && (
+                <>
+                  <button onClick={() => setOperation({ id: roleRow.id })}>
+                    <Pencil size={16} />
+                    {t("Edit", "تعديل")}
+                  </button>
+                  <details
+                    className="role-more"
+                    onBlur={(e) => {
+                      if (!e.currentTarget.contains(e.relatedTarget))
+                        e.currentTarget.open = false;
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape") {
+                        e.currentTarget.open = false;
+                        e.currentTarget.querySelector("summary")?.focus();
+                      }
+                    }}
+                  >
+                    <summary aria-label={t("More actions", "إجراءات أخرى")}>
+                      <Ellipsis size={19} />
+                    </summary>
+                    <button
+                      onClick={(e) => {
+                        e.currentTarget.closest("details")!.open = false;
+                        setOperation({ id: roleRow.id, remove: true });
+                      }}
+                    >
+                      <Trash2 size={16} />
+                      {t("Remove", "إزالة")}
+                    </button>
+                  </details>
+                </>
+              )}
+            </div>
+          </>
+        ) : (
+          <>
+            {back && (
+              <div className="tax-path">
+                <Link className="tax-back" to={back.url}>
+                  <ArrowLeft size={15} />
+                  {t("Back", "رجوع")}
+                </Link>
+                <nav aria-label={t("Breadcrumb", "مسار التنقل")}>
+                  <ol>
+                    {trail.map((item, i) => (
+                      <li key={i}>
+                        {i > 0 && <ChevronRight size={13} />}
+                        {i < trail.length - 1 ? (
+                          <Link to={item.url}>{item.text}</Link>
+                        ) : (
+                          <span aria-current="page">{item.text}</span>
+                        )}
+                      </li>
+                    ))}
+                  </ol>
+                </nav>
+              </div>
+            )}
+            <div className="tax-title">
+              <h1>{title}</h1>
+            </div>
+          </>
         )}
       </header>
       <section className="admin-staff tax-directory">
@@ -453,35 +521,69 @@ function Screen({
           <p role="status">{t("Loading role…", "جارٍ تحميل الدور…")}</p>
         )}
         {role && roleRow && detail.data && (
-          <div className="tax-detail">
-            <dl>
+          <div className="role-detail">
+            <div className="role-hero">
+              <div>
+                <h2>{title}</h2>
+                <span
+                  className="role-status"
+                  data-active={!!roleRow.is_active && !roleRow.is_deleted}
+                >
+                  {status(roleRow)}
+                </span>
+                {roleRow.profile_code && <bdi>{roleRow.profile_code}</bdi>}
+              </div>
+            </div>
+            <dl className="role-facts">
+              <div>
+                <dt>{guidance.description[Number(ar)]}</dt>
+                <dd>{detailLabel(roleRow, ar, "description") || "—"}</dd>
+              </div>
               <div>
                 <dt>{t("Hierarchy", "التسلسل المهني")}</dt>
                 <dd>
-                  {[
-                    detailLabel(roleRow, ar, "category_name"),
-                    detailLabel(roleRow, ar, "subcategory_name"),
-                  ]
+                  {["category_name", "subcategory_name"]
+                    .map((key) => detailLabel(roleRow, ar, key))
                     .filter(Boolean)
                     .join(" / ") || "—"}
                 </dd>
               </div>
-              <div>
-                <dt>{t("Status", "الحالة")}</dt>
-                <dd>{status(roleRow)}</dd>
-              </div>
-              {Object.entries(guidance).map(([key, names]) => (
+              {(
+                [
+                  "typical_shift",
+                  "credential_check",
+                  "portfolio_note",
+                  "equipment_note",
+                  "physical_demands",
+                ] as const
+              ).map((key) => (
                 <div key={key}>
-                  <dt>{names[Number(ar)]}</dt>
+                  <dt>{guidance[key][Number(ar)]}</dt>
                   <dd>{detailLabel(roleRow, ar, key) || "—"}</dd>
                 </div>
               ))}
-              <RoleLinks links={detail.data.links} ar={ar} />
             </dl>
+            <details key={roleRow.id} open className="role-attributes">
+              <summary>
+                <LayoutGrid size={22} />
+                {t("Role Attributes", "سمات الدور")}
+                <ChevronDown size={18} />
+              </summary>
+              <dl>
+                <RoleLinks links={detail.data.links} ar={ar} />
+              </dl>
+            </details>
           </div>
         )}
-        {manage && role && roleRow && <details key={roleRow.id} className="forms-card"><summary>{t("Role questions","أسئلة الدور")}</summary>
-          <AttachedForms target={{scope:"role",id:roleRow.id,label:title}} readOnly={!roleRow.is_active}/></details>}
+        {manage && role && roleRow && (
+          <details key={roleRow.id} className="forms-card">
+            <summary>{t("Role questions", "أسئلة الدور")}</summary>
+            <AttachedForms
+              target={{ scope: "role", id: roleRow.id, label: title }}
+              readOnly={!roleRow.is_active}
+            />
+          </details>
+        )}
         {showList && (
           <>
             <div className="staff-tools">
