@@ -1,4 +1,4 @@
-import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { Link, useParams, useLocation, useSearchParams } from "react-router-dom";
 import { ReviewSession } from "../reviews/ReviewSession";
 import { PublicShell } from "../../layouts/PublicShell";
 import { ReadState, Pages } from "../jobs/discoveryUi";
@@ -37,7 +37,7 @@ function Schedule() {
     updates = loc.pathname.endsWith("/updates"),
     all = params.get("view") === "all",
     page = Math.max(1, Number(params.get("page")) || 1),
-    id = params.get("booking");
+    id = useParams().id || params.get("booking");
   const list = useHiringRead(
     ["bookings", page, all],
     () => operations.bookings(page, !all),
@@ -53,6 +53,7 @@ function Schedule() {
     () => operations.find(id!),
     !!id && !updates,
   );
+  const changes=useHiringRead(["past-assignment-updates",id,locale],async()=>{const found=[];for(let p=1;;p++){const result=await operations.updates(p);found.push(...result.items.filter(n=>n.assignment_id===id));if(!result.pagination.has_next)return found}},!!id&&detail.isSuccess&&!detail.data);
   const query = updates ? notices : id ? detail : list;
   return (
     <main className="discovery-events">
@@ -91,12 +92,12 @@ function Schedule() {
               <BookingDetails booking={detail.data} />
             </>
           ) : (
-            <p>
+            <><p>
               {say(
                 "This booking is no longer confirmed. Its notices remain in Assignment updates.",
                 "لم يعد التكليف مؤكداً. راجع تحديثات التكليفات.",
               )}
-            </p>
+            </p>{changes.data?.map(n=><p key={n.id} style={{whiteSpace:"pre-line"}}>{n.title} · {n.message}</p>)}{changes.isError&&<ReadState error={changes.error} retry={changes.refetch}/>}</>
           )
         ) : (
           list.data?.items.map((b) => (

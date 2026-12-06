@@ -1,3 +1,6 @@
+import {PrivacyCases,Retention} from "../governance/Privacy";
+import {Reports} from "../governance/Reports";
+import {AdminPolicies} from "../governance/Policies";
 import { Ratings } from "../staffRecords/Ratings";
 import { Payments } from "../staffRecords/Payments";
 import {Roster} from "../assignments/Roster";
@@ -75,7 +78,6 @@ export function AdminPanel({viewer,refresh=0}: {viewer:AdminIdentity;refresh?:nu
 
   const forbidden = !!section && (!allowsSection(viewer,section) || (inReviews && !viewer.permissions.includes(reviewScope+".review")));
 
-  if(section==="reports" && !forbidden && search.get("job") && viewer.permissions.includes("operational_report.read") && viewer.permissions.includes("application.select"))return <Navigate replace to={"/admin/applications?tab=staffing&job="+encodeURIComponent(search.get("job")!)}/>;
 
   async function signOut() {
     if (guestPreview) { navigate("/"); return; }
@@ -161,14 +163,14 @@ export function AdminPanel({viewer,refresh=0}: {viewer:AdminIdentity;refresh?:nu
         </nav>
       </aside>
       <main className="admin-main">
-        <div key={section ?? "overview"} className={directory || section==="assessments" || section==="assignments" || isMetricDirectory(section) || inTaxonomy || inMasterData || inForms || inPublishing || inReviews ? "admin-content admin-directory" : "admin-content"}>
-        {forbidden ? <section><h1>{ar?"الوصول غير متاح":"Access unavailable"}</h1><Link to="/admin">{overview}</Link></section> : <>{!inReviews && !inTaxonomy && !inMasterData && !inForms && !inPublishing && <div className={directory || section==="assessments" || section==="assignments" || isMetricDirectory(section) ? "admin-staff-heading" : "admin-banner"}>
+        <div key={section ?? "overview"} className={directory || ["privacy-cases","retention-rules","record-holds"].includes(section||"") || section==="assessments" || section==="assignments" || isMetricDirectory(section) || inTaxonomy || inMasterData || inForms || inPublishing || inReviews ? "admin-content admin-directory" : "admin-content"}>
+        {forbidden ? <section><h1>{ar?"الوصول غير متاح":"Access unavailable"}</h1><Link to="/admin">{overview}</Link></section> : <>{!inReviews && !inTaxonomy && !inMasterData && !inForms && !inPublishing && <div className={directory || ["privacy-cases","retention-rules","record-holds"].includes(section||"") || section==="assessments" || section==="assignments" || isMetricDirectory(section) ? "admin-staff-heading" : "admin-banner"}>
           <h1>{current ? current.name[i] : overview}</h1>
           <p>{current ? current.scope[i] : ar ? "مساحة إدارة مطلوب من مجموعة ليجند" : "Matloob administration by Legend Group"}</p>
         </div>}
         {inReviews ? <Reviews key={reviewScope} scope={reviewScope}/> : inPublishing ? <Publishing key={publishingView} kind={publishingView}/> : inTaxonomy ? <Taxonomy/> : inMasterData ? <MasterData /> : inForms ?
           <FormsAdmin key={location.key}
-            view={activeFormsView} initiallyUncategorized={search.get("category") === "uncategorized"} /> : section==="assessments" ? <Ratings key={viewer.id+location.search} viewer={viewer}/> : section==="payments" ? <Payments key={viewer.id} viewer={viewer}/> : section==="assignments" ? <Roster viewer={viewer}/> : directory ? <StaffAccess worker={section==="workers"} viewer={viewer.id}/> : section==="applications" && search.get("job") ? <StaffHiring key={search.get("job")} viewer={viewer} job={search.get("job")!}/> : isMetricDirectory(section) ? <MetricDirectory key={location.search} section={section} viewer={viewer}/> : current ? (
+            view={activeFormsView} initiallyUncategorized={search.get("category") === "uncategorized"} /> : section==="reports"?<Reports viewer={viewer}/>:section==="policies"?<AdminPolicies viewer={viewer}/>:section==="privacy-cases"?<PrivacyCases admin/>:section==="record-holds"||section==="retention-rules"?<Retention holds={section==="record-holds"}/>: section==="assessments" ? <Ratings key={viewer.id+location.search} viewer={viewer}/> : section==="payments" ? <Payments key={viewer.id} viewer={viewer}/> : section==="assignments" ? <Roster viewer={viewer}/> : directory ? <StaffAccess worker={section==="workers"} viewer={viewer.id}/> : section==="applications" && search.get("job") ? <StaffHiring key={search.get("job")} viewer={viewer} job={search.get("job")!}/> : isMetricDirectory(section) ? <MetricDirectory key={location.search} section={section} viewer={viewer}/> : current ? (
           <section className="admin-planned">
             <current.icon aria-hidden="true" />
             <h2>{ar ? "قسم قيد التخطيط" : "Planned workspace"}</h2>

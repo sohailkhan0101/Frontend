@@ -510,7 +510,7 @@ function openFile(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob),
     a = document.createElement("a");
   a.href = url;
-  a.download = name;
+  a.download = blob instanceof File ? blob.name : name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
@@ -760,11 +760,12 @@ export function Payments({ viewer }: { viewer: AdminIdentity }) {
     create =
       params.get("new") === "1" &&
       viewer.permissions.includes("payment.record"),
-    directory = !id && !create;
+    directory = !id && !create,
+    invalidRange=!!(filters.date_from&&filters.date_to&&filters.date_from>filters.date_to);
   const ledger = useHiringRead(
     ["payment-ledger", viewer.id, filters, page, size],
     () => records.ledger(filters, page, size),
-    directory,
+    directory&&!invalidRange,
   );
   const methods = useHiringRead(
       ["payment-methods"],
@@ -885,7 +886,7 @@ export function Payments({ viewer }: { viewer: AdminIdentity }) {
             <Button
               variant="secondary"
               key={f}
-              disabled={action.busy}
+              disabled={action.busy||invalidRange}
               onClick={() =>
                 void action.run(async () =>
                   openFile(await records.export(filters, f), "payments." + f),
@@ -897,7 +898,7 @@ export function Payments({ viewer }: { viewer: AdminIdentity }) {
           ))}
       </div>
       {action.error && <p role="alert">{action.error}</p>}
-      {ledger.isError || !ledger.data ? (
+      {invalidRange?<p role="alert">{say("End date must be on or after the start date.","يجب أن يكون تاريخ النهاية في تاريخ البداية أو بعده.")}</p>:ledger.isError || !ledger.data ? (
         <ReadState error={ledger.error} retry={ledger.refetch} />
       ) : (
         <>

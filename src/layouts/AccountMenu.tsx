@@ -87,6 +87,9 @@ export function AccountMenu({ preview }: { preview: boolean }) {
       </button>
       {open && (
         <div className="worker-account-list">
+          <Link to="/notifications">{locale==="ar"?"الإشعارات":"Notifications"}</Link>
+          <Link to="/my-policies">{locale==="ar"?"السياسات والخيارات":"Policies and choices"}</Link>
+          <Link to="/privacy-requests">{locale==="ar"?"طلبات الخصوصية":"My privacy requests"}</Link>
           <Link to="/assignments">{locale==="ar"?"تكليفاتي":"My assignments"}</Link>
           <Link to="/applications">{locale==="ar"?"طلباتي":"My applications"}</Link>
           <Link to={preview ? "/profile" : "/profile"}>

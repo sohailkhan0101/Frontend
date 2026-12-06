@@ -23,7 +23,7 @@ export async function loginDestination(
   const path = await accountDestination();
   if (
     path.startsWith("/onboarding/") &&
-    /^(?:\/reviews\/|\/(?:applications|invitations)(?:\/|$))/.test(
+    /^(?:\/reviews\/|\/(?:applications|invitations|assignments|notifications|my-policies|policy-history|privacy-requests)(?:\/|$))/.test(
       getSafeNext("") || "",
     )
   )

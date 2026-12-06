@@ -1,4 +1,5 @@
-import { useLocation } from "react-router-dom";
+import {useEffect} from "react";
+import { Link,useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { authApi } from "../../api/auth.api";
 import { staffRole } from "../../api/admin-staff.api";
@@ -31,6 +32,8 @@ export function WorkerPolicyNotice() {
     enabled: worker,
     refetchOnWindowFocus: "always",
   });
+  const refreshPolicies=policies.refetch;
+  useEffect(()=>{if(!worker)return;const reload=()=>void refreshPolicies();window.addEventListener("worker-policies-updated",reload);return ()=>window.removeEventListener("worker-policies-updated",reload)},[worker,refreshPolicies]);
   if (!worker || /^\/(onboarding|register|preview|policy)(\/|$)/.test(pathname)) return null;
   if (policies.isError)
     return (
@@ -43,6 +46,7 @@ export function WorkerPolicyNotice() {
   return (
     <Alert>
       <strong>{t("outstandingPolicies")}</strong>
+      <Link to="/my-policies">{locale==="ar"?"مراجعة السياسات":"Review policies"}</Link>
       <ul>
         {policies.data.outstanding_documents.map((doc) => (
           <li key={doc.version_id}>

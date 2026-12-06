@@ -91,7 +91,7 @@ The module IDs are stable planning identifiers. Each module can be implemented i
 | M11 | Assignments and event operations | Phase 6 | Frontend implemented · live acceptance pending | Worker schedule, event roster, revisions, releases, cancellations. Depends on M10 and dated occurrence rules. |
 | M12 | Private worker assessments | Phase 7 | Implemented · live verification pending | Roster assessment entry, applicant history, owner corrections and private audit. |
 | M13 | External payment records | Phase 7 | Implemented · live verification pending | Filtered ledger, worker and work selection, revision receipts, corrections, voids and exports. |
-| M14 | Reporting and exports | Phase 7 | Planned | Operational and financial reports and exports. Depends on the completed source modules and report permissions. |
+| M14 | Reporting and exports | Phase 7 | Implemented · live verification pending | Operations and Finance reports, scoped totals and permission-controlled CSV/XLSX downloads. |
 | M15 | Dynamic forms and reusable questions | Phase 8 | Admin authoring implemented in guest preview | Form builder, versions, rules, worker renderer, reviewer views. Depends on M04, M07, M09, and form contracts. |
 
 ## Module specifications
@@ -295,6 +295,16 @@ The jobs banner pairs a purple panel with a fine gold edge and layered wave line
 
 **Definition of done.** Reports display loading/empty/error states, preserve filter values across pagination, distinguish totals from page rows, expose export progress/errors, and enforce report and export permissions.
 
+**Implementation · 7 December 2026.** Admin → Reports offers Operations and Finance according to the account’s permissions. Event and job detail pages link to their operational scope. Operations shows application and staffing counts, job and shift coverage and distinct workers. Finance uses the external-payment ledger, its filters and per-currency totals. Both reports export the current scope. See LIVE_VERIFICATION_TESTS.md for the browser checks.
+
+### Notifications, policies and privacy
+
+- Workers can page through their inbox, mark individual notifications read and open supported destinations. Delivery-provider callbacks run on the backend.
+- The public policy catalogue provides effective editions. Workers can inspect required actions, accept policies, make or withdraw purpose-specific decisions and revisit their evidence. Registration keeps its existing checkboxes and opens policy wording in a separate tab.
+- Staff can author bilingual policy editions and manage consent purposes. Publication and consent-history access use their own permissions. Evidence links to the wording of the recorded edition.
+- Workers can submit, track and cancel privacy requests. Authorized staff assign cases, verify identity, manage deadlines, record internal actions and provide a worker-visible resolution. Separate Admin directories cover retention rules and record holds.
+- These workflows have fixture-backed equivalents under `/preview`. Deployed-backend verification remains pending.
+
 ### M15 · Dynamic forms and reusable questions
 
 **Purpose.** Let Admins author bilingual question banks and reusable/versioned forms, attach forms to roles or jobs, and let workers complete them in registration, additional-role, and application journeys.
@@ -328,7 +338,7 @@ The recommended delivery order is:
 7. Verify M07 publishing alongside M08 public discovery against a connected backend.
 8. Build M09 applications and invitations, then M10 selection.
 9. Verify M11 dated assignment operations against the connected backend using the M11 live verification cases.
-10. Validate M12 and M13 against the deployed API and build M14 reporting over the operational records.
+10. Verify M12–M14, notifications, policy decisions and privacy case handling with separately permissioned accounts against the deployed API.
 
 This order is a dependency guide, not a restriction on parallel work. A module can use fixtures or a contract stub while its dependency is being developed, as long as the fixture is clearly marked and the live adapter is not silently replaced by mock behavior.
 

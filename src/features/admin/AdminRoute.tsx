@@ -65,7 +65,7 @@ export function AdminRoute() {
           const next = new URLSearchParams({ next: location.pathname + "?" + destination });
           if (getSafeNext(next)) path += "?" + next;
         }
-        if(location.pathname==="/admin/applications"){
+        if(location.pathname==="/admin/applications"||location.pathname==="/admin/policies"){
           const next=new URLSearchParams({next:location.pathname+location.search});
           if(getSafeNext(next)===next.get("next"))path="/login?"+next;
         }

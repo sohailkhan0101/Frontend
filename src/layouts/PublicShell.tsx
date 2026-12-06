@@ -1,7 +1,7 @@
 import { guestPreview } from "../app/guestPreview";
 import { PageMenu } from "../development/PageMenu";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { Link,useNavigate, useLocation } from "react-router-dom";
 import { Globe2, HelpCircle } from "lucide-react";
 import { usePreferences } from "../stores/preferences";
 import { useSession } from "../stores/session";
@@ -37,8 +37,6 @@ export function PublicShell({ children, preview }: PublicShellProps) {
   }, []);
 
   const [helpOpen, setHelpOpen] = useState(false);
-  const [privacyOpen, setPrivacyOpen] = useState(false);
-  const [termsOpen, setTermsOpen] = useState(false);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -134,7 +132,7 @@ export function PublicShell({ children, preview }: PublicShellProps) {
           <span>{t("by")}</span>
         </div>
 
-        <div className="public-footer-links">
+        <div className="public-footer-links"><Link className="public-footer-link" to="/policies">{locale==="ar"?"السياسات":"Policies"}</Link>
           <button
             type="button"
             className="public-footer-link"
@@ -144,21 +142,9 @@ export function PublicShell({ children, preview }: PublicShellProps) {
             {t("registrationHelp")}
           </button>
           <span>·</span>
-          <button
-            type="button"
-            className="public-footer-link"
-            onClick={() => setPrivacyOpen(true)}
-          >
-            {t("privacyPolicy")}
-          </button>
+          <Link className="public-footer-link" target="_blank" rel="noopener noreferrer" to={"/policy/privacy?lang="+locale}>{t("privacyPolicy")}</Link>
           <span>·</span>
-          <button
-            type="button"
-            className="public-footer-link"
-            onClick={() => setTermsOpen(true)}
-          >
-            {t("termsOfService")}
-          </button>
+          <Link className="public-footer-link" target="_blank" rel="noopener noreferrer" to={"/policy/terms?lang="+locale}>{t("termsOfService")}</Link>
         </div>
       </footer>
 
@@ -175,25 +161,6 @@ export function PublicShell({ children, preview }: PublicShellProps) {
         <Button onClick={() => setHelpOpen(false)}>{t("close")}</Button>
       </Dialog>
 
-      {/* Privacy Dialog */}
-      <Dialog
-        open={privacyOpen}
-        onClose={() => setPrivacyOpen(false)}
-        title={t("privacyPolicy")}
-      >
-        <p style={{ marginTop: 8, marginBottom: 24 }}>{t("privacyDesc")}</p>
-        <Button onClick={() => setPrivacyOpen(false)}>{t("close")}</Button>
-      </Dialog>
-
-      {/* Terms Dialog */}
-      <Dialog
-        open={termsOpen}
-        onClose={() => setTermsOpen(false)}
-        title={t("termsOfService")}
-      >
-        <p style={{ marginTop: 8, marginBottom: 24 }}>{t("termsDesc")}</p>
-        <Button onClick={() => setTermsOpen(false)}>{t("close")}</Button>
-      </Dialog>
     </div>
   );
 }

@@ -82,6 +82,11 @@ export function PageMenu({
       links: [
         ["/events", ar ? "الفعاليات" : "Events"],
         ["/jobs", t("jobsList")],
+        ["/notifications",ar?"الإشعارات":"Notifications"],
+        ["/my-policies",ar?"سياساتي وخياراتي":"My policies and choices"],
+        ["/policy-history",ar?"سجل قراراتي":"My decision history"],
+        ["/privacy-requests",ar?"طلبات الخصوصية":"My privacy requests"],
+        ["/policies",ar?"السياسات":"Policies"],
         ["/assignments", ar?"تكليفاتي":"My assignments"],
         ["/assignments/updates", ar?"تحديثات التكليفات":"Assignment updates"],
         ["/applications", ar?"طلباتي":"My applications"],

@@ -46,6 +46,9 @@ export function exportLedger(
       ],
     },
   ];
+  return exportSheets(sheets,format);
+}
+export function exportSheets(sheets:{name:string,rows:string[][]}[],format:string){
   if (format !== "xlsx") {
     const csv = sheets
       .map((s) =>

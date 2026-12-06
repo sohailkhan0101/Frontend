@@ -1,3 +1,4 @@
+import {previewGovernance} from "./previewGovernance";
 import {previewStaffRecords} from "./previewStaffRecords";
 import { demoRosterJobs, previewOperations } from "./previewOperations";
 import { previewHiring } from "./previewHiring";
@@ -32,7 +33,6 @@ const event = {
   starts_on: "2027-01-20",
   ends_on: "2027-01-21",
 };
-const title = { title_en: job.title_en, title_ar: job.title_ar };
 const person = { full_name_en: "Noura Ali", full_name_ar: "نورة علي" };
 const staffing = { required_slots: 8, assigned_slots: 4, pending_slots: 1 };
 
@@ -56,6 +56,8 @@ export async function previewResponse({
     if (file) return file.blob();
     throw new ApiError("file_unavailable", 404);
   }
+  const governance=previewGovernance({url,method,params,data});
+  if(governance!==undefined)return governance;
   const staffRecord=await previewStaffRecords({url,method,params,data});
   if(staffRecord!==undefined)return staffRecord;
   const operations = previewOperations({url,method,params,data});
@@ -121,8 +123,6 @@ export async function previewResponse({
       draft_policies: 1,
       staffing,
     };
-  if (url === "/admin/reports/operations")
-    return { jobs: [{ ...title, ...staffing, job_opportunity_id: job.id }] };
   if (url.endsWith("/staffing"))
     return {
       timezone: job.timezone,
@@ -146,15 +146,6 @@ export async function previewResponse({
         role_name_en: job.role.name_en,
         role_name_ar: job.role.name_ar,
         submitted_at: "2027-01-15",
-      },
-    ]);
-  if (url === "/admin/policies")
-    return paged([
-      {
-        version_id: "terms",
-        title_en: "Terms of use",
-        title_ar: "شروط الاستخدام",
-        version_label: "1.0",
       },
     ]);
   const { events: publishedEvents, jobs: publishedJobs } =

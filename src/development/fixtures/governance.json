@@ -1,0 +1,765 @@
+{
+  "operations": {
+    "distinct_assigned_workers": 2,
+    "status_counts": [
+      {
+        "group": "application",
+        "status": "awaiting_confirmation",
+        "count": 1
+      },
+      {
+        "group": "application",
+        "status": "selected",
+        "count": 3
+      },
+      {
+        "group": "invitation",
+        "status": "accepted",
+        "count": 1
+      },
+      {
+        "group": "invitation",
+        "status": "expired",
+        "count": 1
+      },
+      {
+        "group": "job",
+        "status": "published",
+        "count": 3
+      },
+      {
+        "group": "profile_review",
+        "status": "approved",
+        "count": 2
+      },
+      {
+        "group": "role_review",
+        "status": "pending_review",
+        "count": 1
+      },
+      {
+        "group": "selection",
+        "status": "assigned",
+        "count": 3
+      },
+      {
+        "group": "selection",
+        "status": "pending_confirmation",
+        "count": 1
+      }
+    ],
+    "jobs": [
+      {
+        "job_opportunity_id": "a12c619b-59df-49b4-9791-33ff28275798",
+        "job_code": "JED-AV-002",
+        "title_en": "Jeddah production briefing",
+        "title_ar": "إحاطة الإنتاج في جدة",
+        "schedule_mode": "single_period",
+        "distinct_assigned_workers": 1,
+        "required_slots": 1,
+        "assigned_slots": 1,
+        "pending_slots": 0
+      },
+      {
+        "job_opportunity_id": "885c12ac-fe19-4c71-a914-000000000210",
+        "job_code": "RXP-AV-012",
+        "title_en": "Press preview sound check",
+        "title_ar": "فحص الصوت للعرض الصحفي",
+        "schedule_mode": "single_period",
+        "distinct_assigned_workers": 1,
+        "required_slots": 2,
+        "assigned_slots": 1,
+        "pending_slots": 1
+      },
+      {
+        "job_opportunity_id": "11c9e952-10cb-4145-aa1a-81656d023ac4",
+        "job_code": "RXP-AV-021",
+        "title_en": "Riyadh Expo overnight sound crew",
+        "title_ar": "طاقم الصوت الليلي لمعرض الرياض",
+        "schedule_mode": "shift_based",
+        "distinct_assigned_workers": 1,
+        "required_slots": 3,
+        "assigned_slots": 2,
+        "pending_slots": 0
+      }
+    ],
+    "shifts": [
+      {
+        "job_opportunity_id": "11c9e952-10cb-4145-aa1a-81656d023ac4",
+        "job_shift_occurrence_id": "cf392aea-4fe4-4c37-b181-000000000070",
+        "name_en": "Night mixing",
+        "name_ar": "المزج الليلي",
+        "starts_at": "2027-01-20T21:00:00+03:00",
+        "ends_at": "2027-01-21T03:00:00+03:00",
+        "status": "scheduled",
+        "headcount_required": 1,
+        "assigned_count": 1,
+        "pending_count": 0,
+        "available_count": 0,
+        "coverage_label": "Fully staffed"
+      },
+      {
+        "job_opportunity_id": "11c9e952-10cb-4145-aa1a-81656d023ac4",
+        "job_shift_occurrence_id": "cf392aea-4fe4-4c37-b181-000000000071",
+        "name_en": "Night mixing",
+        "name_ar": "المزج الليلي",
+        "starts_at": "2027-01-21T21:00:00+03:00",
+        "ends_at": "2027-01-22T03:00:00+03:00",
+        "status": "scheduled",
+        "headcount_required": 1,
+        "assigned_count": 1,
+        "pending_count": 0,
+        "available_count": 0,
+        "coverage_label": "Fully staffed"
+      },
+      {
+        "job_opportunity_id": "11c9e952-10cb-4145-aa1a-81656d023ac4",
+        "job_shift_occurrence_id": "aa14b260-216d-44a7-9108-000000000073",
+        "name_en": "Night mixing",
+        "name_ar": "المزج الليلي",
+        "starts_at": "2027-01-22T21:00:00+03:00",
+        "ends_at": "2027-01-23T03:00:00+03:00",
+        "status": "scheduled",
+        "headcount_required": 1,
+        "assigned_count": 0,
+        "pending_count": 0,
+        "available_count": 1,
+        "coverage_label": "Unstaffed"
+      }
+    ]
+  },
+  "event": {
+    "distinct_assigned_workers": 1,
+    "status_counts": [
+      {
+        "group": "application",
+        "status": "awaiting_confirmation",
+        "count": 1
+      },
+      {
+        "group": "application",
+        "status": "selected",
+        "count": 2
+      },
+      {
+        "group": "invitation",
+        "status": "accepted",
+        "count": 1
+      },
+      {
+        "group": "invitation",
+        "status": "expired",
+        "count": 1
+      },
+      {
+        "group": "job",
+        "status": "published",
+        "count": 2
+      },
+      {
+        "group": "selection",
+        "status": "assigned",
+        "count": 2
+      },
+      {
+        "group": "selection",
+        "status": "pending_confirmation",
+        "count": 1
+      }
+    ],
+    "jobs": [
+      {
+        "job_opportunity_id": "885c12ac-fe19-4c71-a914-000000000210",
+        "job_code": "RXP-AV-012",
+        "title_en": "Press preview sound check",
+        "title_ar": "فحص الصوت للعرض الصحفي",
+        "schedule_mode": "single_period",
+        "distinct_assigned_workers": 1,
+        "required_slots": 2,
+        "assigned_slots": 1,
+        "pending_slots": 1
+      },
+      {
+        "job_opportunity_id": "11c9e952-10cb-4145-aa1a-81656d023ac4",
+        "job_code": "RXP-AV-021",
+        "title_en": "Riyadh Expo overnight sound crew",
+        "title_ar": "طاقم الصوت الليلي لمعرض الرياض",
+        "schedule_mode": "shift_based",
+        "distinct_assigned_workers": 1,
+        "required_slots": 3,
+        "assigned_slots": 2,
+        "pending_slots": 0
+      }
+    ],
+    "shifts": [
+      {
+        "job_opportunity_id": "11c9e952-10cb-4145-aa1a-81656d023ac4",
+        "job_shift_occurrence_id": "cf392aea-4fe4-4c37-b181-000000000070",
+        "name_en": "Night mixing",
+        "name_ar": "المزج الليلي",
+        "starts_at": "2027-01-20T21:00:00+03:00",
+        "ends_at": "2027-01-21T03:00:00+03:00",
+        "status": "scheduled",
+        "headcount_required": 1,
+        "assigned_count": 1,
+        "pending_count": 0,
+        "available_count": 0,
+        "coverage_label": "Fully staffed"
+      },
+      {
+        "job_opportunity_id": "11c9e952-10cb-4145-aa1a-81656d023ac4",
+        "job_shift_occurrence_id": "cf392aea-4fe4-4c37-b181-000000000071",
+        "name_en": "Night mixing",
+        "name_ar": "المزج الليلي",
+        "starts_at": "2027-01-21T21:00:00+03:00",
+        "ends_at": "2027-01-22T03:00:00+03:00",
+        "status": "scheduled",
+        "headcount_required": 1,
+        "assigned_count": 1,
+        "pending_count": 0,
+        "available_count": 0,
+        "coverage_label": "Fully staffed"
+      },
+      {
+        "job_opportunity_id": "11c9e952-10cb-4145-aa1a-81656d023ac4",
+        "job_shift_occurrence_id": "aa14b260-216d-44a7-9108-000000000073",
+        "name_en": "Night mixing",
+        "name_ar": "المزج الليلي",
+        "starts_at": "2027-01-22T21:00:00+03:00",
+        "ends_at": "2027-01-23T03:00:00+03:00",
+        "status": "scheduled",
+        "headcount_required": 1,
+        "assigned_count": 0,
+        "pending_count": 0,
+        "available_count": 1,
+        "coverage_label": "Unstaffed"
+      }
+    ]
+  },
+  "notices": [
+    {
+      "id": "e5d7df25-8637-48fc-b058-000000000001",
+      "title": "Job invitation",
+      "body": "Riyadh Expo overnight sound crew",
+      "entity_type": "job_invitation",
+      "entity_id": "cf392aea-4fe4-4c37-b181-000000000001",
+      "internal_path": "/invitations/cf392aea-4fe4-4c37-b181-000000000001",
+      "created_at": "2027-01-12T09:00:00Z",
+      "read_at": null
+    },
+    {
+      "id": "e5d7df25-8637-48fc-b058-000000000002",
+      "title": "Profile review",
+      "body": "Your review is available.",
+      "entity_type": "review_worker_request",
+      "entity_id": "sample-profile",
+      "internal_path": "/reviews/sample-profile",
+      "created_at": "2027-01-11T10:15:00Z",
+      "read_at": "2027-01-11T11:00:00Z"
+    },
+    {
+      "id": "e5d7df25-8637-48fc-b058-000000000003",
+      "title": "Assignment confirmed",
+      "body": "Riyadh Production Expo\nPress preview sound check\nHall B\nAsia/Riyadh\n2027-01-10 15:00 – 2027-01-10 18:00",
+      "entity_type": "assignment_record",
+      "entity_id": "15a0ceab-f21a-432a-ae07-000000000001",
+      "internal_path": "/assignments/15a0ceab-f21a-432a-ae07-000000000001",
+      "created_at": "2027-01-08T07:10:00Z",
+      "read_at": null
+    }
+  ],
+  "arabic": [
+    {
+      "id": "e5d7df25-8637-48fc-b058-000000000001",
+      "title": "دعوة عمل",
+      "body": "طاقم الصوت الليلي لمعرض الرياض",
+      "entity_type": "job_invitation",
+      "entity_id": "e5d7df25-8637-48fc-b058-000000000011",
+      "internal_path": "/invitations/e5d7df25-8637-48fc-b058-000000000011",
+      "created_at": "2027-01-12T09:00:00Z",
+      "read_at": "2027-01-12T09:05:00Z"
+    },
+    {
+      "id": "e5d7df25-8637-48fc-b058-000000000002",
+      "title": "مراجعة دور العمل",
+      "body": "تمت الموافقة على طلبك.",
+      "entity_type": "review_worker_request",
+      "entity_id": "e5d7df25-8637-48fc-b058-000000000012",
+      "internal_path": "/reviews/e5d7df25-8637-48fc-b058-000000000012",
+      "created_at": "2027-01-11T10:15:00Z",
+      "read_at": "2027-01-11T11:00:00Z"
+    }
+  ],
+  "editions": [
+    {
+      "code": "expo_worker_terms",
+      "document_type": "terms_of_use",
+      "title_en": "Expo worker terms",
+      "title_ar": "شروط العاملين في المعرض",
+      "requires_acceptance": true,
+      "version_label": "1.0",
+      "document_id": "0ecf4321-06cd-4989-a385-000000000001",
+      "version_id": "0ecf4321-06cd-4989-a385-000000000002",
+      "version_status": "published",
+      "row_version": 3,
+      "effective_from": "2027-01-10T08:00:00Z",
+      "effective_to": null,
+      "change_summary": "First Expo worker edition.",
+      "published_at": "2027-01-10T08:00:00Z",
+      "published_by_user_id": "0ecf4321-06cd-4989-a385-000000000091",
+      "content": {
+        "en": {
+          "type": "doc",
+          "content": [
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Check your confirmed assignment for the entrance and shift start time."
+                }
+              ]
+            }
+          ]
+        },
+        "ar": {
+          "type": "doc",
+          "content": [
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "راجع تكليفك المؤكد لمعرفة مدخل الموقع ووقت بدء الوردية."
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "code": "expo_photo_notice",
+      "document_type": "consent_notice",
+      "title_en": "Crew photograph notice",
+      "title_ar": "إشعار تصوير الطاقم",
+      "requires_acceptance": false,
+      "version_label": "1.0",
+      "document_id": "0ecf4321-06cd-4989-a385-000000000003",
+      "version_id": "0ecf4321-06cd-4989-a385-000000000004",
+      "version_status": "published",
+      "row_version": 3,
+      "effective_from": "2027-01-10T08:00:00Z",
+      "effective_to": null,
+      "change_summary": "Explains the crew photograph choice.",
+      "published_at": "2027-01-10T08:00:00Z",
+      "published_by_user_id": "0ecf4321-06cd-4989-a385-000000000091",
+      "content": {
+        "en": {
+          "type": "doc",
+          "content": [
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "You may choose whether your crew photograph appears in the event programme."
+                }
+              ]
+            }
+          ]
+        },
+        "ar": {
+          "type": "doc",
+          "content": [
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "راجع إشعار استخدام صورة الطاقم في برنامج الفعالية."
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "required_action": "acknowledged"
+    }
+  ],
+  "policyLookups": {
+    "document_types": [
+      {
+        "code": "terms_of_use",
+        "name_en": "Terms of use",
+        "name_ar": "شروط الاستخدام"
+      },
+      {
+        "code": "privacy_notice",
+        "name_en": "Privacy notice",
+        "name_ar": "إشعار الخصوصية"
+      },
+      {
+        "code": "consent_notice",
+        "name_en": "Consent notice",
+        "name_ar": "إشعار الموافقة"
+      },
+      {
+        "code": "cookie_notice",
+        "name_en": "Cookie notice",
+        "name_ar": "إشعار ملفات تعريف الارتباط"
+      },
+      {
+        "code": "other",
+        "name_en": "Other declaration",
+        "name_ar": "إقرار آخر"
+      }
+    ],
+    "version_statuses": [
+      {
+        "code": "draft",
+        "name_en": "Draft",
+        "name_ar": "مسودة"
+      },
+      {
+        "code": "published",
+        "name_en": "Published",
+        "name_ar": "منشور"
+      },
+      {
+        "code": "retired",
+        "name_en": "Retired",
+        "name_ar": "متقاعد"
+      }
+    ]
+  },
+  "purposes": [
+    {
+      "code": "expo_crew_photograph",
+      "name_en": "Include my crew photograph",
+      "name_ar": "إدراج صورتي ضمن صور الطاقم",
+      "description_en": "Include my crew photograph in the printed event programme.",
+      "description_ar": "إدراج صورتي ضمن صور الطاقم في برنامج الفعالية المطبوع.",
+      "is_required_for_onboarding": false,
+      "can_be_withdrawn": true,
+      "id": "0ecf4321-06cd-4989-a385-000000000020",
+      "is_active": true,
+      "row_version": 1,
+      "current_event_id": null,
+      "decision": null,
+      "needs_renewal": false
+    },
+    {
+      "code": "expo_profile_review",
+      "name_en": "Review my worker profile",
+      "name_ar": "مراجعة ملفي المهني",
+      "description_en": "Use my submitted work profile to review my registration.",
+      "description_ar": "استخدام ملفي المهني المقدم لمراجعة تسجيلي.",
+      "is_required_for_onboarding": true,
+      "can_be_withdrawn": false,
+      "id": "0ecf4321-06cd-4989-a385-000000000021",
+      "is_active": true,
+      "row_version": 1,
+      "current_event_id": null,
+      "decision": null,
+      "needs_renewal": false
+    }
+  ],
+  "users": [
+    {
+      "user_id": "0ecf4321-06cd-4989-a385-000000000090",
+      "email": "noura.alharbi@riyadhexpo.example",
+      "full_name_en": "Noura Alharbi",
+      "full_name_ar": "نورة الحربي"
+    }
+  ],
+  "history": [],
+  "caseLookups": {
+    "request_types": [
+      {
+        "id": "a643216b-b2b5-4b3b-a834-000000000012",
+        "code": "correction",
+        "name_en": "Correct my data",
+        "name_ar": "تصحيح بياناتي"
+      },
+      {
+        "id": "a643216b-b2b5-4b3b-a834-000000000011",
+        "code": "copy",
+        "name_en": "Copy of my data",
+        "name_ar": "نسخة من بياناتي"
+      },
+      {
+        "id": "a643216b-b2b5-4b3b-a834-000000000013",
+        "code": "erasure",
+        "name_en": "Erase my data",
+        "name_ar": "محو بياناتي"
+      }
+    ],
+    "statuses": [
+      "received",
+      "identity_verification",
+      "in_review",
+      "in_progress",
+      "completed",
+      "partially_completed",
+      "rejected",
+      "cancelled"
+    ],
+    "outcomes": [
+      "completed",
+      "partially_completed",
+      "rejected"
+    ],
+    "action_statuses": [
+      "planned",
+      "completed",
+      "failed",
+      "skipped"
+    ]
+  },
+  "cases": [
+    {
+      "id": "a643216b-b2b5-4b3b-a834-000000000001",
+      "request_number": "PR-A643216BB2B54B3BA834000000000001",
+      "request_type": {
+        "id": "a643216b-b2b5-4b3b-a834-000000000011",
+        "code": "copy",
+        "name_en": "Copy of my data",
+        "name_ar": "نسخة من بياناتي"
+      },
+      "request_status": "received",
+      "received_at": "2027-01-12T09:00:00Z",
+      "due_at": "2027-02-11T09:00:00Z",
+      "extended_due_at": null,
+      "completed_at": null,
+      "overdue": false,
+      "row_version": 1,
+      "details": "Please send a copy of my Expo application and the work dates confirmed for Hall B.",
+      "resolution": null,
+      "requester": {
+        "id": "a643216b-b2b5-4b3b-a834-000000000081",
+        "email": "noura.alharbi@riyadhexpo.example"
+      },
+      "assignee": null,
+      "identity_verified_at": null,
+      "extension_reason": null,
+      "actions": [],
+      "status_history": [
+        {
+          "from_status": null,
+          "to_status": "received",
+          "changed_at": "2027-01-12T09:00:00Z",
+          "changed_by": {
+            "id": "a643216b-b2b5-4b3b-a834-000000000081",
+            "email": "noura.alharbi@riyadhexpo.example"
+          }
+        }
+      ]
+    },
+    {
+      "id": "a643216b-b2b5-4b3b-a834-000000000002",
+      "request_number": "PR-A643216BB2B54B3BA834000000000002",
+      "request_type": {
+        "id": "a643216b-b2b5-4b3b-a834-000000000012",
+        "code": "correction",
+        "name_en": "Correct my data",
+        "name_ar": "تصحيح بياناتي"
+      },
+      "request_status": "received",
+      "received_at": "2027-01-08T09:00:00Z",
+      "due_at": null,
+      "extended_due_at": null,
+      "completed_at": null,
+      "overdue": false,
+      "row_version": 1,
+      "details": "Please send a copy of my Expo application and the work dates confirmed for Hall B.",
+      "resolution": null,
+      "requester": {
+        "id": "a643216b-b2b5-4b3b-a834-000000000081",
+        "email": "noura.alharbi@riyadhexpo.example"
+      },
+      "assignee": null,
+      "identity_verified_at": null,
+      "extension_reason": null,
+      "actions": [],
+      "status_history": [
+        {
+          "from_status": null,
+          "to_status": "received",
+          "changed_at": "2027-01-12T09:00:00Z",
+          "changed_by": {
+            "id": "a643216b-b2b5-4b3b-a834-000000000081",
+            "email": "noura.alharbi@riyadhexpo.example"
+          }
+        }
+      ]
+    }
+  ],
+  "staff": [
+    {
+      "id": "a643216b-b2b5-4b3b-a834-000000000082",
+      "email": "layla.privacy@riyadhexpo.example"
+    },
+    {
+      "id": "a643216b-b2b5-4b3b-a834-000000000083",
+      "email": "reem.privacy@riyadhexpo.example"
+    }
+  ],
+  "retention": {
+    "personal_data_categories": [
+      {
+        "id": "a643216b-b2b5-4b3b-a834-000000000030",
+        "code": "application",
+        "name_en": "Application data",
+        "name_ar": "بيانات الطلب"
+      },
+      {
+        "id": "a643216b-b2b5-4b3b-a834-000000000031",
+        "code": "identity",
+        "name_en": "Identity records",
+        "name_ar": "سجلات الهوية"
+      }
+    ],
+    "processing_activities": [
+      {
+        "id": "a643216b-b2b5-4b3b-a834-000000000032",
+        "code": "crew_selection",
+        "name_en": "Crew selection",
+        "name_ar": "اختيار الطاقم"
+      },
+      {
+        "id": "a643216b-b2b5-4b3b-a834-000000000033",
+        "code": "worker_registration",
+        "name_en": "Worker registration",
+        "name_ar": "تسجيل العاملين"
+      }
+    ],
+    "disposal_methods": [
+      "delete",
+      "anonymize",
+      "archive",
+      "review_required"
+    ],
+    "hold_target_types": [
+      "finance_payment_record",
+      "application_record",
+      "worker_document",
+      "privacy_request"
+    ],
+    "hold_statuses": [
+      "active",
+      "released",
+      "expired"
+    ]
+  },
+  "rules": [
+    {
+      "id": "a643216b-b2b5-4b3b-a834-000000000041",
+      "code": "expo_application_review",
+      "personal_data_category": {
+        "id": "a643216b-b2b5-4b3b-a834-000000000030",
+        "code": "application",
+        "name_en": "Application data",
+        "name_ar": "بيانات الطلب"
+      },
+      "processing_activity": {
+        "id": "a643216b-b2b5-4b3b-a834-000000000032",
+        "code": "crew_selection",
+        "name_en": "Crew selection",
+        "name_ar": "اختيار الطاقم"
+      },
+      "retention_trigger": "After the Expo selection closes",
+      "retention_period_days": 180,
+      "disposal_method": "review_required",
+      "legal_exception_notes": "Refer open case holds to the privacy team.",
+      "effective_from": "2027-01-01",
+      "effective_to": null,
+      "is_active": true,
+      "row_version": 1
+    },
+    {
+      "id": "a643216b-b2b5-4b3b-a834-000000000042",
+      "code": "expo_identity_check",
+      "personal_data_category": {
+        "id": "a643216b-b2b5-4b3b-a834-000000000031",
+        "code": "identity",
+        "name_en": "Identity records",
+        "name_ar": "سجلات الهوية"
+      },
+      "processing_activity": {
+        "id": "a643216b-b2b5-4b3b-a834-000000000033",
+        "code": "worker_registration",
+        "name_en": "Worker registration",
+        "name_ar": "تسجيل العاملين"
+      },
+      "retention_trigger": "After registration review closes",
+      "retention_period_days": 90,
+      "disposal_method": "review_required",
+      "legal_exception_notes": null,
+      "effective_from": "2027-01-01",
+      "effective_to": null,
+      "is_active": true,
+      "row_version": 1
+    }
+  ],
+  "targets": [
+    {
+      "id": "a643216b-b2b5-4b3b-a834-000000000001",
+      "worker_email": "noura.alharbi@riyadhexpo.example",
+      "created_at": "2027-01-12T09:00:00Z",
+      "reference": "PR-A643216BB2B54B3BA834000000000001"
+    },
+    {
+      "id": "a643216b-b2b5-4b3b-a834-000000000002",
+      "worker_email": "noura.alharbi@riyadhexpo.example",
+      "created_at": "2027-01-08T09:00:00Z",
+      "reference": "PR-A643216BB2B54B3BA834000000000002"
+    }
+  ],
+  "holds": [
+    {
+      "id": "a643216b-b2b5-4b3b-a834-000000000051",
+      "target_table": "privacy_request",
+      "target_record_id": "a643216b-b2b5-4b3b-a834-000000000001",
+      "reason": "Preserve the correspondence while the case outcome is checked.",
+      "status": "active",
+      "placed_by": {
+        "id": "a643216b-b2b5-4b3b-a834-000000000082",
+        "email": "layla.privacy@riyadhexpo.example"
+      },
+      "placed_at": "2027-01-12T09:16:00Z",
+      "expires_at": "2027-02-20T09:00:00Z",
+      "released_by": null,
+      "released_at": null,
+      "release_reason": null,
+      "row_version": 1
+    }
+  ],
+  "jobStatuses": [
+    {
+      "group": "application",
+      "status": "selected",
+      "count": 1
+    },
+    {
+      "group": "invitation",
+      "status": "accepted",
+      "count": 1
+    },
+    {
+      "group": "invitation",
+      "status": "expired",
+      "count": 1
+    },
+    {
+      "group": "job",
+      "status": "published",
+      "count": 1
+    },
+    {
+      "group": "selection",
+      "status": "assigned",
+      "count": 1
+    }
+  ]
+}

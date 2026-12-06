@@ -1,3 +1,4 @@
+import {richText} from "../../governance/PolicyText";
 import { guestPreview } from "../../../app/guestPreview";
 import { useQuery } from "@tanstack/react-query";
 import { useParams, useSearchParams } from "react-router-dom";
@@ -39,18 +40,6 @@ export function PolicyLinks({
       })}
     </div>
   );
-}
-function paragraphs(value: unknown): string[] {
-  if (typeof value === "string") return [value];
-  if (!value || typeof value !== "object") return [];
-  const node = value as { text?: string; content?: unknown[]; type?: string };
-  if (typeof node.text === "string") return [node.text];
-  const parts = Array.isArray(node.content)
-    ? node.content.flatMap(paragraphs)
-    : [];
-  return node.type === "paragraph" || node.type === "heading"
-    ? [parts.join("")]
-    : parts;
 }
 export function PolicyPage() {
   const { kind } = useParams(),
@@ -104,7 +93,7 @@ export function PolicyPage() {
         ) : query.isPending ? (
           <p>{t("working")}</p>
         ) : query.data ? (
-          paragraphs(query.data.content).map((line, i) => <p key={i}>{line}</p>)
+          richText(query.data.content)
         ) : (
           <p>{t("liveLegalPending")}</p>
         )}

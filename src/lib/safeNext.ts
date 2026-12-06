@@ -28,8 +28,10 @@ export function isValidNext(path: string | null | undefined): boolean {
     ) ||
     /^\/(?:applications|invitations)(?:\/[A-Za-z0-9-]+)?$/.test(path.trim()) ||
     /^\/jobs\/[A-Za-z0-9-]+\/apply$/.test(path.trim()) ||
-    /^\/assignments(?:\/updates)?$/.test(path.trim()) ||
+    /^\/assignments(?:\/[A-Za-z0-9-]+)?$/.test(path.trim()) ||
+    /^\/(notifications|my-policies|policy-history|privacy-requests)$/.test(path.trim()) ||
     SAFE_NEXT_REGEX.test(path.trim()) ||
+    /^\/admin\/policies\?tab=release&detail=[A-Za-z0-9-]+&version=[1-9][0-9]*&state=(draft|published)(?:&edition=[^&#]{1,700})?$/.test(path.trim()) ||
     publishingPath.test(path.trim())
   );
 }

@@ -6,7 +6,7 @@ const document = z.object({
   document_type: z.string(),
   title_en: z.string(),
   title_ar: z.string().nullish(),
-  required_action: z.string(),
+  required_action: z.string().nullable(),
 });
 export const policyState = () =>
   request(

@@ -92,7 +92,7 @@ function ReviewEditor() {
   const agreed = allSelected;
   function issueTarget(loc: (string | number)[] | null | undefined) {
     const field = String(loc?.[0] ?? "");
-    if (/policy|policies|consent/.test(field)) return "#checklist";
+    if (/policy|policies|consent/.test(field)) return "/my-policies?return=registration";
     if (/form/.test(field))return "/onboarding/questionnaire?return=review";
     if (/role|language|work|education|credential/.test(field))
       return "/onboarding/work?return=review";

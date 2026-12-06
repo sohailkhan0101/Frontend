@@ -236,11 +236,11 @@ type Screen = {
 function Workspace({
   kind,
   preview,
-  canPublish,canHire,canRoster,
+  canPublish,canHire,canRoster,canReport,
 }: {
   kind: Kind;
   preview: boolean;
-  canPublish: boolean;canHire:boolean;canRoster:boolean;
+  canPublish: boolean;canHire:boolean;canRoster:boolean;canReport:boolean;
 }) {
   const t = useFormsText(),
     title = useTitle(),
@@ -453,6 +453,7 @@ function Workspace({
         />
       ) : (
         <>
+          {canReport && <Link className="text-link" to={"/admin/reports?"+new URLSearchParams(event?{event:row.id}:Object.fromEntries([["job",row.id],["event",row.event?.id||""]].filter(([,v])=>v)))}>{t("Operations report","تقرير العمليات")}</Link>}
           {canRoster && (event || row.event?.id) && <Link className="text-link" to={"/admin/assignments?event="+encodeURIComponent(event?row.id:row.event!.id)}>{t("View roster","عرض الجدول")}</Link>}
           {!event && canHire && <Link className="text-link" to={"/admin/applications?job="+row.id}>{t("Applicants & invitations","المتقدمون والدعوات")}</Link>}
           <Details
@@ -627,6 +628,7 @@ function Access({ kind, anonymous }: { kind: Kind; anonymous: boolean }) {
     <Workspace
       kind={kind}
       preview={preview}
+      canReport={preview||!!access.data?.permissions.includes("operational_report.read")}
       canRoster={preview||!!access.data?.permissions.includes("assignment.manage")}
       canHire={preview||!!access.data?.permissions.some(p=>["invitation.send","application.review","application.select"].includes(p))}
       canPublish={preview || !!access.data?.permissions.includes("job.publish")}

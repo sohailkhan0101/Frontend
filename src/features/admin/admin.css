@@ -237,3 +237,15 @@ dialog:has(.tax-form[data-role-editor="true"]) { max-width:min(52rem, calc(100vw
 .finance-ledger .staff-tools { align-items: end; }
 .finance-ledger .staff-tools > .field { min-width: 9rem; max-width: 16rem; }
 .finance-ledger .staff-tools input[maxlength="3"] { width: 5rem; }
+.governance-table th:first-child {width: auto}
+.forms-workspace .governance-table {width:100%}
+.policy-editor { min-block-size:8rem; padding:1rem; border:1px solid var(--border); border-radius:var(--field-radius); background:var(--surface); }
+.policy-editor ul,.policy-editor ol {padding-inline-start:1.5rem;list-style:revert}
+
+.governance-view {min-inline-size:0}
+.governance-view button:not([class]):not([role]) {justify-self:start; width:fit-content; border:1px solid var(--border); border-radius:var(--field-radius); background:var(--surface); color:var(--primary); padding:.4rem .75rem; font-weight:600; cursor:pointer}
+.governance-view .staff-table button:not([class]) {border:0;padding:0;text-align:start}
+.governance-view label {display:grid;gap:.35rem}
+.governance-view label input:not([type=checkbox]),.governance-view textarea,.governance-view input:not([type]):not([role]) {color:var(--text); padding:.6rem .8rem; border:1px solid var(--border); border-radius:var(--field-radius);background:var(--surface)}
+.governance-view textarea {min-height:5rem}
+.governance-view dl > div {display:grid;grid-template-columns:minmax(8rem,30%) 1fr;padding:.45rem 0;gap:.75rem}

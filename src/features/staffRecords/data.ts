@@ -1,3 +1,4 @@
+import {exportReport} from "../../api/reportExport";
 import { z } from "zod";
 import { request } from "../../api/client";
 const s = z.string(),
@@ -146,7 +147,7 @@ export const records = {
       preview ? { preview: true } : undefined,
     ),
   export: (filters: object, format: string) =>
-    binary(base + "/export", { ...filters, format }),
+    exportReport(base+"/export",filters,format),
 };
 export function validAmount(value: string) {
   return /^\d{1,10}(\.\d{1,2})?$/.test(value) && Number(value) > 0;
