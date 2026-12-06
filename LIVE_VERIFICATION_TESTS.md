@@ -5899,3 +5899,5 @@ Fixture-backed Chromium sessions on the authenticated Admin routes also verified
 4. Repeat at a narrow width. Check that guidance and attribute rows stack, the right panel scrolls to Role questions for authorized staff, and the sidebar retains its existing navigation.
 
 **2026-12-07 preview run.** Chromium opened AV Technician (P001) from the occupational roles list in English at 1300px, Arabic at 1100px and English at 425px. The role header and localized status rendered, the attributes panel toggled by mouse and keyboard, Escape dismissed More actions, and Back to Roles restored the list. All three layouts fit the viewport horizontally.
+
+**2026-12-07 badge and card spacing check.** On AV Technician, compare badges on each line in Role Attributes, including the Core and Additional skill labels. Check that adjacent badges align at both edges. Collapse and reopen Role Attributes and compare the space before Role questions with the gap between the other detail cards. Chromium verified equal badge heights per line, zero inherited badge margins and matching card gaps in English (1300px and 425px) and Arabic (1100px).

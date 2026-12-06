@@ -12,6 +12,7 @@
 .role-more summary::-webkit-details-marker, .role-attributes summary::-webkit-details-marker { display: none; }
 .role-more button { position: absolute; inset-inline-end: 0; top: calc(100% + 4px); z-index: 2; color: var(--error); }
 .role-detail { display: grid; gap: 18px; }
+.role-detail + .forms-card { margin-block-start: 18px; }
 .role-detail :is(.role-hero, .role-facts, .role-attributes) { border: 1px solid var(--border); border-radius: 12px; background-color: var(--surface); margin: 0; }
 .role-hero { padding: clamp(20px, 3vw, 38px); overflow: hidden; position: relative; isolation: isolate; background-image: linear-gradient(110deg, transparent 50%, #f7f3ff); }
 .role-hero::before, .role-hero::after { content: ""; position: absolute; z-index: -1; width: 45%; height: 140%; inset-inline-end: -12%; bottom: -108%; border-radius: 50%; transform: rotate(-13deg); background: linear-gradient(110deg,#eee4ff,#dddffd); }

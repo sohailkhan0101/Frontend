@@ -188,7 +188,6 @@ dialog:has(.tax-form[data-role-editor="true"]) { max-width:min(52rem, calc(100vw
   .tax-form .tax-pair { grid-template-columns:minmax(0,1fr); }
 }
 .tax-values { margin:0; padding-inline-start:1.15rem; list-style:disc; }
-.tax-values li + li { margin-block-start:4px; }
 .tax-values small { color:var(--secondary); }
 .tax-link-fields { margin:0; min-width:0; border:0; padding:0; }
 .tax-link-fields legend { font-weight:650; margin-block-end:8px; }
