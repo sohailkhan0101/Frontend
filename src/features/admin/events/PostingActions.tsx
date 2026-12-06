@@ -149,13 +149,14 @@ export function LifecycleActions({
   kind,
   preview,
   saved,
-  reload,
+  reload, useStaffingCancel=false,
 }: {
   row: Entry;
   kind: Kind;
   preview: boolean;
   saved: (row: Entry) => void;
   reload: () => Promise<{ isSuccess: boolean }>;
+  useStaffingCancel?:boolean;
 }) {
   const t = useFormsText(),
     store = preview ? previewStore : live,
@@ -187,7 +188,7 @@ export function LifecycleActions({
       if (value !== (row.application_control ?? "automatic"))
         actions.push(value);
     }
-  if (["published", "draft", "scheduled"].includes(status))
+  if (!useStaffingCancel && ["published", "draft", "scheduled"].includes(status))
     actions.push("cancel");
   if (status !== "archived") actions.push("archive");
   async function confirm() {

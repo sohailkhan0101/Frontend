@@ -1,3 +1,4 @@
+import {Link} from "react-router-dom";
 import { useState } from "react";
 import { DuplicateShiftDialog } from "./DuplicateShiftDialog";
 import { DateField } from "../../../components/forms/DateField";
@@ -15,12 +16,13 @@ import {
 } from "./shiftPlan";
 
 type Props = {
+  rosterPath?:string; staffedDates?:string[];
   groups: PlannedShift[];
   change: (groups: PlannedShift[]) => void;
   range: [string, string];
   setRange: (range: [string, string]) => void;
 };
-export function ShiftPlanner({ groups, change, range, setRange }: Props) {
+export function ShiftPlanner({ groups, change, range, setRange,rosterPath,staffedDates }: Props) {
   const t = useFormsText(),
     [start, end] = range;
   const [offset, setOffset] = useState(0);
@@ -251,7 +253,7 @@ export function ShiftPlanner({ groups, change, range, setRange }: Props) {
                                 {t("Duplicate shift", "تكرار الوردية")}
                               </Button>
                             )}
-                            <Button
+                            {o.id && rosterPath && (!staffedDates || staffedDates.includes(o.id)) ? <Link to={rosterPath}>{t("Review shift cancellation in roster","مراجعة إلغاء الوردية في الجدول")}</Link> : <Button
                               variant="ghost"
                               onClick={() => remove(g, o)}
                             >
@@ -263,7 +265,7 @@ export function ShiftPlanner({ groups, change, range, setRange }: Props) {
                                       "إلغاء هذه الوردية المؤرخة",
                                     )
                                   : t("Remove from day", "إزالة من اليوم")}
-                            </Button>
+                            </Button>}
                           </div>
                         )}
                       </fieldset>

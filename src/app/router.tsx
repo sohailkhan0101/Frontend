@@ -1,3 +1,4 @@
+import { WorkerAssignments } from "../features/assignments/Worker";
 import { WorkerHiring } from "../features/applications/Worker";
 import { guestPreview } from "./guestPreview";
 import { QuestionnairePage } from "../features/onboarding/questionnaire/QuestionnairePage";
@@ -87,6 +88,7 @@ export function AppRouter() {
         <WorkerPolicyNotice />
         <Routes>
           <Route path="/policy/:kind" element={<PolicyPage />} />
+      {["assignments","assignments/updates"].map(path=><Route key={path} path={path} element={<WorkerAssignments/>}/>)}
       {["applications/:id?","invitations/:id?","jobs/:id/apply"].map(path=><Route key={path} path={path} element={<WorkerHiring/>}/>)}
           <Route path="/reviews/:id" element={<WorkerReviews />} />
           <Route path="/profile/reviews" element={<WorkerReviews />} />

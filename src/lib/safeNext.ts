@@ -28,6 +28,7 @@ export function isValidNext(path: string | null | undefined): boolean {
     ) ||
     /^\/(?:applications|invitations)(?:\/[A-Za-z0-9-]+)?$/.test(path.trim()) ||
     /^\/jobs\/[A-Za-z0-9-]+\/apply$/.test(path.trim()) ||
+    /^\/assignments(?:\/updates)?$/.test(path.trim()) ||
     SAFE_NEXT_REGEX.test(path.trim()) ||
     publishingPath.test(path.trim())
   );

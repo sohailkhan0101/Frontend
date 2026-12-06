@@ -1,3 +1,4 @@
+import { WorkerAssignments } from "../features/assignments/Worker";
 import { WorkerHiring } from "../features/applications/Worker";
 import {
   Navigate,
@@ -74,6 +75,7 @@ export default function PreviewRouter() {
           </AccountShell>
         }
       />
+      {["assignments","assignments/updates"].map(path=><Route key={path} path={path} element={<WorkerAssignments/>}/>)}
       {["applications/:id?","invitations/:id?","jobs/:id/apply"].map(path=><Route key={path} path={path} element={<WorkerHiring/>}/>)}
       <Route path="policy/:kind" element={<PolicyPage />} />
       <Route path="register" element={<Navigate replace to="/signup" />} />

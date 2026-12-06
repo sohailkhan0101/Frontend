@@ -1,3 +1,4 @@
+import {demoApplicants,demoCapacity,demoRosterJobs,syncPreviewSelection} from "./previewOperations";
 import type { AxiosRequestConfig } from "axios";
 import { ApiError } from "../api/client";
 import {
@@ -94,6 +95,7 @@ function version(expected: number, actual: unknown) {
     fail("This record changed. Review its latest version.");
 }
 function capacity(db: Store, job: string, except?: string) {
+  const roster=demoCapacity(job,except);if(roster)return roster;
   const shape = job === night ? seed.staffing_before : seed.single_capacity;
   const counts = { pending: 0, assigned: 0, workers: 0 };
   const occurrences = shape.occurrences.map((o) => ({
@@ -154,6 +156,13 @@ export function previewHiring({
     mine = db.apps.filter(
       (v) => v.worker_profile_id === worker.worker_profile_id,
     );
+  if(scope==="admin" && (demoRosterJobs.some(j=>j.job_id===b) || a==="applications" && b!=="options")){
+    for(const summary of demoApplicants()){
+      const existing=db.apps.find(app=>app.id===summary.id);
+      if(!existing)db.apps.push(applicant.parse(summary));
+      else if(summary.row_version>existing.row_version)Object.assign(existing,summary);
+    }
+  }
   function page<T>(rows: T[]) {
     const n = Number(params.page || 1),
       size = Number(params.page_size || 10);
@@ -176,6 +185,7 @@ export function previewHiring({
       reason: data.reason,
       changed_at: now,
     });
+    syncPreviewSelection(app,db.offers[app.id]?.[0]);
     return save(db, app);
   }
   if (scope === "jobs") {

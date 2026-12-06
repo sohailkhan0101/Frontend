@@ -1,3 +1,4 @@
+import { demoRosterJobs, previewOperations } from "./previewOperations";
 import { previewHiring } from "./previewHiring";
 import type { AxiosRequestConfig } from "axios";
 import { ApiError } from "../api/client";
@@ -54,6 +55,8 @@ export async function previewResponse({
     if (file) return file.blob();
     throw new ApiError("file_unavailable", 404);
   }
+  const operations = previewOperations({url,method,params,data});
+  if (operations !== undefined) return operations;
   const hiring = previewHiring({ url, method, params, data });
   if (hiring !== undefined) {
     if (
@@ -267,7 +270,24 @@ export async function previewResponse({
     return paged([...new Map(choices.map((v) => [v.id, v])).values()]);
   }
   if (url.startsWith("/jobs/")) {
-    const record = [...discoverySamples, ...jobs].find(
+    const rosterJob = demoRosterJobs.find(item => url.split("/")[2] === item.job_id);
+    const soundCrew = discoverySamples.find(item => item.id === "11c9e952-10cb-4145-aa1a-81656d023ac4");
+    const rosterRecords = rosterJob && soundCrew ? [{
+      ...soundCrew,
+      id: rosterJob.job_id,
+      title_en: rosterJob.title_en,
+      title_ar: rosterJob.title_ar,
+      shifts: [{
+        id: rosterJob.job_id,
+        name_en: rosterJob.occurrences[0].shift_name_en,
+        name_ar: rosterJob.occurrences[0].shift_name_ar,
+        occurrences: rosterJob.occurrences.map(o => ({
+          id: o.job_shift_occurrence_id, starts_at: o.starts_at, ends_at: o.ends_at,
+          headcount_required: o.headcount_required, break_minutes: 0, status: o.status,
+        })),
+      }],
+    }] : [];
+    const record = [...rosterRecords, ...discoverySamples, ...jobs].find(
       (j) => j.id === url.split("/")[2],
     );
     if (record && url.endsWith("/application-eligibility")) {

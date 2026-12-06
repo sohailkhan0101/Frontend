@@ -156,7 +156,7 @@ function Picker({
 
 export function DraftEditor({
   kind,
-  entry: loadedEntry,
+  entry: loadedEntry,rosterPath,staffedDates,
   parent,
   preview,
   onClose,
@@ -166,7 +166,7 @@ export function DraftEditor({
   canPublish,
 }: {
   kind: Kind;
-  entry?: Entry;
+  entry?: Entry; rosterPath?:string;staffedDates?:string[];
   parent?: Entry;
   preview: boolean;
   onClose: () => void;
@@ -554,7 +554,7 @@ export function DraftEditor({
               true,
             )}
           >
-            <ShiftPlanner
+            <ShiftPlanner rosterPath={rosterPath} staffedDates={staffedDates}
               groups={groups}
               change={setGroups}
               range={range}

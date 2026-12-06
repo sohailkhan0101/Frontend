@@ -82,6 +82,8 @@ export function PageMenu({
       links: [
         ["/events", ar ? "الفعاليات" : "Events"],
         ["/jobs", t("jobsList")],
+        ["/assignments", ar?"تكليفاتي":"My assignments"],
+        ["/assignments/updates", ar?"تحديثات التكليفات":"Assignment updates"],
         ["/applications", ar?"طلباتي":"My applications"],
         ["/invitations", ar?"الدعوات":"Invitations"],
         ["/jobs-signed-out", ar ? "الوظائف · زائر" : "Jobs · signed out"],

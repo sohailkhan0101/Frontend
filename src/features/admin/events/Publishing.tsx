@@ -1,3 +1,4 @@
+import {operations} from "../../assignments/data";
 import { ArrowLeft, ChevronDown, ChevronRight, Search } from "lucide-react";
 import {
   Link,
@@ -235,11 +236,11 @@ type Screen = {
 function Workspace({
   kind,
   preview,
-  canPublish,canHire,
+  canPublish,canHire,canRoster,
 }: {
   kind: Kind;
   preview: boolean;
-  canPublish: boolean;canHire:boolean;
+  canPublish: boolean;canHire:boolean;canRoster:boolean;
 }) {
   const t = useFormsText(),
     title = useTitle(),
@@ -285,6 +286,14 @@ function Workspace({
     queryFn: () => store.detail(screen.kind, screen.id!),
   });
   const row = detail.data;
+  const rosterEvent = screen.kind === "jobs" && canRoster && row?.publication_status === "published" ? row.event?.id : undefined;
+  const coverage = useQuery({queryKey:["assignment-coverage", rosterEvent],enabled:!!rosterEvent,
+    queryFn:()=>operations.roster(rosterEvent!)});
+  const rosterJob = coverage.data?.jobs.find(j=>j.job_id===row?.id);
+  const rosterPath = rosterEvent ? "/admin/assignments?event="+encodeURIComponent(rosterEvent) : undefined;
+  const staffedDates = coverage.isSuccess
+    ? rosterJob?.workers.flatMap(worker => worker.occurrence_id ? [worker.occurrence_id] : []) ?? []
+    : undefined;
   const back = () =>
     location.state?.postingNavigation
       ? navigate(-1)
@@ -366,6 +375,8 @@ function Workspace({
         <DraftEditor
           key={screen.kind + revision}
           kind={screen.kind}
+          rosterPath={rosterPath}
+          staffedDates={staffedDates}
           entry={row}
           parent={screen.parent}
           preview={preview}
@@ -442,6 +453,7 @@ function Workspace({
         />
       ) : (
         <>
+          {canRoster && (event || row.event?.id) && <Link className="text-link" to={"/admin/assignments?event="+encodeURIComponent(event?row.id:row.event!.id)}>{t("View roster","عرض الجدول")}</Link>}
           {!event && canHire && <Link className="text-link" to={"/admin/applications?job="+row.id}>{t("Applicants & invitations","المتقدمون والدعوات")}</Link>}
           <Details
             row={row}
@@ -472,6 +484,7 @@ function Workspace({
             <LifecycleActions
               key={row.id}
               row={row}
+              useStaffingCancel={!!rosterPath && (!coverage.isSuccess || !!rosterJob?.workers.length)}
               kind={screen.kind}
               preview={preview}
               reload={() => detail.refetch()}
@@ -614,6 +627,7 @@ function Access({ kind, anonymous }: { kind: Kind; anonymous: boolean }) {
     <Workspace
       kind={kind}
       preview={preview}
+      canRoster={preview||!!access.data?.permissions.includes("assignment.manage")}
       canHire={preview||!!access.data?.permissions.some(p=>["invitation.send","application.review","application.select"].includes(p))}
       canPublish={preview || !!access.data?.permissions.includes("job.publish")}
     />

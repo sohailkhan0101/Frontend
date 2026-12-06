@@ -88,7 +88,7 @@ The module IDs are stable planning identifiers. Each module can be implemented i
 | M08 | Public opportunity discovery | Phase 4 | Implemented | Live public jobs, events, role-ranked browsing and worker eligibility. |
 | M09 | Worker applications and invitations | Phase 5 | Implemented | Worker apply, invitations, tracking, withdrawal. Depends on M02, M06, M07, M08, and forms. |
 | M10 | Applicant review and selection | Phase 5 | Implemented | Admin applicant review, proposals, confirmation, selection. Depends on M06, M07, and capacity-aware assignment contracts. |
-| M11 | Assignments and event operations | Phase 6 | Planned | Worker schedule, event roster, revisions, releases, cancellations. Depends on M10 and dated occurrence rules. |
+| M11 | Assignments and event operations | Phase 6 | Frontend implemented · live acceptance pending | Worker schedule, event roster, revisions, releases, cancellations. Depends on M10 and dated occurrence rules. |
 | M12 | Private worker assessments | Phase 7 | Planned | Authorized ratings and history. Depends on M11 and rating permissions. |
 | M13 | External payment records | Phase 7 | Planned | Finance payment records, receipts, revisions, voids. Depends on M05, M11, and finance permissions. |
 | M14 | Reporting and exports | Phase 7 | Planned | Operational and financial reports and exports. Depends on the completed source modules and report permissions. |
@@ -263,6 +263,8 @@ The jobs banner pairs a purple panel with a fine gold edge and layered wave line
 
 **Definition of done.** Worker and staff views agree on dated commitments, capacity and holds remain correct after changes, conflicts preserve the original booking, and cancellations identify affected workers and dates.
 
+**Implemented routes.** Workers open their schedule at `/assignments` and notices at `/assignments/updates`. Operations opens `/admin/assignments` or follows View roster from publishing. The roster supports revision proposals and responses, releases, shift and whole-job cancellation, assignment history, and reserve applicant handoff. Each route also has an unrestricted, fixture-backed counterpart under `/preview`. Connected acceptance includes capacity contention, authorization, cross-account notices and persistence. See the [M11 walkthrough](LIVE_VERIFICATION_TESTS.md#m11--assignments-and-event-operations).
+
 ### M12 · Private worker assessments
 
 **Purpose.** Record authorized post-assignment performance and behaviour assessments and make prior assessments available during selection.
@@ -325,7 +327,7 @@ The recommended delivery order is:
 6. Build M06 review workflows so submitted profiles and roles have a usable decision path.
 7. Verify M07 publishing alongside M08 public discovery against a connected backend.
 8. Build M09 applications and invitations, then M10 selection.
-9. Build M11 dated assignment operations.
+9. Verify M11 dated assignment operations against the connected backend using the M11 live verification cases.
 10. Build M12 assessments, M13 payments, and M14 reporting over the completed operational records.
 
 This order is a dependency guide, not a restriction on parallel work. A module can use fixtures or a contract stub while its dependency is being developed, as long as the fixture is clearly marked and the live adapter is not silently replaced by mock behavior.

@@ -1,0 +1,331 @@
+{
+  "roster": {
+    "event_id": "15a0ceab-f21a-432a-ae07-000000000002",
+    "distinct_assigned_workers": 1,
+    "jobs": [
+      {
+        "job_id": "cd8ce202-a0f7-5079-ab2e-543b21c3ae74",
+        "publication_status": "published",
+        "schedule_mode": "shift_based",
+        "work_starts_at": null,
+        "work_ends_at": null,
+        "title_en": "Riyadh Expo overnight sound crew",
+        "title_ar": "طاقم الصوت الليلي لمعرض الرياض",
+        "row_version": 6,
+        "timezone": "Asia/Riyadh",
+        "required_slots": 3,
+        "assigned_slots": 2,
+        "pending_slots": 0,
+        "available_slots": 1,
+        "occurrences": [
+          {
+            "job_shift_occurrence_id": "cf392aea-4fe4-4c37-b181-000000000070",
+            "shift_name_en": "Night mixing",
+            "shift_name_ar": "المزج الليلي",
+            "starts_at": "2027-01-20T21:00:00+03:00",
+            "ends_at": "2027-01-21T03:00:00+03:00",
+            "status": "scheduled",
+            "headcount_required": 1,
+            "assigned_count": 1,
+            "pending_count": 0,
+            "available_count": 0,
+            "coverage_label": "Fully staffed"
+          },
+          {
+            "job_shift_occurrence_id": "cf392aea-4fe4-4c37-b181-000000000071",
+            "shift_name_en": "Night mixing",
+            "shift_name_ar": "المزج الليلي",
+            "starts_at": "2027-01-21T21:00:00+03:00",
+            "ends_at": "2027-01-22T03:00:00+03:00",
+            "status": "scheduled",
+            "headcount_required": 1,
+            "assigned_count": 1,
+            "pending_count": 0,
+            "available_count": 0,
+            "coverage_label": "Fully staffed"
+          },
+          {
+            "job_shift_occurrence_id": "aa14b260-216d-44a7-9108-000000000073",
+            "shift_name_en": "Night mixing",
+            "shift_name_ar": "المزج الليلي",
+            "starts_at": "2027-01-22T21:00:00+03:00",
+            "ends_at": "2027-01-23T03:00:00+03:00",
+            "status": "scheduled",
+            "headcount_required": 1,
+            "assigned_count": 0,
+            "pending_count": 0,
+            "available_count": 1,
+            "coverage_label": "Unstaffed"
+          }
+        ],
+        "workers": [
+          {
+            "assignment_id": "15a0ceab-f21a-432a-ae07-000000000001",
+            "application_id": "278ced13-bc64-5352-acdf-cb4394fd8d15",
+            "worker_profile_id": "49ac3c32-d76e-4327-a5e1-000000000001",
+            "full_name_en": "Noura Alharbi",
+            "full_name_ar": "نورة الحربي",
+            "status": "assigned",
+            "row_version": 9,
+            "occurrence_id": "cf392aea-4fe4-4c37-b181-000000000070",
+            "profile_needs_review": false,
+            "role_needs_review": false
+          },
+          {
+            "assignment_id": "15a0ceab-f21a-432a-ae07-000000000001",
+            "application_id": "278ced13-bc64-5352-acdf-cb4394fd8d15",
+            "worker_profile_id": "49ac3c32-d76e-4327-a5e1-000000000001",
+            "full_name_en": "Noura Alharbi",
+            "full_name_ar": "نورة الحربي",
+            "status": "assigned",
+            "row_version": 9,
+            "occurrence_id": "cf392aea-4fe4-4c37-b181-000000000071",
+            "profile_needs_review": false,
+            "role_needs_review": false
+          }
+        ]
+      }
+    ]
+  },
+  "provisional": {
+    "event_id": "ac3972ea-b090-5910-bf7d-21ee84008473",
+    "distinct_assigned_workers": 1,
+    "jobs": [
+      {
+        "job_id": "6756de37-eb8a-5410-9910-fcfac60c958d",
+        "publication_status": "published",
+        "schedule_mode": "shift_based",
+        "work_starts_at": null,
+        "work_ends_at": null,
+        "title_en": "Riyadh Expo overnight sound crew",
+        "title_ar": "طاقم الصوت الليلي لمعرض الرياض",
+        "row_version": 6,
+        "timezone": "Asia/Riyadh",
+        "required_slots": 3,
+        "assigned_slots": 1,
+        "pending_slots": 2,
+        "available_slots": 0,
+        "occurrences": [
+          {
+            "job_shift_occurrence_id": "a3d04dca-05c4-581e-9c24-84936f47f78c",
+            "shift_name_en": "Night mixing",
+            "shift_name_ar": "المزج الليلي",
+            "starts_at": "2027-01-20T21:00:00+03:00",
+            "ends_at": "2027-01-21T03:00:00+03:00",
+            "status": "scheduled",
+            "headcount_required": 1,
+            "assigned_count": 1,
+            "pending_count": 0,
+            "available_count": 0,
+            "coverage_label": "Fully staffed"
+          },
+          {
+            "job_shift_occurrence_id": "84effcb5-c204-5b71-aff0-faef982dedec",
+            "shift_name_en": "Night mixing",
+            "shift_name_ar": "المزج الليلي",
+            "starts_at": "2027-01-21T21:00:00+03:00",
+            "ends_at": "2027-01-22T03:00:00+03:00",
+            "status": "scheduled",
+            "headcount_required": 1,
+            "assigned_count": 0,
+            "pending_count": 1,
+            "available_count": 0,
+            "coverage_label": "Pending confirmation"
+          },
+          {
+            "job_shift_occurrence_id": "92e46540-0f63-5a9e-89d5-143bbb5f8f84",
+            "shift_name_en": "Night mixing",
+            "shift_name_ar": "المزج الليلي",
+            "starts_at": "2027-01-22T21:00:00+03:00",
+            "ends_at": "2027-01-23T03:00:00+03:00",
+            "status": "scheduled",
+            "headcount_required": 1,
+            "assigned_count": 0,
+            "pending_count": 1,
+            "available_count": 0,
+            "coverage_label": "Pending confirmation"
+          }
+        ],
+        "workers": [
+          {
+            "assignment_id": "9d811f17-baa5-551c-87f2-8775732a4724",
+            "application_id": "dcb65707-8298-56a1-ae55-57d72e0303d5",
+            "worker_profile_id": "e91b37a8-3d83-5f01-8738-b78409e3574b",
+            "full_name_en": "Noura Alharbi",
+            "full_name_ar": "نورة الحربي",
+            "status": "assigned",
+            "row_version": 9,
+            "occurrence_id": "a3d04dca-05c4-581e-9c24-84936f47f78c",
+            "profile_needs_review": false,
+            "role_needs_review": false
+          },
+          {
+            "assignment_id": "3fd00d47-96e9-5f89-a65e-369afd8a0df6",
+            "application_id": "c3389d1b-3654-525e-bbc5-23e302184061",
+            "worker_profile_id": "3672270f-9a50-5991-9dee-ba7496d938fe",
+            "full_name_en": "Omar Alqahtani",
+            "full_name_ar": "عمر القحطاني",
+            "status": "pending_confirmation",
+            "row_version": 5,
+            "occurrence_id": "84effcb5-c204-5b71-aff0-faef982dedec",
+            "profile_needs_review": false,
+            "role_needs_review": false
+          },
+          {
+            "assignment_id": "3fd00d47-96e9-5f89-a65e-369afd8a0df6",
+            "application_id": "c3389d1b-3654-525e-bbc5-23e302184061",
+            "worker_profile_id": "3672270f-9a50-5991-9dee-ba7496d938fe",
+            "full_name_en": "Omar Alqahtani",
+            "full_name_ar": "عمر القحطاني",
+            "status": "pending_confirmation",
+            "row_version": 5,
+            "occurrence_id": "92e46540-0f63-5a9e-89d5-143bbb5f8f84",
+            "profile_needs_review": false,
+            "role_needs_review": false
+          }
+        ]
+      }
+    ]
+  },
+  "booking": {
+    "assignment_id": "15a0ceab-f21a-432a-ae07-000000000001",
+    "application_id": "278ced13-bc64-5352-acdf-cb4394fd8d15",
+    "event_id": "15a0ceab-f21a-432a-ae07-000000000002",
+    "event_name_en": "Riyadh Production Expo",
+    "event_name_ar": "معرض الرياض للإنتاج",
+    "job_id": "cd8ce202-a0f7-5079-ab2e-543b21c3ae74",
+    "title_en": "Riyadh Expo overnight sound crew",
+    "title_ar": "طاقم الصوت الليلي لمعرض الرياض",
+    "role_name_en": "Sound Technician",
+    "role_name_ar": "فني صوت",
+    "venue_name_en": "Hall B",
+    "venue_name_ar": "القاعة ب",
+    "location_details_en": "Crew entrance at Gate 3",
+    "location_details_ar": "مدخل الطاقم عند البوابة ٣",
+    "timezone": "Asia/Riyadh",
+    "status": "assigned",
+    "periods": [
+      {
+        "occurrence_id": "cf392aea-4fe4-4c37-b181-000000000070",
+        "shift_name_en": "Night mixing",
+        "shift_name_ar": "المزج الليلي",
+        "starts_at": "2027-01-20T21:00:00+03:00",
+        "ends_at": "2027-01-21T03:00:00+03:00"
+      },
+      {
+        "occurrence_id": "cf392aea-4fe4-4c37-b181-000000000071",
+        "shift_name_en": "Night mixing",
+        "shift_name_ar": "المزج الليلي",
+        "starts_at": "2027-01-21T21:00:00+03:00",
+        "ends_at": "2027-01-22T03:00:00+03:00"
+      }
+    ]
+  },
+  "initialHistory": [
+    {
+      "assignment_shift_id": null,
+      "occurrence_id": null,
+      "shift_name_en": null,
+      "shift_name_ar": null,
+      "changed_by_email": "layla.ops@riyadhexpo.example",
+      "from_status": null,
+      "to_status": "pending_confirmation",
+      "changed_at": "2026-12-01T10:00:00Z",
+      "changed_by_user_id": "15a0ceab-f21a-432a-ae07-000000000042",
+      "reason": null
+    },
+    {
+      "assignment_shift_id": "15a0ceab-f21a-432a-ae07-000000000050",
+      "occurrence_id": "cf392aea-4fe4-4c37-b181-000000000070",
+      "shift_name_en": "Night mixing",
+      "shift_name_ar": "المزج الليلي",
+      "changed_by_email": "layla.ops@riyadhexpo.example",
+      "from_status": null,
+      "to_status": "pending_confirmation",
+      "changed_at": "2026-12-01T10:00:00Z",
+      "changed_by_user_id": "15a0ceab-f21a-432a-ae07-000000000042",
+      "reason": null
+    },
+    {
+      "assignment_shift_id": "15a0ceab-f21a-432a-ae07-000000000051",
+      "occurrence_id": "cf392aea-4fe4-4c37-b181-000000000071",
+      "shift_name_en": "Night mixing",
+      "shift_name_ar": "المزج الليلي",
+      "changed_by_email": "layla.ops@riyadhexpo.example",
+      "from_status": null,
+      "to_status": "pending_confirmation",
+      "changed_at": "2026-12-01T10:00:00Z",
+      "changed_by_user_id": "15a0ceab-f21a-432a-ae07-000000000042",
+      "reason": null
+    },
+    {
+      "assignment_shift_id": null,
+      "occurrence_id": null,
+      "shift_name_en": null,
+      "shift_name_ar": null,
+      "changed_by_email": "layla.ops@riyadhexpo.example",
+      "from_status": "pending_confirmation",
+      "to_status": "assigned",
+      "changed_at": "2026-12-01T10:30:00Z",
+      "changed_by_user_id": "15a0ceab-f21a-432a-ae07-000000000042",
+      "reason": null
+    },
+    {
+      "assignment_shift_id": "15a0ceab-f21a-432a-ae07-000000000050",
+      "occurrence_id": "cf392aea-4fe4-4c37-b181-000000000070",
+      "shift_name_en": "Night mixing",
+      "shift_name_ar": "المزج الليلي",
+      "changed_by_email": "layla.ops@riyadhexpo.example",
+      "from_status": "pending_confirmation",
+      "to_status": "assigned",
+      "changed_at": "2026-12-01T10:30:00Z",
+      "changed_by_user_id": "15a0ceab-f21a-432a-ae07-000000000042",
+      "reason": null
+    },
+    {
+      "assignment_shift_id": "15a0ceab-f21a-432a-ae07-000000000051",
+      "occurrence_id": "cf392aea-4fe4-4c37-b181-000000000071",
+      "shift_name_en": "Night mixing",
+      "shift_name_ar": "المزج الليلي",
+      "changed_by_email": "layla.ops@riyadhexpo.example",
+      "from_status": "pending_confirmation",
+      "to_status": "assigned",
+      "changed_at": "2026-12-01T10:30:00Z",
+      "changed_by_user_id": "15a0ceab-f21a-432a-ae07-000000000042",
+      "reason": null
+    }
+  ],
+  "initialOffer": {
+    "id": "aa14b260-216d-44a7-9108-000000000062",
+    "allocation_revision": 2,
+    "contact_method": "video_call",
+    "status": "accepted",
+    "terms_snapshot": {
+      "pay_amount": "625.00",
+      "pay_basis": "per_shift",
+      "currency_code": "SAR",
+      "timezone": "Asia/Riyadh",
+      "periods": [
+        {
+          "occurrence_id": "cf392aea-4fe4-4c37-b181-000000000070",
+          "starts_at": "2027-01-20T21:00:00+03:00",
+          "ends_at": "2027-01-21T03:00:00+03:00"
+        },
+        {
+          "occurrence_id": "cf392aea-4fe4-4c37-b181-000000000071",
+          "starts_at": "2027-01-21T21:00:00+03:00",
+          "ends_at": "2027-01-22T03:00:00+03:00"
+        }
+      ]
+    },
+    "requested_at": "2026-12-01T10:00:00Z",
+    "responded_at": "2026-12-01T10:10:00Z"
+  },
+  "notice": {
+    "id": "15a0ceab-f21a-432a-ae07-000000000030",
+    "title": "Assignment confirmed",
+    "message": "Riyadh Production Expo\nRiyadh Expo overnight sound crew\nHall B\nAsia/Riyadh\nNight mixing 2027-01-20 21:00 – 2027-01-21 03:00\nNight mixing 2027-01-21 21:00 – 2027-01-22 03:00",
+    "assignment_id": "15a0ceab-f21a-432a-ae07-000000000001",
+    "created_at": "2026-12-01T10:30:00Z"
+  }
+}
