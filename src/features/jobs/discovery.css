@@ -142,3 +142,27 @@
 [dir="rtl"] .opportunity-trail > svg { transform:rotate(180deg); }
 .opportunity-bullets { list-style:disc; padding-inline-start:1.4rem; line-height:1.65; }
 .opportunity-bullets li::marker { color:#962292; }
+
+.job-card-meta-line:has(.discovery-card-status) {
+  display: flex;
+  direction: ltr;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .65rem;
+}
+.discovery-card-status {
+  flex: none;
+  padding: .15rem .55rem;
+  border-radius: 1rem;
+  font-size: .75rem;
+  font-weight: 600;
+  background: #efedf1;
+  color: #514958;
+}
+.discovery-card-status.status-open { background: #e4f4ed; color: #236043; }
+.discovery-card-status.status-upcoming { background: #efeafa; color: #5c3c82; }
+.discovery-card-status.status-paused { background: #fff1d9; color: #81551a; }
+.discovery-featured { margin-block-end: 1.5rem; }
+.discovery-featured h2, #jobs-results-panel > h2 { margin-block: .5rem .85rem; }
+.jobs-view-tabs { flex-wrap: wrap; }
+.discovery-sort { max-width: 100%; border: 1px solid var(--border); border-radius: .5rem; padding: .4rem .6rem; background: white; font: inherit; }

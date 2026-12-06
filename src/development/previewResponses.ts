@@ -7,6 +7,13 @@ import {
 import { sampleOpportunity as job } from "./fixtures/opportunity";
 import { sampleAccounts } from "./fixtures/staffAccounts";
 
+import {
+  discoverySamples,
+  previewEvents,
+  previewRoles,
+  previewJobs,
+} from "./previewDiscovery";
+
 const event = {
   ...job.event,
   description_en: job.overview_en,
@@ -120,10 +127,14 @@ export async function previewResponse({
     publishedPreviewRecords();
   if (url === "/events")
     return paged(
-      [event, ...publishedEvents].filter((e) => matches(e.name_en, e.name_ar)),
+      [...previewEvents, event, ...publishedEvents].filter((e) =>
+        matches(e.name_en, e.name_ar),
+      ),
     );
   if (url.startsWith("/events/"))
-    return [event, ...publishedEvents].find((e) => url === "/events/" + e.id);
+    return [...previewEvents, event, ...publishedEvents].find(
+      (e) => url === "/events/" + e.id,
+    );
 
   const jobs = [
     { ...job, industry: event.industry },
@@ -184,40 +195,54 @@ export async function previewResponse({
           matches(c.name_en, c.name_ar),
       ),
     };
-  if (url === "/jobs")
-    return paged(
-      jobs.filter(
-        (j) =>
-          matches(j.title_en, j.title_ar, j.event?.name_en, j.event?.name_ar) &&
-          (!params.event_id || j.event?.id === params.event_id) &&
-          (!params.region_id ||
-            regions.some(
-              (r) => r.id === params.region_id && r.sourceId === j.region?.id,
-            )) &&
-          (!params.city_id ||
-            cities.some(
-              (c) => c.id === params.city_id && c.sourceId === j.city?.id,
-            )) &&
-          (!params.role_id || j.role.id === params.role_id) &&
-          (!params.category_id || j.category.id === params.category_id) &&
-          (!params.industry_id || j.industry?.id === params.industry_id) &&
-          (!params.applications_open ||
-            String(j.applications_are_open) === params.applications_open),
-      ),
+  if (url === "/workers/me/browse-roles") return previewRoles;
+  // Keep the full editorial sample accessible through its event and direct detail page.
+  const catalogue = [
+    ...discoverySamples,
+    ...jobs.filter(
+      (j) => j.id !== job.id || params.event_id?.includes(event.id),
+    ),
+  ];
+  if (url === "/jobs" || url === "/jobs/filters") {
+    const listing = previewJobs(
+      catalogue,
+      params,
+      window.location.pathname.endsWith("/jobs-signed-in"),
     );
-  if (url.startsWith("/jobs/filters/")) {
-    const options = jobs
-      .map((j) =>
-        url.endsWith("/roles")
-          ? j.role
-          : url.endsWith("/categories")
-            ? j.category
-            : j.industry,
-      )
-      .filter((v) => v && matches(v.name_en, v.name_ar));
-    return paged([...new Map(options.map((v) => [v!.id, v])).values()]);
+    if (url === "/jobs/filters") return listing.menus;
+    return {
+      ...paged(listing.items),
+      ...(params.include_featured && { featured: listing.featured }),
+    };
   }
-  if (url.startsWith("/jobs/"))
-    return jobs.find((j) => url === "/jobs/" + j.id);
+  if (url.startsWith("/jobs/filters/")) {
+    const key = url.endsWith("/roles")
+      ? "role"
+      : url.endsWith("/categories")
+        ? "category"
+        : "industry";
+    const choices = catalogue.flatMap((j) =>
+      j[key] && matches(j[key]?.name_en, j[key]?.name_ar) ? [j[key]!] : [],
+    );
+    return paged([...new Map(choices.map((v) => [v.id, v])).values()]);
+  }
+  if (url.startsWith("/jobs/")) {
+    const record = [...discoverySamples, ...jobs].find(
+      (j) => j.id === url.split("/")[2],
+    );
+    if (record && url.endsWith("/application-eligibility")) {
+      const eligible = previewRoles.some(
+        (r) => r.browse_role_id === record.role.id,
+      );
+      return {
+        can_apply: eligible,
+        code: eligible ? "eligible" : "job_role_required",
+        message: eligible ? "" : "Add this occupation to your profile.",
+        taxonomy_role_id: record.role.id,
+        application_id: null,
+      };
+    }
+    if (record) return record;
+  }
   throw new ApiError("preview_record_unavailable", 404);
 }

@@ -350,6 +350,8 @@ export const previewStore = {
       schedule_mode: row.schedule_mode ?? "single_period",
       timezone: row.timezone ?? "Asia/Riyadh",
       applications_are_open: intakeOpen(row),
+      application_status: intakeOpen(row) ? "open" : row.application_control === "paused" ? "paused" :
+        row.application_control !== "closed" && Date.parse(String(row.applications_open_at)) > Date.now() ? "upcoming" : "closed",
       gender_is_strict: !!row.gender_is_strict,
       nationality_is_strict: !!row.nationality_is_strict,
       skills: row.skills ?? [],

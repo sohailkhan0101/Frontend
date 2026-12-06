@@ -31,16 +31,21 @@ it.each([false, true])(
   async (signedIn) => {
     if (signedIn) session.set("access", "worker-access", 300);
     const filters = {
-      role_id: "exact",
+      role_id: ["exact"],
       browse_role_id: "ranked",
-      city_id: "city",
-      applications_open: "false",
+      city_id: ["city", "second-city"],
       search: "صوت",
     };
     http.defaults.adapter = async (config) => {
       expect(config.method).toBe("get");
       expect(config.url).toBe("/jobs");
       expect(config.params).toEqual({ ...filters, page: 2, page_size: 16 });
+      expect(
+        new URL(
+          http.getUri(config),
+          "https://example.test",
+        ).searchParams.getAll("city_id"),
+      ).toEqual(["city", "second-city"]);
       expect(config.headers.get("Authorization")).toBe(
         signedIn ? "Bearer worker-access" : undefined,
       );
@@ -81,3 +86,59 @@ it("checks eligibility only with an access session and keeps the advertised role
   expect(await discoveryApi.eligibility("opening")).toEqual(result);
   expect(requests).toBe(1);
 });
+
+it.each([false, true])(
+  "reads aggregate menus in the same access context as featured results (%s)",
+  async (signedIn) => {
+    if (signedIn) session.set("access", "worker-access", 300);
+    const filters = { view: "all" as const, city_id: ["first", "second"] };
+    const menus = {
+      roles: [named],
+      categories: [],
+      regions: [],
+      cities: [],
+      industries: [],
+      events: [],
+      experience_levels: [],
+      applications_open: [true],
+    };
+    http.defaults.adapter = async (config) => {
+      const list = config.url === "/jobs";
+      expect(config.params).toEqual(
+        list
+          ? {
+              ...filters,
+              include_featured: true,
+              sort: "latest",
+              page: 3,
+              page_size: 16,
+            }
+          : filters,
+      );
+      expect(config.headers.get("Authorization")).toBe(
+        signedIn ? "Bearer worker-access" : undefined,
+      );
+      const posting = {
+        ...card,
+        application_status: "open",
+        is_featured: true,
+      };
+      return {
+        config,
+        status: 200,
+        statusText: "OK",
+        headers: {},
+        data: list
+          ? { items: [posting], featured: [posting], pagination }
+          : menus,
+      };
+    };
+    expect(await discoveryApi.menus(filters)).toEqual(menus);
+    const result = await discoveryApi.jobs(filters, 3, undefined, {
+      include_featured: true,
+      sort: "latest",
+    });
+    expect(result.featured).toEqual(result.items);
+    expect(result.featured?.[0].application_status).toBe("open");
+  },
+);

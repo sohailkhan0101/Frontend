@@ -1,5 +1,5 @@
 import { guestPreview } from "../../app/guestPreview";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -18,18 +18,25 @@ import { getSafeNext } from "../../lib/safeNext";
 import { session, useSession } from "../../stores/session";
 import { discoveryQuery, ReadState, useDiscoveryText } from "./discoveryUi";
 
+const returnKey = (id: string) =>
+  (guestPreview ? "preview." : "") + "discovery-return:" + id;
+
 function ApplyDialog({
   id,
   role,
+  source,
   onClose,
 }: {
   id: string;
   role: Named;
+  source: string;
   onClose: () => void;
 }) {
   const { say, t } = useDiscoveryText(),
     auth = useSession();
-  const signedIn = auth.kind === "access";
+  const signedIn =
+    auth.kind === "access" ||
+    (guestPreview && source.startsWith("/jobs-signed-in"));
   const check = useQuery({
     ...discoveryQuery,
     enabled: signedIn,
@@ -94,7 +101,14 @@ function ApplyDialog({
               <Link
                 key={path}
                 to={path + next}
-                onClick={() => getSafeNext(next)}
+                onClick={() => {
+                  getSafeNext(next);
+                  try {
+                    sessionStorage.setItem(returnKey(id), source);
+                  } catch {
+                    /* Storage is optional. */
+                  }
+                }}
               >
                 {label}
               </Link>
@@ -117,7 +131,30 @@ function Job({
 }) {
   const { say, name, local, when, pay, t, locale } = useDiscoveryText();
   const location = useLocation();
-  const bookmarkKey = (guestPreview ? "matloob.preview.saved-job." : "matloob.saved-job.") + id;
+  const [authSource] = useState(() => {
+    try {
+      return sessionStorage.getItem(returnKey(id));
+    } catch {
+      return null;
+    }
+  });
+  useEffect(() => {
+    try {
+      sessionStorage.removeItem(returnKey(id));
+    } catch {
+      /* Storage is optional. */
+    }
+  }, [id]);
+  const from = location.state?.origin || authSource;
+  const source =
+    typeof from === "string" &&
+    /^\/(?:jobs(?:-signed-(?:in|out))?|events(?:\/[\w-]+)?)(?:\?[^#]*)?$/.test(
+      from,
+    )
+      ? from
+      : "/jobs";
+  const bookmarkKey =
+    (guestPreview ? "matloob.preview.saved-job." : "matloob.saved-job.") + id;
   const [saved, setSaved] = useState(() => {
     try {
       return localStorage.getItem(bookmarkKey) === "1";
@@ -134,7 +171,9 @@ function Job({
     }
     setSaved(!saved);
   }
-  const [apply, setApply] = useState(location.state?.apply === true);
+  const [apply, setApply] = useState(
+    location.state?.apply === true || !!authSource,
+  );
   const query = useQuery({
     ...discoveryQuery,
     enabled: !sample,
@@ -143,16 +182,11 @@ function Job({
   });
   const job = sample ?? query.data;
   const back = (
-    <Link
-      className="job-back-link"
-      to={
-        location.state?.jobsSearch
-          ? "/jobs" + location.state.jobsSearch
-          : "/jobs"
-      }
-    >
+    <Link className="job-back-link" to={source} state={location.state?.parent}>
       <ArrowLeft size={16} />
-      {say("All jobs", "جميع الوظائف")}
+      {source.startsWith("/events")
+        ? say("Back to event", "العودة إلى الفعالية")
+        : say("All jobs", "جميع الوظائف")}
     </Link>
   );
   if (!job || query.isError)
@@ -311,13 +345,18 @@ function Job({
           <House size={16} />
         </Link>
         <ChevronRight aria-hidden="true" size={14} />
-        <Link to={"/jobs" + (location.state?.jobsSearch || "")}>
-          {say("Find Jobs", "البحث عن وظائف")}
+        <Link to={source} state={location.state?.parent}>
+          {source.startsWith("/events")
+            ? say("Event jobs", "وظائف الفعالية")
+            : say("Find Jobs", "البحث عن وظائف")}
         </Link>
-        {job.event && (
+        {job.event && !source.startsWith("/events/") && (
           <>
             <ChevronRight aria-hidden="true" size={14} />
-            <Link to={sample ? "/events" : "/events/" + job.event.id}>
+            <Link
+              state={{ origin: source, parent: location.state?.parent }}
+              to={sample ? "/events" : "/events/" + job.event.id}
+            >
               {say("Event Jobs", "وظائف الفعالية")}
             </Link>
           </>
@@ -336,7 +375,10 @@ function Job({
           <h1>{title}</h1>
           <div className="opportunity-meta">
             {job.event && (
-              <Link to={sample ? "/events" : "/events/" + job.event.id}>
+              <Link
+                state={{ origin: source, parent: location.state?.parent }}
+                to={sample ? "/events" : "/events/" + job.event.id}
+              >
                 <CalendarDays size={17} />
                 {name(job.event)}
               </Link>
@@ -453,9 +495,7 @@ function Job({
               onClick={() => setApply(true)}
             >
               <Send size={17} />
-              {job.applications_are_open
-                ? t("applyNow")
-                : say("Applications closed", "التقديم مغلق")}
+              {t("applyNow")}
             </Button>
             <Button
               variant="secondary"
@@ -520,7 +560,12 @@ function Job({
         </Dialog>
       )}
       {apply && !sample && job.applications_are_open && (
-        <ApplyDialog id={id} role={job.role} onClose={() => setApply(false)} />
+        <ApplyDialog
+          source={source}
+          id={id}
+          role={job.role}
+          onClose={() => setApply(false)}
+        />
       )}
     </div>
   );
@@ -533,6 +578,9 @@ export function PublicJobDetail({
   sample?: Awaited<ReturnType<typeof discoveryApi.job>>;
 }) {
   const { id } = useParams();
-  if (sample) return <Job readOnly={readOnly} key={sample.id} id={sample.id} sample={sample} />;
+  if (sample)
+    return (
+      <Job readOnly={readOnly} key={sample.id} id={sample.id} sample={sample} />
+    );
   return id ? <Job key={id} id={id} /> : null;
 }

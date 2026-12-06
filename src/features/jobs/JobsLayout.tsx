@@ -1,5 +1,5 @@
 import { useEffect, useRef, type RefObject } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Button } from "../../components/ui/primitives";
 import { usePreferences } from "../../stores/preferences";
 
@@ -37,6 +37,7 @@ export function JobsHero({
 }: {
   searchInput: RefObject<HTMLInputElement | null>;
 }) {
+  const location = useLocation();
   const { t } = usePreferences();
   return (
     <section className="jobs-hero-banner" aria-labelledby="jobs-hero-title">
@@ -50,7 +51,13 @@ export function JobsHero({
           >
             {t("jobsList")}
           </Button>
-          <Link className="button button-secondary" to="/events">{t("exploreEvents")}</Link>
+          <Link
+            className="button button-secondary"
+            to="/events"
+            state={{ origin: location.pathname + location.search }}
+          >
+            {t("exploreEvents")}
+          </Link>
         </div>
       </div>
     </section>

@@ -11,7 +11,6 @@ import { OAuthResult } from "../features/auth/OAuth";
 import { LoginPage } from "../features/auth/LoginPage";
 import { PublicJobs, PublicEvents } from "../features/jobs/PublicDiscovery";
 import { PublicJobDetail } from "../features/jobs/PublicJobDetail";
-import { JobsPage } from "../features/jobs/JobsPage";
 import { JobDetailPage } from "../features/jobs/JobDetailPage";
 import { PolicyPage } from "../features/onboarding/review/PolicyPage";
 import { WorkerReviews } from "../features/reviews/WorkerReviews";
@@ -98,7 +97,7 @@ export default function PreviewRouter() {
           path={"jobs-" + state}
           element={
             <PublicShell preview={state}>
-              <JobsPage signedInPreview={state === "signed-in"} />
+              <PublicJobs previewWorker={state === "signed-in"} />
             </PublicShell>
           }
         />

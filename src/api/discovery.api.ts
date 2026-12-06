@@ -10,6 +10,8 @@ const pageOf = <T extends z.ZodType>(item: T) =>
     items: item.array(),
     pagination: z.object({
       page: z.number(),
+      page_size: z.number().optional(),
+      has_previous: z.boolean().optional(),
       total_pages: z.number(),
       total_items: z.number(),
       has_next: z.boolean(),
@@ -38,6 +40,11 @@ const card = z.object({
   applications_open_at: text,
   application_deadline_at: text,
   applications_are_open: z.boolean(),
+  application_status: z
+    .enum(["upcoming", "open", "paused", "closed"])
+    .optional(),
+  is_featured: z.boolean().optional(),
+  job_code: text,
   compensation: compensation.nullish(),
 });
 export const publicJobDetail = card.extend({
@@ -101,26 +108,81 @@ const event = named.extend({
 });
 export type PublicJob = z.infer<typeof card>;
 export type FilterKind = "roles" | "categories" | "industries";
-export type JobFilters = Partial<
-  Record<
-    | "role_id"
-    | "browse_role_id"
-    | "category_id"
-    | "industry_id"
-    | "region_id"
-    | "city_id"
-    | "event_id"
-    | "applications_open"
-    | "search",
-    string
-  >
->;
+export const dimensions = {
+  role_id: "roles",
+  category_id: "categories",
+  industry_id: "industries",
+  event_id: "events",
+  region_id: "regions",
+  city_id: "cities",
+  experience_level_id: "experience_levels",
+} as const;
+export type Dimension = keyof typeof dimensions;
+export type JobFilters = Partial<Record<Dimension, string[]>> & {
+  search?: string;
+  browse_role_id?: string;
+  view?: "all" | "recommended" | "closing_soon";
+};
+const menus = z.object({
+  roles: named.array(),
+  categories: named.array(),
+  industries: named.array(),
+  events: named.array(),
+  regions: named.array(),
+  cities: named.array(),
+  experience_levels: named.array(),
+  applications_open: z.boolean().array(),
+});
+const discoveryAccess = () =>
+  session.get().kind === "access" ? "access" : "public";
 export const discoveryApi = {
-  jobs: (filters: JobFilters, page: number, signal?: AbortSignal) =>
+  jobs: (
+    filters: JobFilters,
+    page: number,
+    signal?: AbortSignal,
+    options: {
+      sort?: "latest";
+      include_featured?: true;
+      page_size?: number;
+    } = {},
+  ) =>
     request(
-      { url: "/jobs", params: { ...filters, page, page_size: 16 }, signal },
-      pageOf(card),
-      session.get().kind === "access" ? "access" : "public",
+      {
+        url: "/jobs",
+        params: {
+          ...filters,
+          ...options,
+          page,
+          page_size: options.page_size ?? 16,
+        },
+        paramsSerializer: { indexes: null },
+        signal,
+      },
+      pageOf(card).extend({ featured: card.array().optional() }),
+      discoveryAccess(),
+    ),
+  menus: (filters: JobFilters, signal?: AbortSignal) =>
+    request(
+      {
+        url: "/jobs/filters",
+        params: filters,
+        paramsSerializer: { indexes: null },
+        signal,
+      },
+      menus,
+      discoveryAccess(),
+    ),
+  browseRoles: (signal?: AbortSignal) =>
+    request(
+      { url: "/workers/me/browse-roles", signal },
+      z
+        .object({
+          browse_role_id: z.string(),
+          name_en: z.string(),
+          name_ar: text,
+        })
+        .array(),
+      "access",
     ),
   job: (id: string, signal?: AbortSignal) =>
     request(

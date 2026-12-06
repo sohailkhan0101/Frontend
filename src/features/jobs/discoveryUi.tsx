@@ -117,7 +117,17 @@ export function Pages({
 export function ListingCard({ job }: { job: PublicJob }) {
   const { local, say, name, when, pay, t, locale } = useDiscoveryText();
   const location = useLocation();
-  const jobsSearch = location.pathname === "/jobs" ? location.search : "";
+  const source = {
+    origin: location.pathname + location.search,
+    parent: location.state,
+  };
+  const status = job.application_status;
+  const statusLabels = {
+    open: say("Open", "مفتوح"),
+    paused: say("Paused", "متوقف مؤقتاً"),
+    upcoming: say("Upcoming", "قريباً"),
+    closed: say("Closed", "مغلق"),
+  };
   const compensation = pay(job.compensation);
   const secondaryTitle = locale === "ar" ? job.title_en : job.title_ar;
   const path = "/jobs/" + encodeURIComponent(job.id);
@@ -125,17 +135,21 @@ export function ListingCard({ job }: { job: PublicJob }) {
     <article className="job-card">
       <div className="job-card-top">
         <div className="job-card-meta-line">
-          <span className="job-card-meta-start">
+          <span className="job-card-meta-start" dir="auto">
             <span className="job-category-dot" aria-hidden="true" />
             <span className="job-category-name">{name(job.category)}</span>
           </span>
+          {status && (
+            <span
+              dir="auto"
+              className={"discovery-card-status status-" + status}
+            >
+              {statusLabels[status]}
+            </span>
+          )}
         </div>
         <h2 className="job-card-titles">
-          <Link
-            className="job-card-title-primary"
-            to={path}
-            state={{ jobsSearch }}
-          >
+          <Link className="job-card-title-primary" to={path} state={source}>
             {local(job.title_en, job.title_ar) || name(job.role)}
           </Link>
         </h2>
@@ -149,7 +163,9 @@ export function ListingCard({ job }: { job: PublicJob }) {
             </p>
           )}
         {job.event && (
-          <Link to={"/events/" + job.event.id}>{name(job.event)}</Link>
+          <Link state={source} to={"/events/" + job.event.id}>
+            {name(job.event)}
+          </Link>
         )}
         <div className="job-card-event-line job-card-logistics">
           {(local(job.venue_name_en, job.venue_name_ar) || name(job.city)) && (
@@ -177,7 +193,7 @@ export function ListingCard({ job }: { job: PublicJob }) {
         <Link
           className="job-apply-pill-btn"
           to={path}
-          state={{ apply: job.applications_are_open, jobsSearch }}
+          state={{ ...source, apply: job.applications_are_open }}
         >
           {job.applications_are_open
             ? t("applyNow")

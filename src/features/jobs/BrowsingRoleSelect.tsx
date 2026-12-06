@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { discoveryApi, type Named } from "../../api/discovery.api";
-import { workPreferencesApi } from "../../api/work-preferences.api";
+
 import { Select } from "../../components/ui/Select";
 import { session } from "../../stores/session";
 import { discoveryQuery, useDiscoveryText } from "./discoveryUi";
@@ -28,7 +28,7 @@ export function BrowsingRoleSelect({
     ...discoveryQuery,
     queryKey: ["jobs-saved-role", session.generation()],
     enabled: signedIn,
-    queryFn: workPreferencesApi.get,
+    queryFn: ({ signal }) => discoveryApi.browseRoles(signal),
   });
   const catalogue = useQuery({
     ...discoveryQuery,
@@ -38,9 +38,11 @@ export function BrowsingRoleSelect({
   });
 
   const roles = signedIn
-    ? saved.data?.role.is_active
-      ? [{ ...saved.data.role, id: saved.data.taxonomy_role_id }]
-      : []
+    ? (saved.data ?? []).map((r) => ({
+        ...r,
+        id: r.browse_role_id,
+        name_ar: r.name_ar ?? null,
+      }))
     : (catalogue.data?.items ?? []);
   const active = roles.find((role) => role.id === value);
   const result = signedIn ? saved : catalogue;
@@ -57,7 +59,11 @@ export function BrowsingRoleSelect({
           onChange(id);
         }}
       >
-        <option value="">{say("All roles", "كل الأدوار")}</option>
+        <option value="">
+          {signedIn
+            ? say("All my roles", "كل أدواري")
+            : say("All roles", "كل الأدوار")}
+        </option>
         {value && !active && (
           <option value={value}>
             {chosen?.id === value

@@ -214,7 +214,7 @@ Countries, regions, and cities are seeded lookup data used by worker and job wor
 
 ### M08 · Public opportunity discovery
 
-Discovery location filters search Saudi regions and cities after two characters, showing up to eight matches. Exact role filters results. The Browsing for menu beside keyword search sends `browse_role_id` to rank jobs and retains that choice when sidebar filters are cleared. Guests can search public roles in batches of eight. Signed-in workers can choose their active primary role from `GET /workers/me/role-preferences`. Listing additional saved roles requires a worker role-list contract.
+The jobs directory has All jobs, Recommended, Closing soon and Featured tabs. The Featured tab shows the server’s featured selection above the paginated matching list. Closing soon uses deadline order. The other tabs offer Latest. Browsing for uses public role choices for guests and `GET /workers/me/browse-roles` for workers. Choosing All my roles uses the worker’s active occupations. An exact-role filter restricts the results.
 
 The job detail page groups descriptions, skills and local shift schedules alongside public compensation, application deadline, eligibility actions and venue information. The venue map searches the published venue and locality. Save job is a browser-local bookmark.
 The development sample at `/preview/job-detail` uses the public detail layout with bilingual descriptions and two dated shifts. All pay displays and currency selectors use currency codes in both locales. Public job details use one Work schedule section. Each table has a shaded caption with the shift name or “Single shift” for a single work period. Worker counts and shift instructions are omitted from public job details.
@@ -227,7 +227,7 @@ The jobs banner pairs a purple panel with a fine gold edge and layered wave line
 
 **Primary API surface.** `GET /events`, `GET /events/{id}`, `GET /jobs`, `GET /jobs/{id}`, public filter lookups, and application-eligibility when the worker opens Apply.
 
-**Current repository coverage.** The public jobs and events directories use the discovery API. Event pages list their published jobs. The jobs directory sends one value per filter and distinguishes exact-role filtering from role-ranked browsing. The job page displays the public venue, advertised pay when supplied, and local schedules. Opening Apply checks worker eligibility and directs guests to sign in. Application submission belongs to M09. Sample listings are available through explicit development previews.
+**Current repository coverage.** The public jobs and events directories use the discovery API. Event pages list their published jobs. The directory reads the seven menus from `GET /jobs/filters` in the same search and session context as the list. Selected options repeat their query keys. The URL retains tab, sort, browse role, search, selections and page. Cards show the returned application status at the top right. Apply uses the separate intake and eligibility fields. The job page displays the public venue, advertised pay when supplied, and local schedules. Opening Apply checks worker eligibility and directs guests to sign in. Application submission belongs to M09. Sample listings are available through explicit development previews.
 
 ### M09 · Worker applications and invitations
 

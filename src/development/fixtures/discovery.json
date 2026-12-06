@@ -1,0 +1,650 @@
+{
+  "cards": [
+    {
+      "id": "bd9be8d5-9bf7-41b2-9f0a-000000000004",
+      "job_code": "JOB-bd9be8d59bf741b29f0a000000000004",
+      "title_en": "Gallery photographer",
+      "title_ar": "مصور المعرض",
+      "role": {
+        "id": "bd9be8d5-9bf7-41b2-9f0a-000000000032",
+        "name_en": "Photographer",
+        "name_ar": "مصور"
+      },
+      "category": {
+        "id": "bd9be8d5-9bf7-41b2-9f0a-000000000039",
+        "name_en": "Creative production",
+        "name_ar": "الإنتاج الإبداعي"
+      },
+      "subcategory": {
+        "id": "bd9be8d5-9bf7-41b2-9f0a-000000000038",
+        "name_en": "Photography",
+        "name_ar": "التصوير"
+      },
+      "event": {
+        "id": "bd9be8d5-9bf7-41b2-9f0a-000000000041",
+        "name_en": "Jeddah Arts Fair",
+        "name_ar": "معرض جدة للفنون"
+      },
+      "city": {
+        "id": "bd9be8d5-9bf7-41b2-9f0a-000000000035",
+        "name_en": "Jeddah",
+        "name_ar": "جدة"
+      },
+      "venue_name_en": "Jeddah Art Promenade",
+      "venue_name_ar": "ممشى جدة الفني",
+      "timezone": "Asia/Riyadh",
+      "schedule_mode": "single_period",
+      "work_starts_at": "2027-01-21T08:00:00+03:00",
+      "work_ends_at": "2027-01-21T14:00:00+03:00",
+      "applications_open_at": "2026-12-07T10:30:00+05:30",
+      "application_deadline_at": "2027-01-16T12:00:00+03:00",
+      "applications_are_open": true,
+      "is_featured": true,
+      "application_status": "open",
+      "compensation": {
+        "amount": "100.00",
+        "basis": "per_hour",
+        "currency": {
+          "code": "SAR",
+          "name_en": "Saudi Riyal",
+          "name_ar": "ريال سعودي"
+        }
+      }
+    },
+    {
+      "id": "bd9be8d5-9bf7-41b2-9f0a-000000000003",
+      "job_code": "JOB-bd9be8d59bf741b29f0a000000000003",
+      "title_en": "Visitor welcome desk",
+      "title_ar": "مكتب استقبال الزوار",
+      "role": {
+        "id": "bd9be8d5-9bf7-41b2-9f0a-000000000031",
+        "name_en": "Usher",
+        "name_ar": "منظم دخول"
+      },
+      "category": {
+        "id": "71bb5603-ea80-4be9-81dd-000000000006",
+        "name_en": "Event Management",
+        "name_ar": "إدارة الفعاليات"
+      },
+      "subcategory": {
+        "id": "bd9be8d5-9bf7-41b2-9f0a-000000000037",
+        "name_en": "Guest services",
+        "name_ar": "خدمات الضيوف"
+      },
+      "event": {
+        "id": "71bb5603-ea80-4be9-81dd-000000000001",
+        "name_en": "Riyadh Production Expo",
+        "name_ar": "معرض الرياض للإنتاج"
+      },
+      "city": {
+        "id": "53fe9f0a-31f2-46d3-b473-000000000021",
+        "name_en": "Riyadh",
+        "name_ar": "الرياض"
+      },
+      "venue_name_en": "Riyadh International Convention and Exhibition Center",
+      "venue_name_ar": "مركز الرياض الدولي للمؤتمرات والمعارض",
+      "timezone": "Asia/Riyadh",
+      "schedule_mode": "single_period",
+      "work_starts_at": "2027-01-21T08:00:00+03:00",
+      "work_ends_at": "2027-01-21T14:00:00+03:00",
+      "applications_open_at": "2026-12-07T10:30:00+05:30",
+      "application_deadline_at": "2027-01-14T12:00:00+03:00",
+      "applications_are_open": true,
+      "is_featured": true,
+      "application_status": "open",
+      "compensation": {
+        "amount": "100.00",
+        "basis": "per_hour",
+        "currency": {
+          "code": "SAR",
+          "name_en": "Saudi Riyal",
+          "name_ar": "ريال سعودي"
+        }
+      }
+    },
+    {
+      "id": "bd9be8d5-9bf7-41b2-9f0a-000000000005",
+      "job_code": "JOB-bd9be8d59bf741b29f0a000000000005",
+      "title_en": "Audio rehearsal assistant",
+      "title_ar": "مساعد صوت للبروفات",
+      "role": {
+        "id": "bd9be8d5-9bf7-41b2-9f0a-000000000033",
+        "name_en": "Audio Assistant",
+        "name_ar": "مساعد صوت"
+      },
+      "category": {
+        "id": "71bb5603-ea80-4be9-81dd-000000000006",
+        "name_en": "Event Management",
+        "name_ar": "إدارة الفعاليات"
+      },
+      "subcategory": {
+        "id": "5e442077-0e8d-4415-a3b7-6741acc38cf4",
+        "name_en": "AV, Audio & Video Production",
+        "name_ar": "إنتاج الأنظمة السمعية والبصرية والصوت والفيديو"
+      },
+      "event": {
+        "id": "71bb5603-ea80-4be9-81dd-000000000001",
+        "name_en": "Riyadh Production Expo",
+        "name_ar": "معرض الرياض للإنتاج"
+      },
+      "city": {
+        "id": "53fe9f0a-31f2-46d3-b473-000000000021",
+        "name_en": "Riyadh",
+        "name_ar": "الرياض"
+      },
+      "venue_name_en": "Riyadh International Convention and Exhibition Center",
+      "venue_name_ar": "مركز الرياض الدولي للمؤتمرات والمعارض",
+      "timezone": "Asia/Riyadh",
+      "schedule_mode": "single_period",
+      "work_starts_at": "2027-01-21T08:00:00+03:00",
+      "work_ends_at": "2027-01-21T14:00:00+03:00",
+      "applications_open_at": "2026-12-07T10:30:00+05:30",
+      "application_deadline_at": "2027-01-18T12:00:00+03:00",
+      "applications_are_open": false,
+      "is_featured": true,
+      "application_status": "paused",
+      "compensation": {
+        "amount": "100.00",
+        "basis": "per_hour",
+        "currency": {
+          "code": "SAR",
+          "name_en": "Saudi Riyal",
+          "name_ar": "ريال سعودي"
+        }
+      }
+    },
+    {
+      "id": "71bb5603-ea80-4be9-81dd-000000000020",
+      "job_code": "JOB-71bb5603ea804be981dd000000000020",
+      "title_en": "Expo opening sound check",
+      "title_ar": "فحص الصوت لافتتاح المعرض",
+      "role": {
+        "id": "a50e09db-3557-47fd-a22f-c0d0befff81c",
+        "name_en": "Sound Technician",
+        "name_ar": "فني صوت"
+      },
+      "category": {
+        "id": "71bb5603-ea80-4be9-81dd-000000000006",
+        "name_en": "Event Management",
+        "name_ar": "إدارة الفعاليات"
+      },
+      "subcategory": {
+        "id": "5e442077-0e8d-4415-a3b7-6741acc38cf4",
+        "name_en": "AV, Audio & Video Production",
+        "name_ar": "إنتاج الأنظمة السمعية والبصرية والصوت والفيديو"
+      },
+      "event": {
+        "id": "71bb5603-ea80-4be9-81dd-000000000001",
+        "name_en": "Riyadh Production Expo",
+        "name_ar": "معرض الرياض للإنتاج"
+      },
+      "city": {
+        "id": "53fe9f0a-31f2-46d3-b473-000000000021",
+        "name_en": "Riyadh",
+        "name_ar": "الرياض"
+      },
+      "venue_name_en": "Riyadh International Convention and Exhibition Center",
+      "venue_name_ar": "مركز الرياض الدولي للمؤتمرات والمعارض",
+      "timezone": "Asia/Riyadh",
+      "schedule_mode": "single_period",
+      "work_starts_at": "2027-01-20T09:30:00+05:30",
+      "work_ends_at": "2027-01-20T14:30:00+05:30",
+      "applications_open_at": "2026-12-07T10:30:00+05:30",
+      "application_deadline_at": "2027-01-15T19:30:00+05:30",
+      "applications_are_open": true,
+      "is_featured": false,
+      "application_status": "open",
+      "compensation": {
+        "amount": "100.00",
+        "basis": "per_hour",
+        "currency": {
+          "code": "SAR",
+          "name_en": "Saudi Riyal",
+          "name_ar": "ريال سعودي"
+        }
+      }
+    },
+    {
+      "id": "bd9be8d5-9bf7-41b2-9f0a-000000000006",
+      "job_code": "JOB-bd9be8d59bf741b29f0a000000000006",
+      "title_en": "Artist entrance usher",
+      "title_ar": "منظم دخول الفنانين",
+      "role": {
+        "id": "bd9be8d5-9bf7-41b2-9f0a-000000000031",
+        "name_en": "Usher",
+        "name_ar": "منظم دخول"
+      },
+      "category": {
+        "id": "71bb5603-ea80-4be9-81dd-000000000006",
+        "name_en": "Event Management",
+        "name_ar": "إدارة الفعاليات"
+      },
+      "subcategory": {
+        "id": "bd9be8d5-9bf7-41b2-9f0a-000000000037",
+        "name_en": "Guest services",
+        "name_ar": "خدمات الضيوف"
+      },
+      "event": {
+        "id": "bd9be8d5-9bf7-41b2-9f0a-000000000041",
+        "name_en": "Jeddah Arts Fair",
+        "name_ar": "معرض جدة للفنون"
+      },
+      "city": {
+        "id": "bd9be8d5-9bf7-41b2-9f0a-000000000035",
+        "name_en": "Jeddah",
+        "name_ar": "جدة"
+      },
+      "venue_name_en": "Jeddah Art Promenade",
+      "venue_name_ar": "ممشى جدة الفني",
+      "timezone": "Asia/Riyadh",
+      "schedule_mode": "single_period",
+      "work_starts_at": "2027-01-21T08:00:00+03:00",
+      "work_ends_at": "2027-01-21T14:00:00+03:00",
+      "applications_open_at": "2027-01-15T08:00:00+03:00",
+      "application_deadline_at": "2027-01-19T12:00:00+03:00",
+      "applications_are_open": false,
+      "is_featured": false,
+      "application_status": "upcoming",
+      "compensation": {
+        "amount": "100.00",
+        "basis": "per_hour",
+        "currency": {
+          "code": "SAR",
+          "name_en": "Saudi Riyal",
+          "name_ar": "ريال سعودي"
+        }
+      }
+    },
+    {
+      "id": "11c9e952-10cb-4145-aa1a-81656d023ac4",
+      "job_code": "JOB-11c9e95210cb4145aa1a81656d023ac4",
+      "title_en": "Expo overnight sound crew",
+      "title_ar": "طاقم الصوت الليلي للمعرض",
+      "role": {
+        "id": "a50e09db-3557-47fd-a22f-c0d0befff81c",
+        "name_en": "Sound Technician",
+        "name_ar": "فني صوت"
+      },
+      "category": {
+        "id": "71bb5603-ea80-4be9-81dd-000000000006",
+        "name_en": "Event Management",
+        "name_ar": "إدارة الفعاليات"
+      },
+      "subcategory": {
+        "id": "5e442077-0e8d-4415-a3b7-6741acc38cf4",
+        "name_en": "AV, Audio & Video Production",
+        "name_ar": "إنتاج الأنظمة السمعية والبصرية والصوت والفيديو"
+      },
+      "event": {
+        "id": "71bb5603-ea80-4be9-81dd-000000000001",
+        "name_en": "Riyadh Production Expo",
+        "name_ar": "معرض الرياض للإنتاج"
+      },
+      "city": {
+        "id": "53fe9f0a-31f2-46d3-b473-000000000021",
+        "name_en": "Riyadh",
+        "name_ar": "الرياض"
+      },
+      "venue_name_en": "Riyadh International Convention and Exhibition Center",
+      "venue_name_ar": "مركز الرياض الدولي للمؤتمرات والمعارض",
+      "timezone": "Asia/Riyadh",
+      "schedule_mode": "shift_based",
+      "applications_open_at": "2026-12-07T10:30:00+05:30",
+      "application_deadline_at": "2027-01-15T19:30:00+05:30",
+      "applications_are_open": true,
+      "is_featured": true,
+      "application_status": "open"
+    }
+  ],
+  "events": [
+    {
+      "id": "bd9be8d5-9bf7-41b2-9f0a-000000000041",
+      "name_en": "Jeddah Arts Fair",
+      "name_ar": "معرض جدة للفنون",
+      "event_code": "EV-bd9be8d59bf741b29f0a000000000041",
+      "industry": {
+        "id": "bd9be8d5-9bf7-41b2-9f0a-000000000042",
+        "name_en": "Arts and culture",
+        "name_ar": "الفنون والثقافة"
+      },
+      "event_type": {
+        "id": "71bb5603-ea80-4be9-81dd-000000000005",
+        "name_en": "Exhibition",
+        "name_ar": "معرض"
+      },
+      "country": {
+        "id": "53fe9f0a-31f2-46d3-b473-000000000001",
+        "name_en": "Saudi Arabia",
+        "name_ar": "المملكة العربية السعودية"
+      },
+      "region": {
+        "id": "bd9be8d5-9bf7-41b2-9f0a-000000000036",
+        "name_en": "Makkah Region",
+        "name_ar": "منطقة مكة المكرمة"
+      },
+      "city": {
+        "id": "bd9be8d5-9bf7-41b2-9f0a-000000000035",
+        "name_en": "Jeddah",
+        "name_ar": "جدة"
+      },
+      "venue_name_en": "Jeddah Art Promenade",
+      "venue_name_ar": "ممشى جدة الفني",
+      "timezone": "Asia/Riyadh",
+      "starts_on": "2027-01-21",
+      "ends_on": "2027-01-23",
+      "description_en": "A public exhibition of local art and photography.",
+      "description_ar": "معرض عام للفنون المحلية والتصوير."
+    },
+    {
+      "id": "71bb5603-ea80-4be9-81dd-000000000001",
+      "name_en": "Riyadh Production Expo",
+      "name_ar": "معرض الرياض للإنتاج",
+      "event_code": "EV-71bb5603ea804be981dd000000000001",
+      "industry": {
+        "id": "71bb5603-ea80-4be9-81dd-000000000004",
+        "name_en": "Live events",
+        "name_ar": "الفعاليات الحية"
+      },
+      "event_type": {
+        "id": "71bb5603-ea80-4be9-81dd-000000000005",
+        "name_en": "Exhibition",
+        "name_ar": "معرض"
+      },
+      "country": {
+        "id": "53fe9f0a-31f2-46d3-b473-000000000001",
+        "name_en": "Saudi Arabia",
+        "name_ar": "المملكة العربية السعودية"
+      },
+      "region": {
+        "id": "53fe9f0a-31f2-46d3-b473-000000000011",
+        "name_en": "Riyadh Region",
+        "name_ar": "منطقة الرياض"
+      },
+      "city": {
+        "id": "53fe9f0a-31f2-46d3-b473-000000000021",
+        "name_en": "Riyadh",
+        "name_ar": "الرياض"
+      },
+      "venue_name_en": "Riyadh International Convention and Exhibition Center",
+      "venue_name_ar": "مركز الرياض الدولي للمؤتمرات والمعارض",
+      "timezone": "Asia/Riyadh",
+      "starts_on": "2027-01-20",
+      "ends_on": "2027-01-23",
+      "description_en": "Three days of live production demonstrations and supplier exhibits.",
+      "description_ar": "ثلاثة أيام من عروض الإنتاج الحي ومعارض الموردين."
+    }
+  ],
+  "details": [
+    {
+      "id": "11c9e952-10cb-4145-aa1a-81656d023ac4",
+      "job_code": "JOB-11c9e95210cb4145aa1a81656d023ac4",
+      "title_en": "Expo overnight sound crew",
+      "title_ar": "طاقم الصوت الليلي للمعرض",
+      "role": {
+        "id": "a50e09db-3557-47fd-a22f-c0d0befff81c",
+        "name_en": "Sound Technician",
+        "name_ar": "فني صوت"
+      },
+      "category": {
+        "id": "71bb5603-ea80-4be9-81dd-000000000006",
+        "name_en": "Event Management",
+        "name_ar": "إدارة الفعاليات"
+      },
+      "subcategory": {
+        "id": "5e442077-0e8d-4415-a3b7-6741acc38cf4",
+        "name_en": "AV, Audio & Video Production",
+        "name_ar": "إنتاج الأنظمة السمعية والبصرية والصوت والفيديو"
+      },
+      "event": {
+        "id": "71bb5603-ea80-4be9-81dd-000000000001",
+        "name_en": "Riyadh Production Expo",
+        "name_ar": "معرض الرياض للإنتاج"
+      },
+      "city": {
+        "id": "53fe9f0a-31f2-46d3-b473-000000000021",
+        "name_en": "Riyadh",
+        "name_ar": "الرياض"
+      },
+      "country": {
+        "id": "53fe9f0a-31f2-46d3-b473-000000000001",
+        "name_en": "Saudi Arabia",
+        "name_ar": "المملكة العربية السعودية"
+      },
+      "region": {
+        "id": "53fe9f0a-31f2-46d3-b473-000000000011",
+        "name_en": "Riyadh Region",
+        "name_ar": "منطقة الرياض"
+      },
+      "venue_name_en": "Riyadh International Convention and Exhibition Center",
+      "venue_name_ar": "مركز الرياض الدولي للمؤتمرات والمعارض",
+      "timezone": "Asia/Riyadh",
+      "schedule_mode": "shift_based",
+      "applications_open_at": "2026-12-07T10:30:00+05:30",
+      "application_deadline_at": "2027-01-15T19:30:00+05:30",
+      "applications_are_open": true,
+      "is_featured": true,
+      "application_status": "open",
+      "industry": {
+        "id": "71bb5603-ea80-4be9-81dd-000000000004",
+        "name_en": "Live events",
+        "name_ar": "الفعاليات الحية"
+      },
+      "event_type": {
+        "id": "71bb5603-ea80-4be9-81dd-000000000005",
+        "name_en": "Exhibition",
+        "name_ar": "معرض"
+      },
+      "location_details_en": "Crew entrance at Gate 2, Hall B.",
+      "location_details_ar": "مدخل الطاقم عند البوابة ٢، القاعة ب.",
+      "overview_en": "Set up and mix live sound for the overnight technical programme.",
+      "overview_ar": "تجهيز الصوت الحي ومزجه للبرنامج التقني الليلي.",
+      "responsibilities_en": "Patch stage inputs and supervise the line check.",
+      "responsibilities_ar": "توصيل مداخل المسرح والإشراف على فحص الإشارات.",
+      "required_abilities_en": "Operate a digital mixing console.",
+      "required_abilities_ar": "تشغيل لوحة مزج صوت رقمية.",
+      "preferred_candidate_en": "Experience with live conferences.",
+      "preferred_candidate_ar": "خبرة في المؤتمرات المباشرة.",
+      "experience_level": {
+        "id": "71bb5603-ea80-4be9-81dd-000000000007",
+        "name_en": "Experienced",
+        "name_ar": "ذو خبرة"
+      },
+      "minimum_experience_years": 2,
+      "gender_is_strict": false,
+      "nationality_is_strict": false,
+      "skills": [
+        {
+          "id": "71bb5603-ea80-4be9-81dd-000000000008",
+          "name_en": "Live audio mixing",
+          "name_ar": "مزج الصوت المباشر"
+        },
+        {
+          "id": "71bb5603-ea80-4be9-81dd-000000000009",
+          "name_en": "Signal routing",
+          "name_ar": "توجيه الإشارات"
+        }
+      ],
+      "nationalities": [],
+      "shifts": [
+        {
+          "id": "71bb5603-ea80-4be9-81dd-000000000031",
+          "name_en": "Night mixing",
+          "name_ar": "المزج الليلي",
+          "instructions_en": "Report to the Hall B audio desk.",
+          "instructions_ar": "توجّه إلى مكتب الصوت في القاعة ب.",
+          "sort_order": 1,
+          "occurrences": [
+            {
+              "id": "71bb5603-ea80-4be9-81dd-000000000040",
+              "starts_at": "2027-01-20T23:30:00+05:30",
+              "ends_at": "2027-01-21T05:30:00+05:30",
+              "break_minutes": 30,
+              "headcount_required": 4,
+              "status": "scheduled"
+            },
+            {
+              "id": "71bb5603-ea80-4be9-81dd-000000000041",
+              "starts_at": "2027-01-21T23:30:00+05:30",
+              "ends_at": "2027-01-22T05:30:00+05:30",
+              "break_minutes": 30,
+              "headcount_required": 3,
+              "status": "scheduled"
+            }
+          ]
+        },
+        {
+          "id": "71bb5603-ea80-4be9-81dd-000000000032",
+          "name_en": "Evening line check",
+          "name_ar": "فحص الصوت المسائي",
+          "instructions_en": "Report to the Hall B audio desk.",
+          "instructions_ar": "توجّه إلى مكتب الصوت في القاعة ب.",
+          "sort_order": 2,
+          "occurrences": [
+            {
+              "id": "71bb5603-ea80-4be9-81dd-000000000043",
+              "starts_at": "2027-01-20T18:30:00+05:30",
+              "ends_at": "2027-01-20T22:30:00+05:30",
+              "break_minutes": 30,
+              "headcount_required": 2,
+              "status": "scheduled"
+            },
+            {
+              "id": "71bb5603-ea80-4be9-81dd-000000000044",
+              "starts_at": "2027-01-21T18:30:00+05:30",
+              "ends_at": "2027-01-21T22:30:00+05:30",
+              "break_minutes": 30,
+              "headcount_required": 2,
+              "status": "scheduled"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "71bb5603-ea80-4be9-81dd-000000000020",
+      "job_code": "JOB-71bb5603ea804be981dd000000000020",
+      "title_en": "Expo opening sound check",
+      "title_ar": "فحص الصوت لافتتاح المعرض",
+      "role": {
+        "id": "a50e09db-3557-47fd-a22f-c0d0befff81c",
+        "name_en": "Sound Technician",
+        "name_ar": "فني صوت"
+      },
+      "category": {
+        "id": "71bb5603-ea80-4be9-81dd-000000000006",
+        "name_en": "Event Management",
+        "name_ar": "إدارة الفعاليات"
+      },
+      "subcategory": {
+        "id": "5e442077-0e8d-4415-a3b7-6741acc38cf4",
+        "name_en": "AV, Audio & Video Production",
+        "name_ar": "إنتاج الأنظمة السمعية والبصرية والصوت والفيديو"
+      },
+      "event": {
+        "id": "71bb5603-ea80-4be9-81dd-000000000001",
+        "name_en": "Riyadh Production Expo",
+        "name_ar": "معرض الرياض للإنتاج"
+      },
+      "city": {
+        "id": "53fe9f0a-31f2-46d3-b473-000000000021",
+        "name_en": "Riyadh",
+        "name_ar": "الرياض"
+      },
+      "country": {
+        "id": "53fe9f0a-31f2-46d3-b473-000000000001",
+        "name_en": "Saudi Arabia",
+        "name_ar": "المملكة العربية السعودية"
+      },
+      "region": {
+        "id": "53fe9f0a-31f2-46d3-b473-000000000011",
+        "name_en": "Riyadh Region",
+        "name_ar": "منطقة الرياض"
+      },
+      "venue_name_en": "Riyadh International Convention and Exhibition Center",
+      "venue_name_ar": "مركز الرياض الدولي للمؤتمرات والمعارض",
+      "timezone": "Asia/Riyadh",
+      "schedule_mode": "single_period",
+      "work_starts_at": "2027-01-20T09:30:00+05:30",
+      "work_ends_at": "2027-01-20T14:30:00+05:30",
+      "applications_open_at": "2026-12-07T10:30:00+05:30",
+      "application_deadline_at": "2027-01-15T19:30:00+05:30",
+      "applications_are_open": true,
+      "is_featured": false,
+      "application_status": "open",
+      "compensation": {
+        "amount": "100.00",
+        "basis": "per_hour",
+        "currency": {
+          "code": "SAR",
+          "name_en": "Saudi Riyal",
+          "name_ar": "ريال سعودي"
+        }
+      },
+      "industry": {
+        "id": "71bb5603-ea80-4be9-81dd-000000000004",
+        "name_en": "Live events",
+        "name_ar": "الفعاليات الحية"
+      },
+      "event_type": {
+        "id": "71bb5603-ea80-4be9-81dd-000000000005",
+        "name_en": "Exhibition",
+        "name_ar": "معرض"
+      },
+      "location_details_en": "Crew entrance at Gate 2, Hall B.",
+      "location_details_ar": "مدخل الطاقم عند البوابة ٢، القاعة ب.",
+      "headcount_required": 2,
+      "overview_en": "Check microphones and speaker coverage before doors open.",
+      "overview_ar": "فحص الميكروفونات وتغطية مكبرات الصوت قبل فتح الأبواب.",
+      "responsibilities_en": "Patch stage inputs and supervise the line check.",
+      "responsibilities_ar": "توصيل مداخل المسرح والإشراف على فحص الإشارات.",
+      "required_abilities_en": "Operate a digital mixing console.",
+      "required_abilities_ar": "تشغيل لوحة مزج صوت رقمية.",
+      "experience_level": {
+        "id": "71bb5603-ea80-4be9-81dd-000000000007",
+        "name_en": "Experienced",
+        "name_ar": "ذو خبرة"
+      },
+      "minimum_experience_years": 2,
+      "gender_is_strict": false,
+      "nationality_is_strict": false,
+      "skills": [
+        {
+          "id": "71bb5603-ea80-4be9-81dd-000000000008",
+          "name_en": "Live audio mixing",
+          "name_ar": "مزج الصوت المباشر"
+        },
+        {
+          "id": "71bb5603-ea80-4be9-81dd-000000000009",
+          "name_en": "Signal routing",
+          "name_ar": "توجيه الإشارات"
+        }
+      ],
+      "nationalities": [],
+      "shifts": []
+    }
+  ],
+  "roles": [
+    {
+      "browse_role_id": "a50e09db-3557-47fd-a22f-c0d0befff81c",
+      "name_en": "Sound Technician",
+      "name_ar": "فني صوت"
+    },
+    {
+      "browse_role_id": "bd9be8d5-9bf7-41b2-9f0a-000000000031",
+      "name_en": "Usher",
+      "name_ar": "منظم دخول"
+    }
+  ],
+  "levels": [
+    {
+      "id": "bd9be8d5-9bf7-41b2-9f0a-000000000034",
+      "name_en": "Entry level",
+      "name_ar": "مبتدئ"
+    },
+    {
+      "id": "71bb5603-ea80-4be9-81dd-000000000007",
+      "name_en": "Experienced",
+      "name_ar": "ذو خبرة"
+    }
+  ]
+}
