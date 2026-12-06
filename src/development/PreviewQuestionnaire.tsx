@@ -7,6 +7,13 @@ import { Questionnaire } from "../features/onboarding/questionnaire/Questionnair
 import { ALL_TAXONOMY_ROLES } from "../features/onboarding/work-role/taxonomyRolesData";
 import type { RoleResponse } from "../features/reviews/workerRole";
 
+function readAnswers(key: string): RoleResponse["answers"] {
+  try {
+    return JSON.parse(sessionStorage.getItem(key) || "{}");
+  } catch {
+    return {};
+  }
+}
 export function PreviewQuestionnaire() {
   const p = usePreview(),
     nav = useNavigate(),
@@ -14,13 +21,13 @@ export function PreviewQuestionnaire() {
     [params] = useSearchParams();
   const slug = p.values.role || params.get("role") || "event_coordinator";
   const role = ALL_TAXONOMY_ROLES.find((r) => r.slug === slug || r.id === slug);
-  const key = "role-questionnaire:" + slug;
+  const key = "preview.role-questionnaire:" + slug;
   const [row, setRow] = useState<RoleResponse>(() => ({
     response_id: "preview",
     row_version: 1,
     is_required: true,
     blueprint: sampleRoleBlueprint,
-    answers: JSON.parse(p.values[key] || "{}"),
+    answers: readAnswers(key),
     files: {},
   }));
   if (role?.slug === "data_entry_clerk")
@@ -29,6 +36,12 @@ export function PreviewQuestionnaire() {
     <Questionnaire
       roleName={(locale === "ar" && role?.name_ar) || role?.name_en || slug}
       rows={[row]}
+      initialEdits={{ preview: readAnswers(key + ":draft") }}
+      onDraftChange={(_, answers) => {
+        if (answers)
+          sessionStorage.setItem(key + ":draft", JSON.stringify(answers));
+        else sessionStorage.removeItem(key + ":draft");
+      }}
       save={async (r, changes) => {
         const next = {
           ...r,
@@ -36,11 +49,12 @@ export function PreviewQuestionnaire() {
           row_version: r.row_version + 1,
         };
         setRow(next);
-        p.set(key, JSON.stringify(next.answers));
+        sessionStorage.setItem(key, JSON.stringify(next.answers));
         return next;
       }}
       onBack={() => nav("/work?role=" + encodeURIComponent(slug))}
       onContinue={() => {
+        p.set("role", slug);
         const ret = p.values.returnToReview === "yes";
         p.set("returnToReview", "");
         nav(ret ? "/review" : "/payment");

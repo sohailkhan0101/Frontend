@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { missingRequiredAnswer } from "./questionnaire/requiredAnswer";
 import { loadPrimaryQuestions } from "./questionnaire/loadPrimaryQuestions";
 import { useEffect, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
@@ -28,6 +28,7 @@ export function OnboardingPage({
   const { t } = usePreferences();
   const navigate = useNavigate();
   const activeSession = useSession();
+  const [hasQuestions, setHasQuestions] = useState(false);
   const [owner, setOwner] = useState<string>();
   const [progress, setProgress] = useState<Progress>();
   const [error, setError] = useState<ApiError | null>(null);
@@ -67,6 +68,19 @@ export function OnboardingPage({
           navigate(progressDestination(progress), { replace: true });
         return;
       }
+      if (!view && stepIndex >= 2 && !disposed) {
+        const { forms } = await loadPrimaryQuestions();
+        if (disposed) return;
+        if (forms.some((form) => missingRequiredAnswer(form))) {
+          navigate(
+            "/onboarding/questionnaire" +
+              (stepIndex === 3 ? "?return=review" : ""),
+            { replace: true },
+          );
+          return;
+        }
+        setHasQuestions(forms.length > 0);
+      }
       if (!disposed) {
         const scope = me.id + ":" + me.session_id;
         activateDraftOwner(scope, me.session_expires_at);
@@ -85,14 +99,7 @@ export function OnboardingPage({
     };
   }, [attempt, stepIndex, navigate, view]);
   const completed = completedPages(progress);
-  const presence = useQuery({
-    queryKey: ["primary-questionnaire-present", owner],
-    enabled: !!owner && !view && stepIndex >= 2 && !questionnaire,
-    staleTime: Infinity,
-    retry: false,
-    queryFn: async () => (await loadPrimaryQuestions()).forms.length > 0,
-  });
-  const showQuestions = questionnaire || presence.data === true;
+  const showQuestions = questionnaire || (stepIndex >= 2 && hasQuestions);
   const steps: { id: string; label: string; passed: boolean; path: string }[] =
     (["about", "workSkills", "payment", "review"] as const).map((id, i) => ({
       id: String(id),

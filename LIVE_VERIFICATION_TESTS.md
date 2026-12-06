@@ -5808,3 +5808,13 @@ On 6 December 2026, Chromium traversed 47 directory links in the production buil
 Open Job opportunities → Filters → Experience level and select Senior. Check that the list narrows and that removing the selection restores the full list. Repeat inside Jeddah Coast Festival using fresh preview data. One of its two jobs is Senior. For the live directory, select two levels and inspect GET /admin/jobs for repeated experience_level_id parameters and the parent event_id in the event view.
 
 6 December 2026: all six publishing adapter tests passed, including sample filtering, clearing the selection, and serialization of multiple levels with a parent event. Deployed API results remain unverified.
+
+### M02 · Interrupted role questionnaire
+
+1. With worker progress at Payment and a missing required role answer, reopen onboarding. Confirm Role questionnaire opens before Payment. Type an answer, refresh before saving and verify the draft is restored without an answer PATCH.
+2. Start a different session and check that the unsaved answer is absent. Enter an answer there, return via Payment, then save. Verify the versioned PATCH, draft removal for the saved form, and access to Payment. For multiple forms, interrupt the second save and reopen to check the first persisted on the server and the second retains its draft.
+3. Change the response revision before reopening a local draft. Verify the current server answers take precedence. Also check zero, false, unanswered optional forms, and hidden follow-up questions. Repeat the refresh walkthrough under /preview/questionnaire using sample data.
+
+6 December 2026: Chromium with intercepted worker API responses verified Payment resume, refresh before saving, isolation across sessions, successful save and reopening after a revision change. Connected backend acceptance remains pending.
+
+The two-form failure replay also passed: after a successful first PATCH and a rejected second PATCH, IndexedDB retained only the second draft. Both language previews restored the typed answers after refresh.

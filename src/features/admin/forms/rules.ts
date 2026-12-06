@@ -12,7 +12,7 @@ export const setOperator = (operator: string) =>
   /(?:any|all|none)/.test(operator);
 type Answer = string | number | boolean | string[] | null;
 export type Answers = Record<string, Answer>;
-function answered(value: unknown) {
+export function answered(value: unknown) {
   return (
     value != null &&
     (typeof value !== "string" || value.trim() !== "") &&

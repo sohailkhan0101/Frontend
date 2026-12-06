@@ -2,7 +2,13 @@ import { createContext, useContext, useMemo } from "react";
 import { session } from "../../stores/session";
 
 export const DraftOwner = createContext("");
-const steps = ["personal", "work", "payment", "review"] as const;
+const steps = [
+  "personal",
+  "work",
+  "payment",
+  "review",
+  "questionnaire",
+] as const;
 let database: Promise<IDBDatabase> | undefined;
 function openDatabase() {
   return (database ??= new Promise<IDBDatabase>((resolve, reject) => {
@@ -65,6 +71,9 @@ session.subscribe(() => {
     } catch {
       /* storage unavailable */
     }
+    void access("readwrite", (s) =>
+      s.delete(IDBKeyRange.bound([owner], [owner, []])),
+    ).catch(() => {});
     for (const step of steps)
       void access("readwrite", (s) => s.delete(owner + ":" + step)).catch(
         () => {},
@@ -74,23 +83,24 @@ session.subscribe(() => {
 export function useStepDraft<T>(step: (typeof steps)[number]) {
   const owner = useContext(DraftOwner);
   return useMemo(() => {
-    const key = owner + ":" + step;
+    const key = (part?: string) =>
+      part ? [owner, step, part] : owner + ":" + step;
     return {
-      async read(): Promise<T | undefined> {
+      async read(part?: string): Promise<T | undefined> {
         if (!owner) return;
-        const row = await access("readonly", (s) => s.get(key)).catch(
+        const row = await access("readonly", (s) => s.get(key(part))).catch(
           () => undefined,
         );
         return row?.expires > Date.now() ? row.value : undefined;
       },
-      write(value: T) {
+      write(value: T, part?: string) {
         if (owner && activeOwner === owner)
           void access("readwrite", (s) =>
-            s.put({ value, expires: expiresAt }, key),
+            s.put({ value, expires: expiresAt }, key(part)),
           ).catch(() => {});
       },
-      clear() {
-        return access("readwrite", (s) => s.delete(key)).catch(() => {});
+      clear(part?: string) {
+        return access("readwrite", (s) => s.delete(key(part))).catch(() => {});
       },
     };
   }, [owner, step]);

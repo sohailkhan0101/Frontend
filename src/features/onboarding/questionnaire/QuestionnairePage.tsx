@@ -1,10 +1,10 @@
 import { useContext, useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { questionnaires, type RoleResponse } from "../../reviews/workerRole";
 import { loadPrimaryQuestions } from "./loadPrimaryQuestions";
 import { OnboardingPage } from "../OnboardingPage";
-import { DraftOwner } from "../stepDraft";
+import { DraftOwner, useStepDraft } from "../stepDraft";
 import { Questionnaire } from "./Questionnaire";
 import { usePreferences } from "../../../stores/preferences";
 import { Button } from "../../../components/ui/primitives";
@@ -17,7 +17,10 @@ export function QuestionnairePage() {
   );
 }
 function SavedRoleQuestions() {
-  const client = useQueryClient();
+  const draft = useStepDraft<{
+    version: number;
+    answers: RoleResponse["answers"];
+  }>("questionnaire");
   const owner = useContext(DraftOwner),
     navigate = useNavigate(),
     [params] = useSearchParams(),
@@ -39,30 +42,29 @@ function SavedRoleQuestions() {
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
     gcTime: 0,
-    queryFn: loadPrimaryQuestions,
+    queryFn: async () => {
+      const result = await loadPrimaryQuestions();
+      const entries = await Promise.all(
+        result.forms.map(async (row) => {
+          const cached = await draft.read(row.response_id);
+          return [
+            row.response_id,
+            cached?.version === row.row_version ? cached.answers : {},
+          ] as const;
+        }),
+      );
+      return { ...result, initialEdits: Object.fromEntries(entries) };
+    },
   });
   useEffect(() => {
     if (!data.data || data.isFetching) return;
     const { role, forms } = data.data;
-    client.setQueryData(
-      ["primary-questionnaire-present", owner],
-      forms.length > 0,
-    );
     if (!role || !forms.length)
       navigate(!role || params.has("back") ? previous : next, {
         replace: true,
       });
     else setRows(forms);
-  }, [
-    data.data,
-    data.isFetching,
-    client,
-    owner,
-    navigate,
-    params,
-    previous,
-    next,
-  ]);
+  }, [data.data, data.isFetching, owner, navigate, params, previous, next]);
   const replace = (saved: RoleResponse) => {
     setRows((old) =>
       old?.map((row) => (row.response_id === saved.response_id ? saved : row)),
@@ -85,6 +87,12 @@ function SavedRoleQuestions() {
       key={attempt}
       roleName={(locale === "ar" && role.role.name_ar) || role.role.name_en}
       rows={rows}
+      initialEdits={data.data.initialEdits}
+      onDraftChange={(row, answers) => {
+        if (answers)
+          draft.write({ version: row.row_version, answers }, row.response_id);
+        else void draft.clear(row.response_id);
+      }}
       save={async (row, changes) =>
         replace(await questionnaires.save(role.taxonomy_role_id, row, changes))
       }

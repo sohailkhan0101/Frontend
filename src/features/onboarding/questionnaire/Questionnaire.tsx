@@ -10,6 +10,8 @@ import { Button } from "../../../components/ui/primitives";
 import { usePreferences } from "../../../stores/preferences";
 import "../../admin/forms/forms.css";
 
+import { missingRequiredAnswer } from "./requiredAnswer";
+
 export function Questionnaire({
   roleName,
   rows,
@@ -18,6 +20,8 @@ export function Questionnaire({
   onContinue,
   onBack,
   reopen,
+  initialEdits = {},
+  onDraftChange,
 }: {
   roleName: string;
   rows: RoleResponse[];
@@ -30,12 +34,14 @@ export function Questionnaire({
   onContinue: () => void;
   onBack: () => void;
   reopen: () => void;
+  initialEdits?: Record<string, Answers>;
+  onDraftChange: (row: RoleResponse, pending?: Answers) => void;
 }) {
   const { t, locale } = usePreferences(),
     ar = locale === "ar";
   const label = (en?: string | null, arabic?: string | null) =>
     (ar ? arabic || en : en || arabic) || "";
-  const [edits, setEdits] = useState<Record<string, Answers>>({});
+  const [edits, setEdits] = useState(initialEdits);
   const [invalid, setInvalid] = useState<{ id: string; key: string }>();
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
@@ -54,8 +60,11 @@ export function Questionnaire({
       ),
     queryFn: questionnaires.options,
   });
-  function edit(id: string, key: string, value: Answers[string]) {
-    setEdits((old) => ({ ...old, [id]: { ...old[id], [key]: value } }));
+  function edit(row: RoleResponse, key: string, value: Answers[string]) {
+    const id = row.response_id;
+    const pending = { ...edits[id], [key]: value };
+    onDraftChange(row, pending);
+    setEdits((old) => ({ ...old, [id]: pending }));
     setInvalid(undefined);
   }
   async function flush(row: RoleResponse) {
@@ -69,8 +78,8 @@ export function Questionnaire({
         .filter((q) => q.question_key in pending)
         .map((q) => [q.question_key, pending[q.question_key]]),
     );
-    if (!Object.keys(changes).length) return row;
-    const saved = await save(row, changes);
+    const saved = Object.keys(changes).length ? await save(row, changes) : row;
+    onDraftChange(row);
     setEdits((old) => ({ ...old, [row.response_id]: {} }));
     return saved;
   }
@@ -101,22 +110,7 @@ export function Questionnaire({
   function advance() {
     for (const row of rows) {
       const answers = { ...row.answers, ...edits[row.response_id] };
-      if (
-        row.is_required === false &&
-        !Object.values(answers).some(
-          (v) => v != null && v !== "" && (!Array.isArray(v) || v.length),
-        )
-      )
-        continue;
-      const missing = evaluate(row.blueprint, answers).visible.find((q) => {
-        const v = answers[q.question_key];
-        return (
-          q.is_required &&
-          (v == null ||
-            (typeof v === "string" && !v.trim()) ||
-            (Array.isArray(v) && !v.length))
-        );
-      });
+      const missing = missingRequiredAnswer(row, answers);
       if (missing) {
         setInvalid({ id: row.response_id, key: missing.question_key });
         requestAnimationFrame(() =>
@@ -153,7 +147,7 @@ export function Questionnaire({
             locale={locale}
             answers={{ ...row.answers, ...edits[row.response_id] }}
             invalid={invalid?.id === row.response_id ? invalid.key : undefined}
-            onChange={(k, v) => edit(row.response_id, k, v)}
+            onChange={(k, v) => edit(row, k, v)}
             renderFile={
               upload
                 ? (q) => (
@@ -163,7 +157,7 @@ export function Questionnaire({
                       answers={{ ...row.answers, ...edits[row.response_id] }}
                       options={options}
                       label={label}
-                      edit={(k, v) => edit(row.response_id, k, v)}
+                      edit={(k, v) => edit(row, k, v)}
                       setError={setError}
                       upload={(file) =>
                         void write(async () => {
