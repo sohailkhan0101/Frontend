@@ -9,7 +9,7 @@ const sectionPermissions: Record<string, string[]> = {
   taxonomy: ["taxonomy.view", "taxonomy.manage"],
   reviews: ["profile.review", "role.review"],
   "events-jobs": ["job.manage", "job.publish"],
-  applications: ["application.review"],
+  applications: ["application.review","application.select","invitation.send"],
   assignments: ["assignment.manage"],
   assessments: ["rating.read", "rating.write"],
   payments: ["payment.read"],

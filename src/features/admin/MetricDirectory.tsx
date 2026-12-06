@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { z } from "zod";
+import {discoveryApi} from "../../api/discovery.api";
 import { apiError, request } from "../../api/client";
 import { Select } from "../../components/ui/Select";
 import { usePreferences } from "../../stores/preferences";
@@ -149,7 +150,7 @@ async function load(
         ),
       ],
       destination: canInspectShifts
-        ? "?job=" + encodeURIComponent(j.job_opportunity_id)
+        ? "/admin/applications?tab=staffing&job=" + encodeURIComponent(j.job_opportunity_id)
         : undefined,
     }));
     return {
@@ -215,7 +216,10 @@ async function load(
     };
   }
   if (!job) {
-    const data = await request({ url: "/admin/jobs", params }, jobs, "access");
+    const data = await request({ url: "/admin/jobs", params }, jobs, "access").catch(error=>{
+      if(apiError(error).status!==403)throw error;
+      return discoveryApi.jobs({view:"all"},page,undefined,{page_size:size});
+    });
     return {
       headings: [jobLabel, label("Occupational role", "الدور المهني")],
       total: data.pagination.total_items,

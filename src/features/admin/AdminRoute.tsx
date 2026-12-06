@@ -65,6 +65,10 @@ export function AdminRoute() {
           const next = new URLSearchParams({ next: location.pathname + "?" + destination });
           if (getSafeNext(next)) path += "?" + next;
         }
+        if(location.pathname==="/admin/applications"){
+          const next=new URLSearchParams({next:location.pathname+location.search});
+          if(getSafeNext(next)===next.get("next"))path="/login?"+next;
+        }
         setDecision({ session: auth, path });
       } else setError(failure);
     });

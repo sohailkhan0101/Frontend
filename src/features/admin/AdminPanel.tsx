@@ -1,3 +1,4 @@
+import {StaffHiring} from "../applications/Staff";
 import { guestPreview } from "../../app/guestPreview";
 import { PageMenu } from "../../development/PageMenu";
 import { useEffect, useState } from "react";
@@ -70,6 +71,8 @@ export function AdminPanel({viewer,refresh=0}: {viewer:AdminIdentity;refresh?:nu
   if (section && !current) return <Navigate replace to="/admin" />;
 
   const forbidden = !!section && (!allowsSection(viewer,section) || (inReviews && !viewer.permissions.includes(reviewScope+".review")));
+
+  if(section==="reports" && !forbidden && search.get("job") && viewer.permissions.includes("operational_report.read") && viewer.permissions.includes("application.select"))return <Navigate replace to={"/admin/applications?tab=staffing&job="+encodeURIComponent(search.get("job")!)}/>;
 
   async function signOut() {
     if (guestPreview) { navigate("/"); return; }
@@ -162,7 +165,7 @@ export function AdminPanel({viewer,refresh=0}: {viewer:AdminIdentity;refresh?:nu
         </div>}
         {inReviews ? <Reviews key={reviewScope} scope={reviewScope}/> : inPublishing ? <Publishing key={publishingView} kind={publishingView}/> : inTaxonomy ? <Taxonomy/> : inMasterData ? <MasterData /> : inForms ?
           <FormsAdmin key={location.key}
-            view={activeFormsView} initiallyUncategorized={search.get("category") === "uncategorized"} /> : directory ? <StaffAccess worker={section==="workers"} viewer={viewer.id}/> : isMetricDirectory(section) ? <MetricDirectory key={location.search} section={section} viewer={viewer}/> : current ? (
+            view={activeFormsView} initiallyUncategorized={search.get("category") === "uncategorized"} /> : directory ? <StaffAccess worker={section==="workers"} viewer={viewer.id}/> : section==="applications" && search.get("job") ? <StaffHiring key={search.get("job")} viewer={viewer} job={search.get("job")!}/> : isMetricDirectory(section) ? <MetricDirectory key={location.search} section={section} viewer={viewer}/> : current ? (
           <section className="admin-planned">
             <current.icon aria-hidden="true" />
             <h2>{ar ? "قسم قيد التخطيط" : "Planned workspace"}</h2>

@@ -1,3 +1,4 @@
+import {consumeJobContinuation} from "../../lib/safeNext";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -144,6 +145,7 @@ function WorkerPage({ preview }: { preview: boolean }) {
             setEdit(false);
           }}
           done={(newId) => {
+            const next=consumeJobContinuation();if(next){nav(next);return;}
             setAdvertisedRole(undefined);
             setId(newId);
             setEdit(false);

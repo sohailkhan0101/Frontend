@@ -235,11 +235,11 @@ type Screen = {
 function Workspace({
   kind,
   preview,
-  canPublish,
+  canPublish,canHire,
 }: {
   kind: Kind;
   preview: boolean;
-  canPublish: boolean;
+  canPublish: boolean;canHire:boolean;
 }) {
   const t = useFormsText(),
     title = useTitle(),
@@ -442,6 +442,7 @@ function Workspace({
         />
       ) : (
         <>
+          {!event && canHire && <Link className="text-link" to={"/admin/applications?job="+row.id}>{t("Applicants & invitations","المتقدمون والدعوات")}</Link>}
           <Details
             row={row}
             event={event}
@@ -613,6 +614,7 @@ function Access({ kind, anonymous }: { kind: Kind; anonymous: boolean }) {
     <Workspace
       kind={kind}
       preview={preview}
+      canHire={preview||!!access.data?.permissions.some(p=>["invitation.send","application.review","application.select"].includes(p))}
       canPublish={preview || !!access.data?.permissions.includes("job.publish")}
     />
   );

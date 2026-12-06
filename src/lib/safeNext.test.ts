@@ -35,6 +35,10 @@ describe("safeNext utility", () => {
       expect(isValidNext("/jobs/VIP-HOST-2026")).toBe(true);
     });
 
+    it("accepts worker application and invitation destinations", () => {
+      for (const path of ["/applications", "/applications/123", "/invitations", "/invitations/123", "/jobs/123/apply"]) expect(isValidNext(path)).toBe(true);
+    });
+
     it("rejects open redirects, protocol relative URLs and absolute domains", () => {
       expect(isValidNext("https://evil.com/jobs/123")).toBe(false);
       expect(isValidNext("http://evil.com")).toBe(false);
@@ -44,7 +48,7 @@ describe("safeNext utility", () => {
 
     it("rejects path traversal and unauthorized subroutes", () => {
       expect(isValidNext("/jobs/../admin")).toBe(false);
-      expect(isValidNext("/jobs/123/apply")).toBe(false);
+      expect(isValidNext("/jobs/123/apply/edit")).toBe(false);
       expect(isValidNext("/jobs/123/edit")).toBe(false);
       expect(isValidNext("/jobs/")).toBe(false);
       expect(isValidNext("/jobs")).toBe(false);

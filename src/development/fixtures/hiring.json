@@ -1,0 +1,971 @@
+{
+  "open_job": [
+    {
+      "response_id": "951a1e52-5237-46b2-ab24-50d10a608e20",
+      "attachment_id": "8576f180-8fa7-4dc3-af8e-377912fd8c20",
+      "version_id": "0da4f5b2-5777-44ba-a62b-ccebdea62c42",
+      "version_number": 1,
+      "row_version": 1,
+      "status": "draft",
+      "is_required": true,
+      "blueprint": {
+        "title_en": "Riyadh Expo overnight shift",
+        "title_ar": "المناوبة الليلية لمعرض الرياض",
+        "instructions_en": "Confirm your availability for the 12 December overnight call and tell us how you will arrive.",
+        "instructions_ar": "أكد تفرغك للمناوبة الليلية يوم 12 ديسمبر وحدد وسيلة وصولك.",
+        "questions": [
+          {
+            "source_template_version_id": "928f52e8-ff48-4f7f-a8a4-438e59de90c1",
+            "help_en": null,
+            "help_ar": null,
+            "is_sensitive": false,
+            "is_required": true,
+            "section_title_en": "Overnight shift",
+            "section_title_ar": "المناوبة الليلية",
+            "visibility_group": null,
+            "question_key": "38ecc9ae-3028-4c9c-a393-382571701583",
+            "question_type": "boolean",
+            "text_en": "Can you work the overnight shift?",
+            "text_ar": "هل يمكنك العمل في المناوبة الليلية؟",
+            "validation_rules": {
+              "min_length": null,
+              "max_length": null,
+              "minimum": null,
+              "maximum": null,
+              "min_items": null,
+              "max_items": null
+            },
+            "options": []
+          },
+          {
+            "source_template_version_id": "4bca55cb-e99e-43e3-a0c8-9a46fb3708e4",
+            "help_en": null,
+            "help_ar": null,
+            "is_sensitive": false,
+            "is_required": true,
+            "section_title_en": "Overnight shift",
+            "section_title_ar": "المناوبة الليلية",
+            "visibility_group": null,
+            "question_key": "f0f6d61c-a552-4bfb-ab39-2fd39ea4e010",
+            "question_type": "date",
+            "text_en": "What is the earliest date you can be on site?",
+            "text_ar": "ما أقرب تاريخ يمكنك فيه الحضور إلى الموقع؟",
+            "validation_rules": {
+              "min_length": null,
+              "max_length": null,
+              "minimum": null,
+              "maximum": null,
+              "min_items": null,
+              "max_items": null
+            },
+            "options": []
+          },
+          {
+            "source_template_version_id": "5d325ac2-d915-4534-a3fc-330b2e757311",
+            "help_en": null,
+            "help_ar": null,
+            "is_sensitive": false,
+            "is_required": true,
+            "section_title_en": "Overnight shift",
+            "section_title_ar": "المناوبة الليلية",
+            "visibility_group": null,
+            "question_key": "b8e8c27c-9ed3-4271-ae54-54592d5535ac",
+            "question_type": "single_select",
+            "text_en": "How will you get to the venue?",
+            "text_ar": "كيف ستصل إلى موقع الفعالية؟",
+            "options": [
+              {
+                "language_id": null,
+                "country_id": null,
+                "taxonomy_credential_id": null,
+                "option_key": "963f4f76-27a2-4c84-a41a-8566f3d03ef4",
+                "value_code": "crew_shuttle",
+                "label_en": "Crew shuttle",
+                "label_ar": "حافلة الطاقم"
+              },
+              {
+                "language_id": null,
+                "country_id": null,
+                "taxonomy_credential_id": null,
+                "option_key": "2a8cc937-32a4-47d7-ab42-a078df7015b0",
+                "value_code": "own_transport",
+                "label_en": "Own transport",
+                "label_ar": "وسيلة نقل خاصة"
+              },
+              {
+                "language_id": null,
+                "country_id": null,
+                "taxonomy_credential_id": null,
+                "option_key": "30244d3b-d1a0-4098-a705-b52c941deee3",
+                "value_code": "taxi",
+                "label_en": "Taxi",
+                "label_ar": "سيارة أجرة"
+              }
+            ],
+            "validation_rules": {
+              "min_length": null,
+              "max_length": null,
+              "minimum": null,
+              "maximum": null,
+              "min_items": null,
+              "max_items": null
+            }
+          },
+          {
+            "source_template_version_id": null,
+            "help_en": "Use the station name on your call sheet.",
+            "help_ar": "اكتب اسم المحطة الوارد في جدول الحضور.",
+            "is_sensitive": false,
+            "is_required": true,
+            "section_title_en": "Overnight shift",
+            "section_title_ar": "المناوبة الليلية",
+            "visibility_group": "854be408-1d68-4b99-aa5a-429df5a4ff7b",
+            "question_key": "9ae6f409-f421-41dc-aac0-de6b1144bcc6",
+            "question_type": "short_text",
+            "text_en": "Which crew shuttle stop will you use?",
+            "text_ar": "من أي محطة ستستقل حافلة الطاقم؟",
+            "validation_rules": {
+              "min_length": null,
+              "max_length": 100,
+              "minimum": null,
+              "maximum": null,
+              "min_items": null,
+              "max_items": null
+            },
+            "options": []
+          }
+        ],
+        "groups": [
+          {
+            "key": "854be408-1d68-4b99-aa5a-429df5a4ff7b",
+            "match_mode": "all",
+            "conditions": [
+              {
+                "option_key": null,
+                "comparison_value": true,
+                "source_key": "38ecc9ae-3028-4c9c-a393-382571701583",
+                "operator": "equals"
+              },
+              {
+                "option_key": "963f4f76-27a2-4c84-a41a-8566f3d03ef4",
+                "comparison_value": null,
+                "source_key": "b8e8c27c-9ed3-4271-ae54-54592d5535ac",
+                "operator": "selected"
+              }
+            ]
+          },
+          {
+            "key": "a6828afd-5fe4-4a1c-a6ab-80f3f89549b7",
+            "match_mode": "all",
+            "conditions": [
+              {
+                "option_key": null,
+                "comparison_value": true,
+                "source_key": "38ecc9ae-3028-4c9c-a393-382571701583",
+                "operator": "equals"
+              }
+            ]
+          },
+          {
+            "key": "af0826ac-132d-4bdb-af4c-9c0e24214823",
+            "match_mode": "all",
+            "conditions": [
+              {
+                "option_key": null,
+                "comparison_value": "2026-12-11",
+                "source_key": "f0f6d61c-a552-4bfb-ab39-2fd39ea4e010",
+                "operator": "lte"
+              }
+            ]
+          }
+        ],
+        "eligibility": [
+          {
+            "group": "a6828afd-5fe4-4a1c-a6ab-80f3f89549b7",
+            "is_strict": true,
+            "failure_message_en": "This shift requires overnight availability.",
+            "failure_message_ar": "تتطلب هذه المناوبة التفرغ للعمل ليلاً."
+          },
+          {
+            "group": "af0826ac-132d-4bdb-af4c-9c0e24214823",
+            "is_strict": false,
+            "failure_message_en": "The crew would prefer you on site for the 11 December briefing.",
+            "failure_message_ar": "يفضل الطاقم حضورك إلى الموقع لاجتماع 11 ديسمبر."
+          }
+        ]
+      },
+      "answers": {},
+      "eligibility_feedback": [
+        {
+          "group": "a6828afd-5fe4-4a1c-a6ab-80f3f89549b7",
+          "is_strict": true,
+          "failure_message_en": "This shift requires overnight availability.",
+          "failure_message_ar": "تتطلب هذه المناوبة التفرغ للعمل ليلاً."
+        },
+        {
+          "group": "af0826ac-132d-4bdb-af4c-9c0e24214823",
+          "is_strict": false,
+          "failure_message_en": "The crew would prefer you on site for the 11 December briefing.",
+          "failure_message_ar": "يفضل الطاقم حضورك إلى الموقع لاجتماع 11 ديسمبر."
+        }
+      ],
+      "files": {}
+    },
+    {
+      "response_id": "0f29818a-2e5a-41a8-a3a3-2c2b58bfd51c",
+      "attachment_id": "1c4cd01f-5f42-4967-a064-5ed97f21fb7b",
+      "version_id": "eab42b1a-e2f3-4029-a8c2-cdbc6cc70e8f",
+      "version_number": 1,
+      "row_version": 1,
+      "status": "draft",
+      "is_required": false,
+      "blueprint": {
+        "title_en": "Live audio experience",
+        "title_ar": "خبرة الصوت المباشر",
+        "instructions_en": "Tell us about the live shows you have worked on. Supporting files are optional.",
+        "instructions_ar": "أخبرنا عن خبرتك في العروض المباشرة. إرفاق المستندات اختياري.",
+        "questions": [
+          {
+            "source_template_version_id": "d3b416e6-bbf9-4456-a5b7-551b7dc035f3",
+            "help_en": null,
+            "help_ar": null,
+            "is_sensitive": false,
+            "is_required": true,
+            "section_title_en": "Production experience",
+            "section_title_ar": "الخبرة في الإنتاج",
+            "visibility_group": null,
+            "question_key": "59712d81-7e4f-4916-a4a2-8c43ed9ab1fd",
+            "question_type": "integer",
+            "text_en": "How many live shows have you mixed?",
+            "text_ar": "كم عرضاً مباشراً توليت مزج الصوت فيه؟",
+            "validation_rules": {
+              "min_length": null,
+              "max_length": null,
+              "minimum": 0,
+              "maximum": 5000,
+              "min_items": null,
+              "max_items": null
+            },
+            "options": []
+          },
+          {
+            "source_template_version_id": "a71547fb-4357-49d0-a92a-5a034a1d251a",
+            "help_en": null,
+            "help_ar": null,
+            "is_sensitive": false,
+            "is_required": false,
+            "section_title_en": "Production experience",
+            "section_title_ar": "الخبرة في الإنتاج",
+            "visibility_group": null,
+            "question_key": "3c0bfd68-df84-4f66-a1e0-59cb357b7f43",
+            "question_type": "multi_select",
+            "text_en": "Which mixing consoles have you operated?",
+            "text_ar": "ما وحدات مزج الصوت التي استخدمتها؟",
+            "validation_rules": {
+              "min_length": null,
+              "max_length": null,
+              "minimum": null,
+              "maximum": null,
+              "min_items": 1,
+              "max_items": 3
+            },
+            "options": [
+              {
+                "language_id": null,
+                "country_id": null,
+                "taxonomy_credential_id": null,
+                "option_key": "7408949c-8f7e-4828-a8a7-3266b9b7d336",
+                "value_code": "yamaha_cl5",
+                "label_en": "Yamaha CL5",
+                "label_ar": "ياماها CL5"
+              },
+              {
+                "language_id": null,
+                "country_id": null,
+                "taxonomy_credential_id": null,
+                "option_key": "2a02113a-9c24-4303-aa81-567f2f4ec703",
+                "value_code": "digico_sd12",
+                "label_en": "DiGiCo SD12",
+                "label_ar": "ديجيكو SD12"
+              },
+              {
+                "language_id": null,
+                "country_id": null,
+                "taxonomy_credential_id": null,
+                "option_key": "045be3df-ed26-4722-a1d6-1b97504d6ff2",
+                "value_code": "avid_s6l",
+                "label_en": "Avid S6L",
+                "label_ar": "أفيد S6L"
+              }
+            ]
+          },
+          {
+            "source_template_version_id": "fb706551-a710-41c9-a5f4-688c5dfd47f1",
+            "help_en": null,
+            "help_ar": null,
+            "is_sensitive": false,
+            "is_required": true,
+            "section_title_en": "Production experience",
+            "section_title_ar": "الخبرة في الإنتاج",
+            "visibility_group": "6a203fe5-5fa1-4b0a-a247-13f98f63aa6e",
+            "question_key": "842cff8b-9e86-4312-ad7d-233f74bf9107",
+            "question_type": "paragraph",
+            "text_en": "Describe one live show you mixed.",
+            "text_ar": "صِف عرضاً مباشراً توليت مزج الصوت فيه.",
+            "validation_rules": {
+              "min_length": null,
+              "max_length": 700,
+              "minimum": null,
+              "maximum": null,
+              "min_items": null,
+              "max_items": null
+            },
+            "options": []
+          },
+          {
+            "source_template_version_id": null,
+            "help_en": null,
+            "help_ar": null,
+            "is_sensitive": false,
+            "is_required": false,
+            "section_title_en": "Production experience",
+            "section_title_ar": "الخبرة في الإنتاج",
+            "visibility_group": "6a203fe5-5fa1-4b0a-a247-13f98f63aa6e",
+            "question_key": "aeea8b1a-6b90-4dc6-ab21-3fff2c2b82cc",
+            "question_type": "decimal",
+            "text_en": "How many hours was your longest continuous live mix?",
+            "text_ar": "كم ساعة استمرت أطول جلسة مزج مباشر متواصلة لك؟",
+            "validation_rules": {
+              "min_length": null,
+              "max_length": null,
+              "minimum": 0.25,
+              "maximum": 24,
+              "min_items": null,
+              "max_items": null
+            },
+            "options": []
+          },
+          {
+            "source_template_version_id": null,
+            "help_en": null,
+            "help_ar": null,
+            "is_sensitive": false,
+            "is_required": false,
+            "section_title_en": "Production experience",
+            "section_title_ar": "الخبرة في الإنتاج",
+            "visibility_group": null,
+            "question_key": "ee0e422a-c0ed-4149-ab10-d398e44eaae7",
+            "question_type": "file",
+            "text_en": "Attach a training certificate or a show credit.",
+            "text_ar": "أرفق شهادة تدريب أو مستنداً يثبت مشاركتك في عرض.",
+            "validation_rules": {
+              "min_length": null,
+              "max_length": null,
+              "minimum": null,
+              "maximum": null,
+              "min_items": null,
+              "max_items": 2
+            },
+            "options": []
+          }
+        ],
+        "groups": [
+          {
+            "key": "6a203fe5-5fa1-4b0a-a247-13f98f63aa6e",
+            "match_mode": "all",
+            "conditions": [
+              {
+                "option_key": null,
+                "comparison_value": 0,
+                "source_key": "59712d81-7e4f-4916-a4a2-8c43ed9ab1fd",
+                "operator": "gt"
+              }
+            ]
+          }
+        ],
+        "eligibility": []
+      },
+      "answers": {},
+      "eligibility_feedback": [],
+      "files": {}
+    }
+  ],
+  "my_applications": [
+    {
+      "id": "fbbf1e7e-638f-423c-ae1f-52c17ad41758",
+      "job_opportunity_id": "11c9e952-10cb-4145-aa1a-81656d023ac4",
+      "title_en": "Riyadh Expo overnight sound crew",
+      "title_ar": "طاقم الصوت الليلي لمعرض الرياض",
+      "role_name_en": "Sound Technician",
+      "role_name_ar": "فني صوت",
+      "status": "submitted",
+      "submitted_at": "2026-11-30T10:20:00Z",
+      "row_version": 2
+    },
+    {
+      "id": "cf392aea-4fe4-4c37-b181-000000000023",
+      "job_opportunity_id": "71bb5603-ea80-4be9-81dd-000000000020",
+      "title_en": "Expo opening sound check",
+      "title_ar": "فحص صوت افتتاح المعرض",
+      "role_name_en": "Sound Technician",
+      "role_name_ar": "فني صوت",
+      "status": "selected",
+      "submitted_at": "2026-11-28T14:00:00Z",
+      "row_version": 7
+    },
+    {
+      "id": "cf392aea-4fe4-4c37-b181-000000000024",
+      "job_opportunity_id": "cf392aea-4fe4-4c37-b181-000000000013",
+      "title_en": "Hall C rehearsal crew",
+      "title_ar": "طاقم بروفات القاعة ج",
+      "role_name_en": "Sound Technician",
+      "role_name_ar": "فني صوت",
+      "status": "not_selected",
+      "submitted_at": "2026-11-25T10:00:00Z",
+      "row_version": 3
+    }
+  ],
+  "inbox": [
+    {
+      "id": "cf392aea-4fe4-4c37-b181-000000000001",
+      "job_opportunity_id": "11c9e952-10cb-4145-aa1a-81656d023ac4",
+      "title_en": "Riyadh Expo overnight sound crew",
+      "title_ar": "طاقم الصوت الليلي لمعرض الرياض",
+      "worker_profile_id": "49ac3c32-d76e-4327-a5e1-000000000001",
+      "status": "pending",
+      "invited_at": "2026-11-30T08:00:00Z",
+      "responded_at": null,
+      "row_version": 1
+    },
+    {
+      "id": "cf392aea-4fe4-4c37-b181-000000000002",
+      "job_opportunity_id": "71bb5603-ea80-4be9-81dd-000000000020",
+      "title_en": "Expo opening sound check",
+      "title_ar": "فحص صوت افتتاح المعرض",
+      "worker_profile_id": "49ac3c32-d76e-4327-a5e1-000000000001",
+      "status": "pending",
+      "invited_at": "2026-11-29T09:00:00Z",
+      "responded_at": null,
+      "row_version": 1
+    },
+    {
+      "id": "cf392aea-4fe4-4c37-b181-000000000003",
+      "job_opportunity_id": "cf392aea-4fe4-4c37-b181-000000000013",
+      "title_en": "Hall C rehearsal crew",
+      "title_ar": "طاقم بروفات القاعة ج",
+      "worker_profile_id": "49ac3c32-d76e-4327-a5e1-000000000001",
+      "status": "declined",
+      "invited_at": "2026-11-28T09:00:00Z",
+      "responded_at": "2026-11-28T12:30:00Z",
+      "row_version": 2
+    }
+  ],
+  "selected_single_period": {
+    "id": "cf392aea-4fe4-4c37-b181-000000000023",
+    "job_opportunity_id": "71bb5603-ea80-4be9-81dd-000000000020",
+    "title_en": "Expo opening sound check",
+    "title_ar": "فحص صوت افتتاح المعرض",
+    "role_name_en": "Sound Technician",
+    "role_name_ar": "فني صوت",
+    "status": "selected",
+    "submitted_at": "2026-11-28T14:00:00Z",
+    "row_version": 7,
+    "timezone": "Asia/Riyadh",
+    "selected_periods": [
+      {
+        "occurrence_id": null,
+        "shift_name_en": null,
+        "shift_name_ar": null,
+        "starts_at": "2027-01-20T07:00:00+03:00",
+        "ends_at": "2027-01-20T12:00:00+03:00"
+      }
+    ]
+  },
+  "applicant_queue": [
+    {
+      "id": "fbbf1e7e-638f-423c-ae1f-52c17ad41758",
+      "job_opportunity_id": "11c9e952-10cb-4145-aa1a-81656d023ac4",
+      "title_en": "Riyadh Expo overnight sound crew",
+      "title_ar": "طاقم الصوت الليلي لمعرض الرياض",
+      "role_name_en": "Sound Technician",
+      "role_name_ar": "فني صوت",
+      "status": "submitted",
+      "submitted_at": "2026-11-30T10:20:00Z",
+      "row_version": 2,
+      "worker_profile_id": "49ac3c32-d76e-4327-a5e1-000000000001",
+      "full_name_en": "Noura Alharbi",
+      "full_name_ar": "نورة الحربي",
+      "profile_approved": false,
+      "role_approved": true,
+      "profile_status": "under_review",
+      "role_status": "approved",
+      "approval_display_status": "Profile Approval Pending",
+      "profile_review_request_id": "aa14b260-216d-44a7-9108-000000000033",
+      "role_review_request_id": null,
+      "worker_role_preference_id": "aa14b260-216d-44a7-9108-000000000031",
+      "experience_years": "3.5",
+      "internal_notes": null,
+      "reserve_priority": null
+    },
+    {
+      "id": "aa14b260-216d-44a7-9108-000000000002",
+      "job_opportunity_id": "11c9e952-10cb-4145-aa1a-81656d023ac4",
+      "title_en": "Riyadh Expo overnight sound crew",
+      "title_ar": "طاقم الصوت الليلي لمعرض الرياض",
+      "role_name_en": "Sound Technician",
+      "role_name_ar": "فني صوت",
+      "status": "submitted",
+      "submitted_at": "2026-11-30T10:21:00Z",
+      "row_version": 2,
+      "worker_profile_id": "cf392aea-4fe4-4c37-b181-000000000051",
+      "full_name_en": "Omar Alqahtani",
+      "full_name_ar": "عمر القحطاني",
+      "profile_approved": true,
+      "role_approved": true,
+      "profile_status": "approved",
+      "role_status": "approved",
+      "approval_display_status": "Approved",
+      "profile_review_request_id": null,
+      "role_review_request_id": null,
+      "worker_role_preference_id": "aa14b260-216d-44a7-9108-000000000032",
+      "experience_years": "4.0",
+      "internal_notes": null,
+      "reserve_priority": null
+    },
+    {
+      "id": "aa14b260-216d-44a7-9108-000000000003",
+      "job_opportunity_id": "11c9e952-10cb-4145-aa1a-81656d023ac4",
+      "title_en": "Riyadh Expo overnight sound crew",
+      "title_ar": "طاقم الصوت الليلي لمعرض الرياض",
+      "role_name_en": "Sound Technician",
+      "role_name_ar": "فني صوت",
+      "status": "submitted",
+      "submitted_at": "2026-11-30T10:22:00Z",
+      "row_version": 2,
+      "worker_profile_id": "cf392aea-4fe4-4c37-b181-000000000052",
+      "full_name_en": "Sara Alotaibi",
+      "full_name_ar": "سارة العتيبي",
+      "profile_approved": true,
+      "role_approved": true,
+      "profile_status": "approved",
+      "role_status": "approved",
+      "approval_display_status": "Approved",
+      "profile_review_request_id": null,
+      "role_review_request_id": null,
+      "worker_role_preference_id": "aa14b260-216d-44a7-9108-000000000034",
+      "experience_years": "2.0",
+      "internal_notes": null,
+      "reserve_priority": null
+    }
+  ],
+  "single_offer": {
+    "id": "cf392aea-4fe4-4c37-b181-000000000023",
+    "job_opportunity_id": "71bb5603-ea80-4be9-81dd-000000000020",
+    "title_en": "Expo opening sound check",
+    "title_ar": "فحص صوت افتتاح المعرض",
+    "role_name_en": "Sound Technician",
+    "role_name_ar": "فني صوت",
+    "status": "awaiting_confirmation",
+    "submitted_at": "2026-11-28T14:00:00Z",
+    "row_version": 3,
+    "worker_profile_id": "49ac3c32-d76e-4327-a5e1-000000000001",
+    "full_name_en": "Noura Alharbi",
+    "full_name_ar": "نورة الحربي",
+    "profile_approved": true,
+    "role_approved": true,
+    "profile_status": "approved",
+    "role_status": "approved",
+    "approval_display_status": "Approved",
+    "profile_review_request_id": null,
+    "role_review_request_id": null,
+    "worker_role_preference_id": "aa14b260-216d-44a7-9108-000000000031",
+    "experience_years": "3.5",
+    "internal_notes": null,
+    "reserve_priority": null
+  },
+  "workflow_options": {
+    "application_statuses": [
+      {
+        "code": "submitted",
+        "name_en": "Submitted",
+        "name_ar": "مقدم"
+      },
+      {
+        "code": "under_review",
+        "name_en": "Under review",
+        "name_ar": "قيد المراجعة"
+      },
+      {
+        "code": "shortlisted",
+        "name_en": "Shortlisted",
+        "name_ar": "القائمة المختصرة"
+      },
+      {
+        "code": "reserve",
+        "name_en": "Reserve",
+        "name_ar": "الاحتياط"
+      },
+      {
+        "code": "awaiting_confirmation",
+        "name_en": "Awaiting confirmation",
+        "name_ar": "بانتظار التأكيد"
+      },
+      {
+        "code": "selected",
+        "name_en": "Selected",
+        "name_ar": "تم الاختيار"
+      },
+      {
+        "code": "not_selected",
+        "name_en": "Not selected",
+        "name_ar": "لم يتم الاختيار"
+      },
+      {
+        "code": "withdrawn",
+        "name_en": "Withdrawn",
+        "name_ar": "تم السحب"
+      },
+      {
+        "code": "cancelled",
+        "name_en": "Cancelled",
+        "name_ar": "ملغى"
+      }
+    ],
+    "review_statuses": [
+      {
+        "code": "under_review",
+        "name_en": "Under review",
+        "name_ar": "قيد المراجعة"
+      },
+      {
+        "code": "shortlisted",
+        "name_en": "Shortlisted",
+        "name_ar": "القائمة المختصرة"
+      },
+      {
+        "code": "reserve",
+        "name_en": "Reserve",
+        "name_ar": "الاحتياط"
+      },
+      {
+        "code": "not_selected",
+        "name_en": "Not selected",
+        "name_ar": "لم يتم الاختيار"
+      }
+    ],
+    "contact_methods": [
+      {
+        "code": "phone_call",
+        "name_en": "Phone call",
+        "name_ar": "مكالمة هاتفية"
+      },
+      {
+        "code": "video_call",
+        "name_en": "Video call",
+        "name_ar": "مكالمة مرئية"
+      }
+    ],
+    "confirmation_outcomes": [
+      {
+        "code": "accepted",
+        "name_en": "Accepted",
+        "name_ar": "مقبول"
+      },
+      {
+        "code": "declined",
+        "name_en": "Declined",
+        "name_ar": "مرفوض"
+      }
+    ]
+  },
+  "staffing_before": {
+    "schedule_mode": "shift_based",
+    "timezone": "Asia/Riyadh",
+    "required_slots": 3,
+    "assigned_slots": 0,
+    "pending_slots": 0,
+    "available_slots": 3,
+    "distinct_assigned_workers": 0,
+    "occurrences": [
+      {
+        "job_shift_occurrence_id": "cf392aea-4fe4-4c37-b181-000000000070",
+        "shift_name_en": "Night mixing",
+        "shift_name_ar": "المزج الليلي",
+        "starts_at": "2027-01-20T21:00:00+03:00",
+        "ends_at": "2027-01-21T03:00:00+03:00",
+        "status": "scheduled",
+        "headcount_required": 1,
+        "assigned_count": 0,
+        "pending_count": 0,
+        "available_count": 1,
+        "coverage_label": "Unstaffed"
+      },
+      {
+        "job_shift_occurrence_id": "cf392aea-4fe4-4c37-b181-000000000071",
+        "shift_name_en": "Night mixing",
+        "shift_name_ar": "المزج الليلي",
+        "starts_at": "2027-01-21T21:00:00+03:00",
+        "ends_at": "2027-01-22T03:00:00+03:00",
+        "status": "scheduled",
+        "headcount_required": 1,
+        "assigned_count": 0,
+        "pending_count": 0,
+        "available_count": 1,
+        "coverage_label": "Unstaffed"
+      },
+      {
+        "job_shift_occurrence_id": "aa14b260-216d-44a7-9108-000000000073",
+        "shift_name_en": "Night mixing",
+        "shift_name_ar": "المزج الليلي",
+        "starts_at": "2027-01-22T21:00:00+03:00",
+        "ends_at": "2027-01-23T03:00:00+03:00",
+        "status": "scheduled",
+        "headcount_required": 1,
+        "assigned_count": 0,
+        "pending_count": 0,
+        "available_count": 1,
+        "coverage_label": "Unstaffed"
+      }
+    ]
+  },
+  "single_capacity": {
+    "schedule_mode": "single_period",
+    "timezone": "Asia/Riyadh",
+    "required_slots": 1,
+    "assigned_slots": 0,
+    "pending_slots": 0,
+    "available_slots": 1,
+    "distinct_assigned_workers": 0,
+    "occurrences": []
+  },
+  "find_candidates": [
+    {
+      "worker_profile_id": "49ac3c32-d76e-4327-a5e1-000000000001",
+      "full_name_en": "Noura Alharbi",
+      "full_name_ar": "نورة الحربي"
+    },
+    {
+      "worker_profile_id": "cf392aea-4fe4-4c37-b181-000000000051",
+      "full_name_en": "Omar Alqahtani",
+      "full_name_ar": "عمر القحطاني"
+    },
+    {
+      "worker_profile_id": "cf392aea-4fe4-4c37-b181-000000000052",
+      "full_name_en": "Sara Alotaibi",
+      "full_name_ar": "سارة العتيبي"
+    }
+  ],
+  "submitted_questionnaire": [
+    {
+      "response_id": "951a1e52-5237-46b2-ab24-50d10a608e20",
+      "attachment_id": "8576f180-8fa7-4dc3-af8e-377912fd8c20",
+      "version_id": "0da4f5b2-5777-44ba-a62b-ccebdea62c42",
+      "version_number": 1,
+      "row_version": 7,
+      "status": "submitted",
+      "is_required": true,
+      "blueprint": {
+        "title_en": "Riyadh Expo overnight shift",
+        "title_ar": "المناوبة الليلية لمعرض الرياض",
+        "instructions_en": "Confirm your availability for the 12 December overnight call and tell us how you will arrive.",
+        "instructions_ar": "أكد تفرغك للمناوبة الليلية يوم 12 ديسمبر وحدد وسيلة وصولك.",
+        "questions": [
+          {
+            "source_template_version_id": "928f52e8-ff48-4f7f-a8a4-438e59de90c1",
+            "help_en": null,
+            "help_ar": null,
+            "is_sensitive": false,
+            "is_required": true,
+            "section_title_en": "Overnight shift",
+            "section_title_ar": "المناوبة الليلية",
+            "visibility_group": null,
+            "question_key": "38ecc9ae-3028-4c9c-a393-382571701583",
+            "question_type": "boolean",
+            "text_en": "Can you work the overnight shift?",
+            "text_ar": "هل يمكنك العمل في المناوبة الليلية؟",
+            "validation_rules": {
+              "min_length": null,
+              "max_length": null,
+              "minimum": null,
+              "maximum": null,
+              "min_items": null,
+              "max_items": null
+            },
+            "options": []
+          },
+          {
+            "source_template_version_id": "4bca55cb-e99e-43e3-a0c8-9a46fb3708e4",
+            "help_en": null,
+            "help_ar": null,
+            "is_sensitive": false,
+            "is_required": true,
+            "section_title_en": "Overnight shift",
+            "section_title_ar": "المناوبة الليلية",
+            "visibility_group": null,
+            "question_key": "f0f6d61c-a552-4bfb-ab39-2fd39ea4e010",
+            "question_type": "date",
+            "text_en": "What is the earliest date you can be on site?",
+            "text_ar": "ما أقرب تاريخ يمكنك فيه الحضور إلى الموقع؟",
+            "validation_rules": {
+              "min_length": null,
+              "max_length": null,
+              "minimum": null,
+              "maximum": null,
+              "min_items": null,
+              "max_items": null
+            },
+            "options": []
+          },
+          {
+            "source_template_version_id": "5d325ac2-d915-4534-a3fc-330b2e757311",
+            "help_en": null,
+            "help_ar": null,
+            "is_sensitive": false,
+            "is_required": true,
+            "section_title_en": "Overnight shift",
+            "section_title_ar": "المناوبة الليلية",
+            "visibility_group": null,
+            "question_key": "b8e8c27c-9ed3-4271-ae54-54592d5535ac",
+            "question_type": "single_select",
+            "text_en": "How will you get to the venue?",
+            "text_ar": "كيف ستصل إلى موقع الفعالية؟",
+            "options": [
+              {
+                "language_id": null,
+                "country_id": null,
+                "taxonomy_credential_id": null,
+                "option_key": "963f4f76-27a2-4c84-a41a-8566f3d03ef4",
+                "value_code": "crew_shuttle",
+                "label_en": "Crew shuttle",
+                "label_ar": "حافلة الطاقم"
+              },
+              {
+                "language_id": null,
+                "country_id": null,
+                "taxonomy_credential_id": null,
+                "option_key": "2a8cc937-32a4-47d7-ab42-a078df7015b0",
+                "value_code": "own_transport",
+                "label_en": "Own transport",
+                "label_ar": "وسيلة نقل خاصة"
+              },
+              {
+                "language_id": null,
+                "country_id": null,
+                "taxonomy_credential_id": null,
+                "option_key": "30244d3b-d1a0-4098-a705-b52c941deee3",
+                "value_code": "taxi",
+                "label_en": "Taxi",
+                "label_ar": "سيارة أجرة"
+              }
+            ],
+            "validation_rules": {
+              "min_length": null,
+              "max_length": null,
+              "minimum": null,
+              "maximum": null,
+              "min_items": null,
+              "max_items": null
+            }
+          },
+          {
+            "source_template_version_id": null,
+            "help_en": "Use the station name on your call sheet.",
+            "help_ar": "اكتب اسم المحطة الوارد في جدول الحضور.",
+            "is_sensitive": false,
+            "is_required": true,
+            "section_title_en": "Overnight shift",
+            "section_title_ar": "المناوبة الليلية",
+            "visibility_group": "854be408-1d68-4b99-aa5a-429df5a4ff7b",
+            "question_key": "9ae6f409-f421-41dc-aac0-de6b1144bcc6",
+            "question_type": "short_text",
+            "text_en": "Which crew shuttle stop will you use?",
+            "text_ar": "من أي محطة ستستقل حافلة الطاقم؟",
+            "validation_rules": {
+              "min_length": null,
+              "max_length": 100,
+              "minimum": null,
+              "maximum": null,
+              "min_items": null,
+              "max_items": null
+            },
+            "options": []
+          }
+        ],
+        "groups": [
+          {
+            "key": "854be408-1d68-4b99-aa5a-429df5a4ff7b",
+            "match_mode": "all",
+            "conditions": [
+              {
+                "option_key": null,
+                "comparison_value": true,
+                "source_key": "38ecc9ae-3028-4c9c-a393-382571701583",
+                "operator": "equals"
+              },
+              {
+                "option_key": "963f4f76-27a2-4c84-a41a-8566f3d03ef4",
+                "comparison_value": null,
+                "source_key": "b8e8c27c-9ed3-4271-ae54-54592d5535ac",
+                "operator": "selected"
+              }
+            ]
+          },
+          {
+            "key": "a6828afd-5fe4-4a1c-a6ab-80f3f89549b7",
+            "match_mode": "all",
+            "conditions": [
+              {
+                "option_key": null,
+                "comparison_value": true,
+                "source_key": "38ecc9ae-3028-4c9c-a393-382571701583",
+                "operator": "equals"
+              }
+            ]
+          },
+          {
+            "key": "af0826ac-132d-4bdb-af4c-9c0e24214823",
+            "match_mode": "all",
+            "conditions": [
+              {
+                "option_key": null,
+                "comparison_value": "2026-12-11",
+                "source_key": "f0f6d61c-a552-4bfb-ab39-2fd39ea4e010",
+                "operator": "lte"
+              }
+            ]
+          }
+        ],
+        "eligibility": [
+          {
+            "group": "a6828afd-5fe4-4a1c-a6ab-80f3f89549b7",
+            "is_strict": true,
+            "failure_message_en": "This shift requires overnight availability.",
+            "failure_message_ar": "تتطلب هذه المناوبة التفرغ للعمل ليلاً."
+          },
+          {
+            "group": "af0826ac-132d-4bdb-af4c-9c0e24214823",
+            "is_strict": false,
+            "failure_message_en": "The crew would prefer you on site for the 11 December briefing.",
+            "failure_message_ar": "يفضل الطاقم حضورك إلى الموقع لاجتماع 11 ديسمبر."
+          }
+        ]
+      },
+      "answers": {
+        "38ecc9ae-3028-4c9c-a393-382571701583": true,
+        "f0f6d61c-a552-4bfb-ab39-2fd39ea4e010": "2026-12-12",
+        "b8e8c27c-9ed3-4271-ae54-54592d5535ac": [
+          "2a8cc937-32a4-47d7-ab42-a078df7015b0"
+        ]
+      },
+      "eligibility_feedback": [
+        {
+          "group": "af0826ac-132d-4bdb-af4c-9c0e24214823",
+          "is_strict": false,
+          "failure_message_en": "The crew would prefer you on site for the 11 December briefing.",
+          "failure_message_ar": "يفضل الطاقم حضورك إلى الموقع لاجتماع 11 ديسمبر."
+        }
+      ],
+      "files": {}
+    }
+  ]
+}

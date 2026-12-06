@@ -1,3 +1,4 @@
+import { guestPreview } from "../app/guestPreview";
 /**
  * Safe redirect path validator and helper for job applications and worker review notifications.
  * Restricts next paths to local job and review detail pages.
@@ -10,15 +11,26 @@
  */
 
 const SAFE_NEXT_REGEX = /^\/(?:jobs|reviews)\/[A-Za-z0-9-]+$/;
-const publishingPath = /^\/admin\/events-jobs\?view=(?:jobs|events)&record=[a-zA-Z0-9-]+(?:&panel=(?:forms|history|changes|preview))?$/;
-export const PENDING_NEXT_STORAGE_KEY = "pending_next";
+const publishingPath =
+  /^\/admin\/events-jobs\?view=(?:jobs|events)&record=[a-zA-Z0-9-]+(?:&panel=(?:forms|history|changes|preview))?$/;
+export const PENDING_NEXT_STORAGE_KEY = guestPreview
+  ? "preview.pending_next"
+  : "pending_next";
 
 /**
  * Validates whether a given string is a safe return path for a job or worker review.
  */
 export function isValidNext(path: string | null | undefined): boolean {
   if (!path || typeof path !== "string") return false;
-  return SAFE_NEXT_REGEX.test(path.trim()) || publishingPath.test(path.trim());
+  return (
+    /^\/admin\/applications\?job=[A-Za-z0-9-]+&applicant=[A-Za-z0-9-]+&version=[1-9][0-9]*$/.test(
+      path.trim(),
+    ) ||
+    /^\/(?:applications|invitations)(?:\/[A-Za-z0-9-]+)?$/.test(path.trim()) ||
+    /^\/jobs\/[A-Za-z0-9-]+\/apply$/.test(path.trim()) ||
+    SAFE_NEXT_REGEX.test(path.trim()) ||
+    publishingPath.test(path.trim())
+  );
 }
 
 /**
@@ -34,7 +46,9 @@ export function getSafeNext(
   if (search instanceof URLSearchParams) {
     paramValue = search.get("next");
   } else if (typeof search === "string") {
-    const params = new URLSearchParams(search.startsWith("?") ? search : `?${search}`);
+    const params = new URLSearchParams(
+      search.startsWith("?") ? search : `?${search}`,
+    );
     paramValue = params.get("next");
   }
 
@@ -87,4 +101,11 @@ export function clearPendingNext(): void {
   } catch {
     /* ignore */
   }
+}
+
+export function consumeJobContinuation() {
+  const next = getSafeNext("");
+  return next && /^\/jobs\/[A-Za-z0-9-]+(?:\/apply)?$/.test(next)
+    ? consumePendingNext()
+    : null;
 }

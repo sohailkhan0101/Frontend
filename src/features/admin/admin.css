@@ -215,3 +215,17 @@ dialog:has(.tax-form[data-role-editor="true"]) { max-width:min(52rem, calc(100vw
 .overview-metrics strong, .overview-metrics dd { display: block; font-size: 1.6rem; margin: 8px 0 0; }
 .admin-staff .staff-table th:first-child { width: 42%; }
 .account-detail .staff-table th:first-child { width: 22%; }
+
+.admin-directory:has(.hiring-detail),
+.admin-directory:has(.admin-staff > .tax-detail) { overflow-y: auto; }
+.admin-main .hiring-detail { margin-block: 1rem; padding-block-end: 1rem; }
+.hiring-detail fieldset { min-inline-size: 0; }
+.hiring-detail > fieldset, .hiring-detail form { display: grid; gap: 1rem; }
+.hiring-detail label:not(:has(input[type=checkbox])) { display: grid; gap: .35rem; }
+.hiring-detail input:not([type=checkbox]), .hiring-detail textarea {
+  font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--field-radius); padding: .6rem .8rem; width: min(100%,34rem);
+}
+.hiring-detail input[type=checkbox] { margin-inline-end:.5rem; }
+.admin-staff .hiring-toolbar { flex-wrap: wrap; justify-content: flex-start; margin-block: .85rem; }
+.admin-staff nav button[aria-pressed=true] { color: var(--primary); font-weight: 700; }

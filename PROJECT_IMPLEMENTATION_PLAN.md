@@ -86,8 +86,8 @@ The module IDs are stable planning identifiers. Each module can be implemented i
 | M06 | Profile and role reviews | Phase 3 | Frontend implemented · live acceptance pending | Admin review queue, evidence, comparison, decisions. Depends on M02, M03, and review revision contracts. |
 | M07 | Event and job publishing | Phase 4 | Implemented; connected acceptance pending | Drafts, shifts, worker preview, publication, application intake and audit. |
 | M08 | Public opportunity discovery | Phase 4 | Implemented | Live public jobs, events, role-ranked browsing and worker eligibility. |
-| M09 | Worker applications and invitations | Phase 5 | Planned | Worker apply, invitations, tracking, withdrawal. Depends on M02, M06, M07, M08, and forms. |
-| M10 | Applicant review and selection | Phase 5 | Planned | Admin applicant review, proposals, confirmation, selection. Depends on M06, M07, and capacity-aware assignment contracts. |
+| M09 | Worker applications and invitations | Phase 5 | Implemented | Worker apply, invitations, tracking, withdrawal. Depends on M02, M06, M07, M08, and forms. |
+| M10 | Applicant review and selection | Phase 5 | Implemented | Admin applicant review, proposals, confirmation, selection. Depends on M06, M07, and capacity-aware assignment contracts. |
 | M11 | Assignments and event operations | Phase 6 | Planned | Worker schedule, event roster, revisions, releases, cancellations. Depends on M10 and dated occurrence rules. |
 | M12 | Private worker assessments | Phase 7 | Planned | Authorized ratings and history. Depends on M11 and rating permissions. |
 | M13 | External payment records | Phase 7 | Planned | Finance payment records, receipts, revisions, voids. Depends on M05, M11, and finance permissions. |
@@ -231,6 +231,8 @@ The jobs banner pairs a purple panel with a fine gold edge and layered wave line
 
 ### M09 · Worker applications and invitations
 
+**Frontend delivery.** My applications and Invitations share worker navigation. Notification links open worker-owned records after session restoration. Apply distinguishes a new job application, a resumable draft and a submitted record. Job questionnaires persist through the job form endpoints and reconcile version conflicts. Submission reads through to the worker receipt, including confirmed overnight periods. Withdrawal and invitation replies use their own record versions. The interactive preview starts at `/preview/invitations`.
+
 **Purpose.** Let an eligible worker answer job-specific questions, apply, track applications, withdraw when allowed, and respond to invitations.
 
 **Rules.** Eligibility requires a completed profile and the exact advertised role. Pending profile or role approval and requested corrections do not prevent application. A repeat application returns the existing application, including a withdrawn one. An invitation acceptance does not submit an application.
@@ -240,6 +242,8 @@ The jobs banner pairs a purple panel with a fine gold edge and layered wave line
 **Definition of done.** The UI explains missing profile or role prerequisites, preserves draft answers, displays application state and dates, handles closed/paused intake, and prevents duplicate submissions while allowing a valid retry after a recoverable error.
 
 ### M10 · Applicant review and selection
+
+**Frontend delivery.** Applicants & invitations opens a job-scoped workspace. Candidate search and invitations, applicant review and questionnaire evidence, and staffing and selection each use their respective permission. A reviewer can copy a job/application/version handoff for a selector. A revised offer needs fresh acceptance. Finalization uses the exact periods of the latest accepted revision. Selection, queue, confirmation and staffing reads are refreshed after decisions. The preview uses the same screens and shares sample decisions with the worker history. Connected backend acceptance is pending for both M09 and M10.
 
 **Purpose.** Give authorized staff the complete path from candidate discovery to final selection against dated capacity.
 

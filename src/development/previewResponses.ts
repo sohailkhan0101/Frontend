@@ -1,3 +1,4 @@
+import { previewHiring } from "./previewHiring";
 import type { AxiosRequestConfig } from "axios";
 import { ApiError } from "../api/client";
 import {
@@ -39,6 +40,45 @@ export async function previewResponse({
   params = {},
   data = {},
 }: AxiosRequestConfig) {
+  if (url === "/workers/me/forms/file-options")
+    return {
+      documents: [],
+      upload: {
+        allowed_mime_types: ["application/pdf", "image/jpeg", "image/png"],
+        max_size_bytes: 921600,
+      },
+    };
+  if (url.startsWith("/admin/form-responses/") && url.includes("/files/")) {
+    const response = await caches.open("matloob-preview-form-files");
+    const file = await response.match(url);
+    if (file) return file.blob();
+    throw new ApiError("file_unavailable", 404);
+  }
+  const hiring = previewHiring({ url, method, params, data });
+  if (hiring !== undefined) {
+    if (
+      data instanceof FormData &&
+      data.get("file") instanceof File &&
+      hiring &&
+      "files" in hiring
+    ) {
+      const file = data.get("file") as File,
+        response =
+          hiring as import("../features/reviews/workerRole").RoleResponse;
+      const ids = response.answers[url.split("/")[8]];
+      if (Array.isArray(ids) && ids.length) {
+        const cache = await caches.open("matloob-preview-form-files");
+        await cache.put(
+          "/admin/form-responses/" +
+            response.response_id +
+            "/files/" +
+            ids[ids.length - 1],
+          new Response(file, { headers: { "Content-Type": file.type } }),
+        );
+      }
+    }
+    return hiring;
+  }
   const page = Number(params.page || 1),
     size = Number(params.page_size || 20);
   function paged<T>(rows: T[]) {
@@ -91,7 +131,7 @@ export async function previewResponse({
         })),
       ),
     };
-  if (url === "/admin/jobs") return paged([job]);
+  if (url === "/admin/jobs") return paged([...discoverySamples, job]);
   if (url.endsWith("/applications"))
     return paged([
       {

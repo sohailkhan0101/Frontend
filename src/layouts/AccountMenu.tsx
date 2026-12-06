@@ -87,6 +87,7 @@ export function AccountMenu({ preview }: { preview: boolean }) {
       </button>
       {open && (
         <div className="worker-account-list">
+          <Link to="/applications">{locale==="ar"?"طلباتي":"My applications"}</Link>
           <Link to={preview ? "/profile" : "/profile"}>
             <UserRound />
             {t("myProfile")}

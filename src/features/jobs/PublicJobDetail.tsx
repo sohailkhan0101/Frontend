@@ -57,20 +57,36 @@ function ApplyDialog({
           <ReadState error={check.error} retry={check.refetch} />
         ) : (
           <div className="discovery-stack">
-            <strong>
-              {result.application_id
-                ? say(
-                    "You already have an application for this job.",
-                    "لديك طلب سابق لهذه الوظيفة.",
-                  )
-                : result.can_apply
-                  ? say("You’re eligible to apply.", "أنت مؤهل للتقديم.")
-                  : say("You can’t apply yet.", "لا يمكنك التقديم حالياً.")}
-            </strong>
+            {result.code === "already_applied" && result.application_id ? (
+              <Link
+                className="button button-primary"
+                to={"/applications/" + result.application_id}
+              >
+                {say("View application", "عرض الطلب")}
+              </Link>
+            ) : (
+              result.code === "eligible" &&
+              result.can_apply && (
+                <Link
+                  className="button button-primary"
+                  state={{ origin: source }}
+                  to={"/jobs/" + id + "/apply"}
+                >
+                  {result.application_id
+                    ? say("Continue application", "متابعة الطلب")
+                    : say("Start application", "بدء الطلب")}
+                </Link>
+              )
+            )}
             <p>{result.message}</p>
             {result.code === "job_role_required" && (
               <Link
                 to="/profile/reviews"
+                onClick={() =>
+                  getSafeNext(
+                    "?next=" + encodeURIComponent("/jobs/" + id + "/apply"),
+                  )
+                }
                 state={{
                   addRole: result.taxonomy_role_id === role.id ? role : null,
                 }}
@@ -79,7 +95,14 @@ function ApplyDialog({
               </Link>
             )}
             {result.code === "profile_incomplete" && (
-              <Link to="/start">
+              <Link
+                to="/start"
+                onClick={() =>
+                  getSafeNext(
+                    "?next=" + encodeURIComponent("/jobs/" + id + "/apply"),
+                  )
+                }
+              >
                 {say("Complete your profile", "أكمل ملفك الشخصي")}
               </Link>
             )}
@@ -181,6 +204,18 @@ function Job({
     queryFn: ({ signal }) => discoveryApi.job(id, signal),
   });
   const job = sample ?? query.data;
+  const viewerSession = useSession();
+  const closedCheck = useQuery({
+    ...discoveryQuery,
+    queryKey: ["job-eligibility", session.generation(), id],
+    enabled:
+      !sample &&
+      !!job &&
+      !job.applications_are_open &&
+      (viewerSession.kind === "access" ||
+        (guestPreview && source.startsWith("/jobs-signed-in"))),
+    queryFn: ({ signal }) => discoveryApi.eligibility(id, signal),
+  });
   const back = (
     <Link className="job-back-link" to={source} state={location.state?.parent}>
       <ArrowLeft size={16} />
@@ -193,6 +228,7 @@ function Job({
     return (
       <div className="discovery-events">
         {back}
+        <Link to="/applications">{say("My applications", "طلباتي")}</Link>
         <ReadState error={query.error} retry={query.refetch} />
       </div>
     );
@@ -491,11 +527,17 @@ function Job({
               </div>
             )}
             <Button
-              disabled={readOnly || !job.applications_are_open}
+              disabled={
+                readOnly ||
+                (!job.applications_are_open &&
+                  !closedCheck.data?.application_id)
+              }
               onClick={() => setApply(true)}
             >
               <Send size={17} />
-              {t("applyNow")}
+              {!job.applications_are_open && closedCheck.data?.application_id
+                ? say("View application", "عرض الطلب")
+                : t("applyNow")}
             </Button>
             <Button
               variant="secondary"
@@ -559,14 +601,16 @@ function Job({
           <Link to="/jobs">{say("Find Jobs", "البحث عن وظائف")}</Link>
         </Dialog>
       )}
-      {apply && !sample && job.applications_are_open && (
-        <ApplyDialog
-          source={source}
-          id={id}
-          role={job.role}
-          onClose={() => setApply(false)}
-        />
-      )}
+      {apply &&
+        !sample &&
+        (job.applications_are_open || closedCheck.data?.application_id) && (
+          <ApplyDialog
+            source={source}
+            id={id}
+            role={job.role}
+            onClose={() => setApply(false)}
+          />
+        )}
     </div>
   );
 }

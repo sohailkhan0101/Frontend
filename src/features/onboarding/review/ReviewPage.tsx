@@ -1,3 +1,4 @@
+import {consumeJobContinuation} from "../../../lib/safeNext";
 import {
   policyState,
   acceptDocument,
@@ -153,13 +154,13 @@ function ReviewEditor() {
       try {
         await onboardingApi.submit();
         await cache.clear();
-        navigate("/confirmation", { replace: true });
+        navigate(consumeJobContinuation()??"/confirmation", { replace: true });
       } catch (error) {
         try {
           const progress = await authApi.progress("access");
           if (progress.status === "submitted") {
             await cache.clear();
-            navigate("/confirmation", { replace: true });
+            navigate(consumeJobContinuation()??"/confirmation", { replace: true });
             return;
           }
         } catch {

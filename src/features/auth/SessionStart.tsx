@@ -21,20 +21,28 @@ export async function loginDestination(
   if (value.must_change_password || value.next_action === "change_password")
     return "/change-password";
   const path = await accountDestination();
-  if (path.startsWith("/onboarding/") && getSafeNext("")?.startsWith("/reviews/")) return consumePendingNext() ?? path;
+  if (
+    path.startsWith("/onboarding/") &&
+    /^(?:\/reviews\/|\/(?:applications|invitations)(?:\/|$))/.test(
+      getSafeNext("") || "",
+    )
+  )
+    return consumePendingNext() ?? path;
   const next = getSafeNext("");
-  if (next?.startsWith("/admin/events-jobs?")) {
+  if (next?.startsWith("/admin/")) {
     consumePendingNext();
     return path === "/admin" ? next : path;
   }
   return path === "/profile" ? (consumePendingNext() ?? path) : path;
 }
 
-export async function accountDestination(identity?: Awaited<ReturnType<typeof authApi.me>>) {
+export async function accountDestination(
+  identity?: Awaited<ReturnType<typeof authApi.me>>,
+) {
   const state = session.get();
   if (state.kind === "registration") return "/register";
   if (state.kind === "anonymous") await refreshAccess();
-  const me = identity ?? await authApi.me();
+  const me = identity ?? (await authApi.me());
   if (me.must_change_password) return "/change-password";
   if (me.roles.some((role) => staffRole.safeParse(role).success))
     return "/admin";
@@ -54,7 +62,12 @@ export function SessionStart() {
     let active = true;
     void accountDestination()
       .then((path) => {
-        if (active) navigate(path, { replace: true });
+        if (active) {
+          const next = path === "/profile" ? consumePendingNext() : null;
+          navigate(next && !next.startsWith("/admin/") ? next : path, {
+            replace: true,
+          });
+        }
       })
       .catch((problem) => {
         if (!active) return;
