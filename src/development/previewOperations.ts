@@ -514,3 +514,33 @@ export function syncPreviewSelection(
   recalculate(j);
   localStorage.setItem(key, JSON.stringify(db));
 }
+
+export function assessmentContext(assignment: string) {
+  for (const event of read().events)
+    for (const job of event.jobs) {
+      const members = job.workers.filter(
+        (w) => w.assignment_id === assignment && w.status === "assigned",
+      );
+      if (!members.length) continue;
+      const periods =
+        job.schedule_mode === "shift_based"
+          ? job.occurrences
+              .filter(
+                (o) =>
+                  o.status !== "cancelled" &&
+                  members.some(
+                    (w) => w.occurrence_id === o.job_shift_occurrence_id,
+                  ),
+              )
+              .map(({ starts_at, ends_at }) => ({ starts_at, ends_at }))
+          : job.work_starts_at && job.work_ends_at
+            ? [{ starts_at: job.work_starts_at, ends_at: job.work_ends_at }]
+            : [];
+      return {
+        worker_profile_id: members[0].worker_profile_id,
+        title_en: job.title_en,
+        title_ar: job.title_ar,
+        periods,
+      };
+    }
+}

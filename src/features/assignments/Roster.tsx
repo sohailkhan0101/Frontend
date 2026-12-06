@@ -250,6 +250,42 @@ function EventRoster({
           )}
           <div className="forms-inline">
             {history(w.assignment_id)}
+            {(can("rating.read") ||
+              (can("rating.write") && w.status === "assigned")) && (
+              <Link
+                to={
+                  "/admin/assessments?" +
+                  new URLSearchParams({
+                    worker: w.worker_profile_id,
+                    assignment: w.assignment_id,
+                  })
+                }
+                state={{
+                  back: location.pathname + location.search,
+                  person: { en: w.full_name_en, ar: w.full_name_ar },
+                  confirmed: w.status === "assigned",
+                  job: { en: j.title_en, ar: j.title_ar },
+                  zone: j.timezone,
+                  periods:
+                    j.schedule_mode === "shift_based"
+                      ? j.occurrences
+                          .filter(
+                            (o) =>
+                              o.status !== "cancelled" &&
+                              j.workers.some(
+                                (m) =>
+                                  m.status === "assigned" &&
+                                  m.assignment_id === w.assignment_id &&
+                                  m.occurrence_id === o.job_shift_occurrence_id,
+                              ),
+                          )
+                          .map((o) => [o.starts_at, o.ends_at])
+                      : [[j.work_starts_at, j.work_ends_at]],
+                }}
+              >
+                {say("Worker assessments", "تقييمات العامل")}
+              </Link>
+            )}
             {(w.profile_needs_review || w.role_needs_review) &&
               can("application.review") && (
                 <Link

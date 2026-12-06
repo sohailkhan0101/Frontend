@@ -232,3 +232,9 @@ dialog:has(.tax-form[data-role-editor="true"]) { max-width:min(52rem, calc(100vw
 .m11-shift { padding-block: 12px; border-block-start: 1px solid var(--border); }
 .m11-member { margin-block: 8px; padding: 12px; background: var(--lav-100); border-radius: var(--field-radius); }
 .m11-member > span { display: block; }
+
+.finance-ledger .staff-table th:first-child { width: 21%; }
+.finance-ledger .staff-table th:nth-child(2) { width: 27%; }
+.finance-ledger .staff-tools { align-items: end; }
+.finance-ledger .staff-tools > .field { min-width: 9rem; max-width: 16rem; }
+.finance-ledger .staff-tools input[maxlength="3"] { width: 5rem; }

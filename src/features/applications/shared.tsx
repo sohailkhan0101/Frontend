@@ -5,6 +5,7 @@ import { session } from "../../stores/session";
 import { useDiscoveryText } from "../jobs/discoveryUi";
 
 const arabic: Record<string, string> = {
+  cash:"نقدي", bank_transfer:"تحويل بنكي", other:"أخرى", recorded:"مسجلة", voided:"ملغاة", approved:"معتمد",
   assigned: "مؤكد", pending_confirmation: "بانتظار التأكيد", published: "منشور", draft:"مسودة", archived:"مؤرشف", active:"نشط",
   submitted: "مقدم",
   under_review: "قيد المراجعة",

@@ -1,3 +1,4 @@
+import {previewStaffRecords} from "./previewStaffRecords";
 import { demoRosterJobs, previewOperations } from "./previewOperations";
 import { previewHiring } from "./previewHiring";
 import type { AxiosRequestConfig } from "axios";
@@ -55,6 +56,8 @@ export async function previewResponse({
     if (file) return file.blob();
     throw new ApiError("file_unavailable", 404);
   }
+  const staffRecord=await previewStaffRecords({url,method,params,data});
+  if(staffRecord!==undefined)return staffRecord;
   const operations = previewOperations({url,method,params,data});
   if (operations !== undefined) return operations;
   const hiring = previewHiring({ url, method, params, data });
@@ -143,18 +146,6 @@ export async function previewResponse({
         role_name_en: job.role.name_en,
         role_name_ar: job.role.name_ar,
         submitted_at: "2027-01-15",
-      },
-    ]);
-  if (url === "/admin/finance/payments")
-    return paged([
-      {
-        ...title,
-        ...person,
-        id: "sample-payment",
-        payment_date: "2027-01-25",
-        amount: "450",
-        currency_code: "SAR",
-        status: "recorded",
       },
     ]);
   if (url === "/admin/policies")

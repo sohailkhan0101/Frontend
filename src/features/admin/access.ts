@@ -29,5 +29,5 @@ export function allowsSection(viewer: AdminIdentity, section: string) {
 export const previewAdmin: AdminIdentity = {
   id: "preview-admin",
   roles: ["super_admin"],
-  permissions: [...new Set(Object.values(sectionPermissions).flat()), "application.select"],
+  permissions: [...new Set(Object.values(sectionPermissions).flat()), "bank.read", "payment.record", "payment.void", "payment.export", "application.select"],
 };

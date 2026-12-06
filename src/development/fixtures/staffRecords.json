@@ -1,0 +1,296 @@
+{
+  "methods": [
+    {
+      "code": "cash",
+      "name_en": "Cash",
+      "name_ar": "نقدي"
+    },
+    {
+      "code": "bank_transfer",
+      "name_en": "Bank transfer",
+      "name_ar": "تحويل بنكي"
+    },
+    {
+      "code": "other",
+      "name_en": "Other",
+      "name_ar": "أخرى"
+    }
+  ],
+  "currencies": [
+    {
+      "code": "SAR",
+      "name_en": "Saudi riyal",
+      "name_ar": "ريال سعودي",
+      "minor_unit_digits": 2
+    },
+    {
+      "code": "USD",
+      "name_en": "US dollar",
+      "name_ar": "دولار أمريكي",
+      "minor_unit_digits": 2
+    }
+  ],
+  "authorized_bank_read": [
+    {
+      "bank_name": "Al Rajhi Bank",
+      "iban": "SA0380000000608010167519",
+      "account_holder_name": "Noura Alharbi",
+      "review_status": "approved",
+      "is_current": true
+    }
+  ],
+  "worker_work": [
+    {
+      "job_opportunity_id": "11c9e952-10cb-4145-aa1a-81656d023ac4",
+      "title_en": "Riyadh Expo overnight sound crew",
+      "title_ar": "طاقم الصوت الليلي لمعرض الرياض",
+      "assignment_record_id": "15a0ceab-f21a-432a-ae07-000000000001",
+      "assignment_shift_id": "15a0ceab-f21a-432a-ae07-000000000051",
+      "shift_name_en": "Night mixing",
+      "shift_name_ar": "المزج الليلي",
+      "starts_at": "2027-01-21T21:00:00+03:00",
+      "ends_at": "2027-01-22T03:00:00+03:00",
+      "status": "assigned"
+    },
+    {
+      "job_opportunity_id": "11c9e952-10cb-4145-aa1a-81656d023ac4",
+      "title_en": "Riyadh Expo overnight sound crew",
+      "title_ar": "طاقم الصوت الليلي لمعرض الرياض",
+      "assignment_record_id": "15a0ceab-f21a-432a-ae07-000000000001",
+      "assignment_shift_id": "15a0ceab-f21a-432a-ae07-000000000050",
+      "shift_name_en": "Night mixing",
+      "shift_name_ar": "المزج الليلي",
+      "starts_at": "2027-01-20T21:00:00+03:00",
+      "ends_at": "2027-01-21T03:00:00+03:00",
+      "status": "assigned"
+    },
+    {
+      "job_opportunity_id": "885c12ac-fe19-4c71-a914-000000000210",
+      "title_en": "Press preview sound check",
+      "title_ar": "فحص الصوت للعرض الصحفي",
+      "assignment_record_id": "885c12ac-fe19-4c71-a914-000000000211",
+      "assignment_shift_id": null,
+      "shift_name_en": null,
+      "shift_name_ar": null,
+      "starts_at": "2027-01-12T15:00:00+03:00",
+      "ends_at": "2027-01-12T18:00:00+03:00",
+      "status": "assigned"
+    }
+  ],
+  "workers": [
+    {
+      "id": "49ac3c32-d76e-4327-a5e1-000000000001",
+      "full_name_en": "Noura Alharbi",
+      "full_name_ar": "نورة الحربي",
+      "payment_method": "bank_transfer"
+    },
+    {
+      "id": "885c12ac-fe19-4c71-a914-000000000202",
+      "full_name_en": "Nour Alsalem",
+      "full_name_ar": "نور السالم",
+      "payment_method": "cash"
+    }
+  ],
+  "ratings": [
+    {
+      "performance_score": 5,
+      "behaviour_score": 4,
+      "comments": "Kept the stage mix stable during the guest panel. The handover started ten minutes late.",
+      "id": "0dd4360b-e7d4-4b8e-a074-000000000002",
+      "assignment_record_id": "15a0ceab-f21a-432a-ae07-000000000001",
+      "worker_profile_id": "49ac3c32-d76e-4327-a5e1-000000000001",
+      "job_opportunity_id": "11c9e952-10cb-4145-aa1a-81656d023ac4",
+      "title_en": "Riyadh Expo overnight sound crew",
+      "title_ar": "طاقم الصوت الليلي لمعرض الرياض",
+      "periods": [
+        {
+          "starts_at": "2027-01-20T21:00:00+03:00",
+          "ends_at": "2027-01-21T03:00:00+03:00"
+        },
+        {
+          "starts_at": "2027-01-21T21:00:00+03:00",
+          "ends_at": "2027-01-22T03:00:00+03:00"
+        }
+      ],
+      "rated_by_user_id": "0dd4360b-e7d4-4b8e-a074-000000000022",
+      "assessor_email": "sami.audio@riyadhexpo.example",
+      "rated_at": "2027-01-22T10:00:00+03:00",
+      "updated_at": "2027-01-22T10:00:00+03:00",
+      "row_version": 1
+    },
+    {
+      "performance_score": 4,
+      "behaviour_score": 5,
+      "comments": "Restored the stage monitor feed and logged the cable change before handover.",
+      "id": "0dd4360b-e7d4-4b8e-a074-000000000001",
+      "assignment_record_id": "15a0ceab-f21a-432a-ae07-000000000001",
+      "worker_profile_id": "49ac3c32-d76e-4327-a5e1-000000000001",
+      "job_opportunity_id": "11c9e952-10cb-4145-aa1a-81656d023ac4",
+      "title_en": "Riyadh Expo overnight sound crew",
+      "title_ar": "طاقم الصوت الليلي لمعرض الرياض",
+      "periods": [
+        {
+          "starts_at": "2027-01-20T21:00:00+03:00",
+          "ends_at": "2027-01-21T03:00:00+03:00"
+        },
+        {
+          "starts_at": "2027-01-21T21:00:00+03:00",
+          "ends_at": "2027-01-22T03:00:00+03:00"
+        }
+      ],
+      "rated_by_user_id": "15a0ceab-f21a-432a-ae07-000000000042",
+      "assessor_email": "layla.ops@riyadhexpo.example",
+      "rated_at": "2027-01-22T09:10:00+03:00",
+      "updated_at": "2027-01-22T09:10:00+03:00",
+      "row_version": 1
+    },
+    {
+      "performance_score": 5,
+      "behaviour_score": 5,
+      "comments": "Completed the microphone checks before the press call.",
+      "id": "0dd4360b-e7d4-4b8e-a074-000000000003",
+      "assignment_record_id": "0dd4360b-e7d4-4b8e-a074-000000000043",
+      "worker_profile_id": "49ac3c32-d76e-4327-a5e1-000000000001",
+      "job_opportunity_id": "0dd4360b-e7d4-4b8e-a074-000000000044",
+      "title_en": "Press preview sound check",
+      "title_ar": "فحص الصوت للعرض الصحفي",
+      "periods": [
+        {
+          "starts_at": "2027-01-12T15:00:00+03:00",
+          "ends_at": "2027-01-12T18:00:00+03:00"
+        }
+      ],
+      "rated_by_user_id": "preview-admin",
+      "assessor_email": "supervisor@matloob.example",
+      "rated_at": "2027-01-12T19:00:00+03:00",
+      "updated_at": "2027-01-12T19:00:00+03:00",
+      "row_version": 1
+    }
+  ],
+  "payments": [
+    {
+      "id": "885c12ac-fe19-4c71-a914-000000000001",
+      "worker_profile_id": "49ac3c32-d76e-4327-a5e1-000000000001",
+      "full_name_en": "Noura Alharbi",
+      "full_name_ar": "نورة الحربي",
+      "job_opportunity_id": "11c9e952-10cb-4145-aa1a-81656d023ac4",
+      "title_en": "Riyadh Expo overnight sound crew",
+      "title_ar": "طاقم الصوت الليلي لمعرض الرياض",
+      "assignment_record_id": "15a0ceab-f21a-432a-ae07-000000000001",
+      "assignment_shift_id": "15a0ceab-f21a-432a-ae07-000000000051",
+      "shift_starts_at": "2027-01-21T21:00:00+03:00",
+      "shift_ends_at": "2027-01-22T03:00:00+03:00",
+      "current_revision_id": "885c12ac-fe19-4c71-a914-000000000011",
+      "status": "recorded",
+      "payment_date": "2027-01-25",
+      "amount": "650.00",
+      "currency_code": "SAR",
+      "payment_method": "bank_transfer",
+      "revision_number": 1,
+      "revisions": [
+        {
+          "amount": "650.00",
+          "currency_code": "SAR",
+          "payment_date": "2027-01-25",
+          "payment_method": "bank_transfer",
+          "external_transaction_reference": "RXP-270125-1846",
+          "notes": "Thursday night sound crew transfer.",
+          "id": "885c12ac-fe19-4c71-a914-000000000011",
+          "revision_number": 1,
+          "record_status": "recorded",
+          "change_reason": null,
+          "recorded_by_user_id": "885c12ac-fe19-4c71-a914-000000000201",
+          "recorded_by_email": "hana.finance@riyadhexpo.example",
+          "recorded_at": "2027-01-25T09:30:00+03:00",
+          "attachments": [
+            {
+              "id": "885c12ac-fe19-4c71-a914-000000000101",
+              "original_filename": "RXP-270125-1846.pdf",
+              "mime_type": "application/pdf",
+              "size_bytes": 721,
+              "uploaded_at": "2027-01-25T09:40:00+03:00",
+              "uploaded_by_user_id": "885c12ac-fe19-4c71-a914-000000000201"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "885c12ac-fe19-4c71-a914-000000000003",
+      "worker_profile_id": "49ac3c32-d76e-4327-a5e1-000000000001",
+      "full_name_en": "Noura Alharbi",
+      "full_name_ar": "نورة الحربي",
+      "job_opportunity_id": "11c9e952-10cb-4145-aa1a-81656d023ac4",
+      "title_en": "Riyadh Expo overnight sound crew",
+      "title_ar": "طاقم الصوت الليلي لمعرض الرياض",
+      "assignment_record_id": "15a0ceab-f21a-432a-ae07-000000000001",
+      "assignment_shift_id": null,
+      "shift_starts_at": null,
+      "shift_ends_at": null,
+      "current_revision_id": "885c12ac-fe19-4c71-a914-000000000033",
+      "status": "recorded",
+      "payment_date": "2027-01-24",
+      "amount": "115.00",
+      "currency_code": "SAR",
+      "payment_method": "cash",
+      "revision_number": 1,
+      "revisions": [
+        {
+          "amount": "115.00",
+          "currency_code": "SAR",
+          "payment_date": "2027-01-24",
+          "payment_method": "cash",
+          "external_transaction_reference": null,
+          "notes": null,
+          "id": "885c12ac-fe19-4c71-a914-000000000033",
+          "revision_number": 1,
+          "record_status": "recorded",
+          "change_reason": null,
+          "recorded_by_user_id": "885c12ac-fe19-4c71-a914-000000000201",
+          "recorded_by_email": "hana.finance@riyadhexpo.example",
+          "recorded_at": "2027-01-25T09:30:00+03:00",
+          "attachments": []
+        }
+      ]
+    },
+    {
+      "id": "885c12ac-fe19-4c71-a914-000000000004",
+      "worker_profile_id": "49ac3c32-d76e-4327-a5e1-000000000001",
+      "full_name_en": "Noura Alharbi",
+      "full_name_ar": "نورة الحربي",
+      "job_opportunity_id": null,
+      "title_en": null,
+      "title_ar": null,
+      "assignment_record_id": null,
+      "assignment_shift_id": null,
+      "shift_starts_at": null,
+      "shift_ends_at": null,
+      "current_revision_id": "885c12ac-fe19-4c71-a914-000000000034",
+      "status": "recorded",
+      "payment_date": "2027-01-23",
+      "amount": "40.00",
+      "currency_code": "USD",
+      "payment_method": "other",
+      "revision_number": 1,
+      "revisions": [
+        {
+          "amount": "40.00",
+          "currency_code": "USD",
+          "payment_date": "2027-01-23",
+          "payment_method": "other",
+          "external_transaction_reference": null,
+          "notes": null,
+          "id": "885c12ac-fe19-4c71-a914-000000000034",
+          "revision_number": 1,
+          "record_status": "recorded",
+          "change_reason": null,
+          "recorded_by_user_id": "885c12ac-fe19-4c71-a914-000000000201",
+          "recorded_by_email": "hana.finance@riyadhexpo.example",
+          "recorded_at": "2027-01-25T09:30:00+03:00",
+          "attachments": []
+        }
+      ]
+    }
+  ],
+  "pdf": "JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA0IDAgUiA+PiA+PiAvQ29udGVudHMgNSAwIFIgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+CmVuZG9iago1IDAgb2JqCjw8IC9MZW5ndGggMTc2ID4+CnN0cmVhbQpCVCAvRjEgMTIgVGYgNTIgNzQwIFRkIChSaXlhZGggUHJvZHVjdGlvbiBFeHBvIC0gVHJhbnNmZXIgQ29uZmlybWF0aW9uKSBUaiAwIC0yNCBUZCAoUmVmZXJlbmNlIFJYUC0yNzAxMjUtMTg0NikgVGogMCAtMjAgVGQgKE5vdXJhIEFsaGFyYmkgLSBTQVIgNjI1LjAwIC0gMjUgSmFudWFyeSAyMDI3KSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCnhyZWYKMCA2CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAwOSAwMDAwMCBuIAowMDAwMDAwMDU4IDAwMDAwIG4gCjAwMDAwMDAxMTUgMDAwMDAgbiAKMDAwMDAwMDI0MSAwMDAwMCBuIAowMDAwMDAwMzExIDAwMDAwIG4gCnRyYWlsZXIKPDwgL1NpemUgNiAvUm9vdCAxIDAgUiA+PgpzdGFydHhyZWYKNTM4CiUlRU9GCg=="
+}

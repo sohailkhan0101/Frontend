@@ -227,6 +227,20 @@ export function CandidateDetail({
       {record && (
         <>
           <h2>{local(record.full_name_en, record.full_name_ar)}</h2>
+          {viewer.permissions.includes("rating.read") && (
+            <Link
+              to={
+                "/admin/assessments?worker=" +
+                encodeURIComponent(record.worker_profile_id)
+              }
+              state={{
+                person: { en: record.full_name_en, ar: record.full_name_ar },
+                back: "/admin/applications?" + params,
+              }}
+            >
+              {say("Prior assessments", "تقييمات سابقة")}
+            </Link>
+          )}
           <p>
             {local(record.title_en, record.title_ar)} ·{" "}
             {local(record.role_name_en, record.role_name_ar)} ·{" "}

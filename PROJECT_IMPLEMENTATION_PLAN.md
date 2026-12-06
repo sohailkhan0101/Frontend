@@ -89,8 +89,8 @@ The module IDs are stable planning identifiers. Each module can be implemented i
 | M09 | Worker applications and invitations | Phase 5 | Implemented | Worker apply, invitations, tracking, withdrawal. Depends on M02, M06, M07, M08, and forms. |
 | M10 | Applicant review and selection | Phase 5 | Implemented | Admin applicant review, proposals, confirmation, selection. Depends on M06, M07, and capacity-aware assignment contracts. |
 | M11 | Assignments and event operations | Phase 6 | Frontend implemented · live acceptance pending | Worker schedule, event roster, revisions, releases, cancellations. Depends on M10 and dated occurrence rules. |
-| M12 | Private worker assessments | Phase 7 | Planned | Authorized ratings and history. Depends on M11 and rating permissions. |
-| M13 | External payment records | Phase 7 | Planned | Finance payment records, receipts, revisions, voids. Depends on M05, M11, and finance permissions. |
+| M12 | Private worker assessments | Phase 7 | Implemented · live verification pending | Roster assessment entry, applicant history, owner corrections and private audit. |
+| M13 | External payment records | Phase 7 | Implemented · live verification pending | Filtered ledger, worker and work selection, revision receipts, corrections, voids and exports. |
 | M14 | Reporting and exports | Phase 7 | Planned | Operational and financial reports and exports. Depends on the completed source modules and report permissions. |
 | M15 | Dynamic forms and reusable questions | Phase 8 | Admin authoring implemented in guest preview | Form builder, versions, rules, worker renderer, reviewer views. Depends on M04, M07, M09, and form contracts. |
 
@@ -328,7 +328,7 @@ The recommended delivery order is:
 7. Verify M07 publishing alongside M08 public discovery against a connected backend.
 8. Build M09 applications and invitations, then M10 selection.
 9. Verify M11 dated assignment operations against the connected backend using the M11 live verification cases.
-10. Build M12 assessments, M13 payments, and M14 reporting over the completed operational records.
+10. Validate M12 and M13 against the deployed API and build M14 reporting over the operational records.
 
 This order is a dependency guide, not a restriction on parallel work. A module can use fixtures or a contract stub while its dependency is being developed, as long as the fixture is clearly marked and the live adapter is not silently replaced by mock behavior.
 
