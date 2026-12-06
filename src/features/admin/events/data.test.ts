@@ -1,5 +1,6 @@
 import { afterEach, expect, it } from "vitest";
 import { http } from "../../../api/client";
+import { previewStore } from "./preview";
 import { live } from "./data";
 import { session } from "../../../stores/session";
 
@@ -136,10 +137,21 @@ it("sends repeated directory parameters and keeps nested lists scoped to the eve
   };
   await live.list("jobs", "", 2, "expo", "published", {
     role_id: ["a", "b"],
+    experience_level_id: ["entry", "senior"],
     event_id: ["other"],
     applications_open: "false",
   });
+  expect(query.getAll("experience_level_id")).toEqual(["entry", "senior"]);
   expect(query.getAll("role_id")).toEqual(["a", "b"]);
   expect(query.getAll("event_id")).toEqual(["expo"]);
   expect(query.get("applications_open")).toBe("false");
+});
+
+it("narrows sample jobs to the selected experience levels within an event", async () => {
+  const filtered = await previewStore.list("jobs", "", 1, "coast", undefined, {
+    experience_level_id: ["senior"],
+  });
+  expect(filtered.items.map(row => row.id)).toEqual(["coast-1"]);
+  const cleared = await previewStore.list("jobs", "", 1, "coast");
+  expect(cleared.pagination.total_items).toBe(2);
 });

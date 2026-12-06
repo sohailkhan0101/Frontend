@@ -133,6 +133,7 @@ function seed() {
         title_en: event.name_en + " · " + role.name_en,
         title_ar: event.name_ar + " · " + role.name_ar,
         role,
+        experience_level: catalog.experience_level_id[(i + j + 1) % catalog.experience_level_id.length],
         category: sampleCategories[Number(role.id === "av")],
         country: event.country,
         region: event.region,

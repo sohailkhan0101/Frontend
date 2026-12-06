@@ -5802,3 +5802,9 @@ Chromium passed both preview branches in English and Arabic. A separate authenti
 4. Open the live `/admin` URL with an expired session and a 401 refresh response. Check that it leads to sign-in. With authorized API fixtures, check worker questionnaire saves, reviewer evidence, and publishing requests. Repeat connected verification when the test backend is open.
 
 On 6 December 2026, Chromium traversed 47 directory links in the production build with backend requests blocked. The existing registration session survived, and both English and Arabic onboarding journeys passed. Fixture replays verified versioned saves on the live worker route, reviewer evidence and event publication. Connected acceptance remains pending.
+
+### M07 · Experience level in the job directory
+
+Open Job opportunities → Filters → Experience level and select Senior. Check that the list narrows and that removing the selection restores the full list. Repeat inside Jeddah Coast Festival using fresh preview data. One of its two jobs is Senior. For the live directory, select two levels and inspect GET /admin/jobs for repeated experience_level_id parameters and the parent event_id in the event view.
+
+6 December 2026: all six publishing adapter tests passed, including sample filtering, clearing the selection, and serialization of multiple levels with a parent event. Deployed API results remain unverified.
