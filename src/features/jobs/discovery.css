@@ -165,4 +165,3 @@
 .discovery-featured { margin-block-end: 1.5rem; }
 .discovery-featured h2, #jobs-results-panel > h2 { margin-block: .5rem .85rem; }
 .jobs-view-tabs { flex-wrap: wrap; }
-.discovery-sort { max-width: 100%; border: 1px solid var(--border); border-radius: .5rem; padding: .4rem .6rem; background: white; font: inherit; }

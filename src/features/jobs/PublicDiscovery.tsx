@@ -349,22 +349,10 @@ export function PublicJobs({
                       )}
                     </button>
                   ))}
-                  {tab === "closing_soon" ? (
+                  {tab === "closing_soon" && (
                     <span>
                       {say("Earliest deadline", "الأقرب موعداً للإغلاق")}
                     </span>
-                  ) : (
-                    <select
-                      className="discovery-sort"
-                      aria-label={say("Sort jobs", "ترتيب الوظائف")}
-                      value={latest ? "latest" : ""}
-                      onChange={(e) => update("sort", e.target.value)}
-                    >
-                      <option value="">
-                        {say("Default order", "الترتيب الافتراضي")}
-                      </option>
-                      <option value="latest">{say("Latest", "الأحدث")}</option>
-                    </select>
                   )}
                   <Link
                     className="discovery-events-link"

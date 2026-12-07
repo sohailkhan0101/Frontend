@@ -5922,3 +5922,9 @@ Chromium preview checks passed for inbox navigation, worker policy decisions and
 ### Admin sidebar visibility for governance pages
 
 Open the Admin panel with all governance permissions. In English and Arabic, inspect the sidebar and confirm that Policies, Privacy cases, Retention rules and Record holds are absent. Open each corresponding direct route with the same account and check that its screen loads. Repeat with an account lacking the relevant permission and verify that direct navigation is denied.
+
+### M08 · Jobs toolbar ordering
+
+Open `/jobs` and `/preview/jobs` in English and Arabic. Switch between All jobs, Recommended, Closing soon and Featured. Verify the ordering dropdown is absent on each tab, Closing soon shows its deadline ordering, and Explore events remains accessible. Opening the directory without a sort parameter uses the default order.
+
+Chromium preview verified all four tabs in English on 7 December 2026. The ordering menu was absent and Explore events was visible on each tab.
