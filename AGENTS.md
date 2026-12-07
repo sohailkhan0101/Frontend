@@ -4,6 +4,10 @@ Use GitHub Codespaces to preview UI changes. Before editing, pull the latest cha
 
 For Admin panel dropdowns, use the shared onboarding Select with search disabled by default. Enable search when explicitly requested.
 
+## UI redesign approval
+
+Follow [the UI design and approval workflow](ADMIN_UI_DESIGN_WORKFLOW.md) for screen redesigns. Present the mockup, sanitized API responses and field mapping together, and obtain approval for that screen before implementation.
+
 ## Admin directory layout
 
 Use the Taxonomy screens in `src/features/admin/taxonomy/Taxonomy.tsx` as the reference for Admin lists and record details. Reuse the shared styles in `src/features/admin/admin.css`. Keep the heading separate, group search and optional filters beside Create, and place a square-edged, fixed-layout table directly below the toolbar. Keep row actions at the trailing edge and keep column headers visible while the records area scrolls within the panel.
