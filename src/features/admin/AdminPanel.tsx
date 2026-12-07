@@ -71,7 +71,7 @@ export function AdminPanel({viewer,refresh=0}: {viewer:AdminIdentity;refresh?:nu
   const ar = locale === "ar";
   const i = ar ? 1 : 0;
   const current = adminSections.find(item => item.slug === section);
-  const visible = adminSections.filter(s=>allowsSection(viewer,s.slug));
+  const visible = adminSections.filter(s => !("hideFromSidebar" in s && s.hideFromSidebar) && allowsSection(viewer, s.slug));
   const directory = section === "staff" || section === "workers";
   const overview = ar ? "نظرة عامة" : "Overview";
   if (section && !current) return <Navigate replace to="/admin" />;

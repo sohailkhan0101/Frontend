@@ -5918,3 +5918,7 @@ Fixture-backed Chromium sessions on the authenticated Admin routes also verified
 ### Verification record · 7 December 2026
 
 Chromium preview checks passed for inbox navigation, worker policy decisions and history, bilingual authoring and publication, privacy case submission and resolution, staff-note privacy, rule edits, hold release and scoped XLSX download. Reports switched between Operations and Finance and rendered in Arabic. Fixture-backed authenticated sessions verified operations-only, publisher-only, consent-history-only and unauthorized Finance access paths. The production build and 261 automated tests passed. Backend persistence, permission enforcement, scheduled transitions and multi-session conflicts still need a live test session.
+
+### Admin sidebar visibility for governance pages
+
+Open the Admin panel with all governance permissions. In English and Arabic, inspect the sidebar and confirm that Policies, Privacy cases, Retention rules and Record holds are absent. Open each corresponding direct route with the same account and check that its screen loads. Repeat with an account lacking the relevant permission and verify that direct navigation is denied.
