@@ -81,6 +81,12 @@ export function PublicShell({ children, preview }: PublicShellProps) {
           </span>
         </button>
 
+        {location.pathname.startsWith("/events") && (preview ? preview === "signed-in" : session.kind === "access") && <nav className="ev-site-nav" aria-label={locale==="ar"?"التنقل الرئيسي":"Main navigation"}>
+          <Link to="/jobs">{locale==="ar"?"البحث عن وظائف":"Find Jobs"}</Link>
+          <Link to="/events" aria-current="true">{locale==="ar"?"استكشف الفعاليات":"Explore Events"}</Link>
+          <Link to="/applications">{locale==="ar"?"طلباتي":"My Applications"}</Link>
+          <Link to="/profile">{locale==="ar"?"ملفي":"My Profile"}</Link>
+        </nav>}
         <div className="public-topbar-actions">
             {(guestPreview || import.meta.env.DEV) && <PageMenu />}
           {/* Language Toggle Button */}

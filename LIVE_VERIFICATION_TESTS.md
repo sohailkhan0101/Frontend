@@ -5928,3 +5928,54 @@ Open the Admin panel with all governance permissions. In English and Arabic, ins
 Open `/jobs` and `/preview/jobs` in English and Arabic. Switch between All jobs, Recommended, Closing soon and Featured. Verify the ordering dropdown is absent on each tab, Closing soon shows its deadline ordering, and Explore events remains accessible. Opening the directory without a sort parameter uses the default order.
 
 Chromium preview verified all four tabs in English on 7 December 2026. The ordering menu was absent and Explore events was visible on each tab.
+
+### M08 · Public event directory and event detail redesign
+
+1. Open /preview/events and /events. Check a six-card page, opening counts, dates and venues. Submit a name search; apply an event type and city together, then clear them. Select a start month, change sort and move between pages. Verify filtering and sorting operate on the full search result, and returning from event details restores the originating URL. Counts on visible cards come from the event-scoped jobs collection.
+2. Open Desert Craft Festival. Switch between Jobs, Event Details and Location. Check description and dates against the selected event, localize both languages, and reload each tab directly. On Location verify the venue-name/city search sent to the map; test interactive map rendering in a network that permits the map provider. The public event contract supplies no precise pin, external event site, directions or attachments.
+3. On Jobs, search for an unmatched title and clear filters. Filter the event's roles, categories, schedule, pay basis and intake status. Open a job and follow its existing application gate. A shift-based job without a single start time can show the labelled event date range. Verify source context on return from the job. On a mobile viewport check stacked cards, tab keyboard access and Arabic layout without page overflow.
+
+**Event detail response checkpoint.** Preview fixture from `src/development/fixtures/discovery.json`. GET `/api/v1/events/bd9be8d5-9bf7-41b2-9f0a-000000000041` → 200. The directory uses the same record shape in `items` with pagination. For the Jobs tab GET `/api/v1/jobs` with the selected event_id.
+
+```json
+{
+  "id": "bd9be8d5-9bf7-41b2-9f0a-000000000041",
+  "name_en": "Jeddah Arts Fair",
+  "name_ar": "معرض جدة للفنون",
+  "event_code": "EV-bd9be8d59bf741b29f0a000000000041",
+  "industry": {
+    "id": "bd9be8d5-9bf7-41b2-9f0a-000000000042",
+    "name_en": "Arts and culture",
+    "name_ar": "الفنون والثقافة"
+  },
+  "event_type": {
+    "id": "71bb5603-ea80-4be9-81dd-000000000005",
+    "name_en": "Exhibition",
+    "name_ar": "معرض"
+  },
+  "country": {
+    "id": "53fe9f0a-31f2-46d3-b473-000000000001",
+    "name_en": "Saudi Arabia",
+    "name_ar": "المملكة العربية السعودية"
+  },
+  "region": {
+    "id": "bd9be8d5-9bf7-41b2-9f0a-000000000036",
+    "name_en": "Makkah Region",
+    "name_ar": "منطقة مكة المكرمة"
+  },
+  "city": {
+    "id": "bd9be8d5-9bf7-41b2-9f0a-000000000035",
+    "name_en": "Jeddah",
+    "name_ar": "جدة"
+  },
+  "venue_name_en": "Jeddah Art Promenade",
+  "venue_name_ar": "ممشى جدة الفني",
+  "timezone": "Asia/Riyadh",
+  "starts_on": "2027-01-21",
+  "ends_on": "2027-01-23",
+  "description_en": "A public exhibition of local art and photography.",
+  "description_ar": "معرض عام للفنون المحلية والتصوير."
+}
+```
+
+**Preview verification.** Chromium exercised English at 1440px and Arabic at 390px: directory entry, card navigation, About and Location tabs, map frame, Jobs tab, and return to directory. English checks also covered search, empty job results, event type filtering, clear and alphabetical sort. Connected API and third-party map tile delivery still require live verification.

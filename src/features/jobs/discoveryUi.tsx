@@ -114,7 +114,7 @@ export function Pages({
     </nav>
   );
 }
-export function ListingCard({ job }: { job: PublicJob }) {
+export function ListingCard({ job, eventDates }: { job: PublicJob; eventDates?: string }) {
   const { local, say, name, when, pay, t, locale } = useDiscoveryText();
   const location = useLocation();
   const source = {
@@ -162,7 +162,7 @@ export function ListingCard({ job }: { job: PublicJob }) {
               {secondaryTitle}
             </p>
           )}
-        {job.event && (
+        {job.event && eventDates === undefined && (
           <Link state={source} to={"/events/" + job.event.id}>
             {name(job.event)}
           </Link>
@@ -176,6 +176,7 @@ export function ListingCard({ job }: { job: PublicJob }) {
                 .join(" · ")}
             </span>
           )}
+          {!job.work_starts_at && eventDates && <span><CalendarDays size={15}/>{say("Event dates","تواريخ الفعالية")} · {eventDates}</span>}
           {job.work_starts_at && (
             <span>
               <CalendarDays size={15} aria-hidden="true" />
